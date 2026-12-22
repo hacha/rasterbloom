@@ -14,8 +14,9 @@
 #define APP_CANVAS_PX (240u * 70u)       /* the canvas (gfx.c): the panel's parts under the picture */
 
 /* the store: the app's objects and the panel calibration (the platform's), and their flash offsets */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SC0, OBJ_SC1, OBJ_SC2, OBJ_SC3, OBJ_NOBJ };   /* OBJ_SCn: four scenes each */
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0x97000u, 0x99000u, 0x9B000u, 0x9D000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SC0, OBJ_SC7 = OBJ_SC0 + 7, OBJ_NOBJ };   /* OBJ_SC0..7: two scenes each */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0x97000u, 0x99000u, 0x9B000u, 0x9D000u, 0x9F000u, 0xA1000u, 0xA3000u, \
+                       0xA5000u}
 
 /* the contract: the platform calls these */
 void app_init(void);                     /* boot: the engine, then the saved settings (or defaults) */
@@ -31,6 +32,7 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
 /* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), eN (its
  * value this frame: locks, LFOs), vframes (1 once
  * a frame went to the camera), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
- * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each), lkS_P (step S's lock of parameter P, -1 none) */
+ * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each),
+ * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

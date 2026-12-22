@@ -1,0 +1,39 @@
+# ARP (GROWTH): CHANCE, EVOLVE, EVERY, RETURN; ARP again changes the pattern once, a long ARP takes it back
+wait 300
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+wait 20
+expect trig 4369
+tap ARP
+wait 50
+expect page 8
+expect grown 0
+# once, by hand: something changed, and a place to go back to
+tap ARP
+wait 50
+expect grown 1
+# back
+press ARP
+wait 800
+release ARP
+wait 50
+expect grown 0
+expect trig 4369
+expect lk0_16 -1
+# EVOLVE: growth every loop while playing (16 steps at 120 BPM: 2 s a loop)
+turn K2 64
+turn K3 -1
+wait 50
+expect p33 64
+expect p34 0
+tap PLAY
+wait 4300
+expect grown 1
+shot growth.png
+tap PLAY
+# a hand edit: the place is let go
+tapkey w15
+wait 50
+expect grown 0

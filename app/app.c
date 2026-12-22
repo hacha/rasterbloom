@@ -33,9 +33,11 @@ enum {
     P_SRC, P_PUNCH, P_FLASH, P_SHIFT, P_DECAY,
     P_NLOCK,                                 /* the ones before: a step can lock them */
     P_TEMPO = P_NLOCK, P_LENGTH, P_SWING,
+    P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH, P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH,
     P_N, P_NONE = 255
 };
-enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO };   /* shown as 0..max (+ show), as -64..63, as a name, as BPM */
+enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
+                                                          * BPM, as a parameter's name (0: OFF) */
 typedef struct {
     const char *name;
     uint8_t max, def, kind;
@@ -47,6 +49,10 @@ typedef struct {
 static const char *const PAL_NAME[NPAL] = {"SPECTRUM", "EMBER", "ICE", "ACID", "NEON", "DUSK", "MOSS", "SIGNAL", "DUO",
                                            "MONO"};
 static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
+#define NRATE 8u
+static const char *const RATE_NAME[NRATE] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
+static const float RATE_BEATS[NRATE] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
+static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", "RANDOM", "DRIFT"};
 
 static const pdef_t PDEF[P_N] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0},
@@ -73,6 +79,14 @@ static const pdef_t PDEF[P_N] = {
     [P_TEMPO] = {"TEMPO", 0, 0, PK_TEMPO, 0, 0},
     [P_LENGTH] = {"LENGTH", 15, 15, PK_NUM, 0, 1},
     [P_SWING] = {"SWING", 25, 0, PK_NUM, 0, 50},
+    [P_L1DEST] = {"TARGET", P_NLOCK, 0, PK_DEST, 0, 0},
+    [P_L1RATE] = {"RATE", NRATE - 1u, 4, PK_ENUM, RATE_NAME, 0},
+    [P_L1SHAPE] = {"SHAPE", 5, 0, PK_ENUM, SHAPE_NAME, 0},
+    [P_L1DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0},
+    [P_L2DEST] = {"TARGET", P_NLOCK, 0, PK_DEST, 0, 0},
+    [P_L2RATE] = {"RATE", NRATE - 1u, 6, PK_ENUM, RATE_NAME, 0},
+    [P_L2SHAPE] = {"SHAPE", 5, 5, PK_ENUM, SHAPE_NAME, 0},
+    [P_L2DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0},
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
@@ -107,8 +121,9 @@ static void params_default(void)
 }
 
 /* ------------------------------------------------------------------- pages --- */
-enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_N };
-static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS"};
+enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_N };
+static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS",
+                                            "LFO"};
 #define PG_ROWS 2u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_GLITCH}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -118,9 +133,10 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1};
-static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1, 2};
+static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO};
 
 static struct {
     uint32_t page, row;
@@ -141,14 +157,15 @@ static struct {
     uint8_t lk[NSTEP][P_NLOCK];              /* each step's locks (NO_LOCK: none) */
 } pat;
 static struct {                              /* the tick's; the main loop sets playing, start, inc, len, swing */
-    volatile uint32_t playing, start;
+    volatile uint32_t playing, start, restarts;
     volatile uint32_t step, count, t_ms;     /* the step it is on, the steps started, when the last one started */
     volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a step), the length, the swing (0..25 %) */
     volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
     uint32_t acc, btn;
 } sq;
 static struct {                              /* the main loop's */
-    uint32_t step, count;                    /* the step shown, the count seen */
+    uint32_t step, count, restarts, total;   /* the step shown, the count and restarts seen, steps since a start */
+    float beat;                              /* the LFOs' time, in beats: from the steps while playing */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
     uint32_t env_on, env_t0;
@@ -166,6 +183,7 @@ void app_tick(void)
         return;
     if (sq.start || (down >> B_OCTUP & 1u)) {   /* the first step, now */
         sq.start = 0;
+        sq.restarts++;
         sq.acc = 0;
         sq.step = 0;
         sq.t_ms = now;
@@ -258,12 +276,77 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.tap_r++;
     }
     if (c != seq.count) {
+        if (seq.restarts != sq.restarts) {
+            seq.restarts = sq.restarts;
+            seq.total = 0;
+        } else {
+            seq.total += c - seq.count;
+        }
         seq.count = c;
         seq.step = sq.step;
         if (sq.playing && (pat.trig >> seq.step & 1u)) {
             seq.env_on = 1;
             seq.env_t0 = sq.t_ms;
         }
+    }
+}
+
+static void beat_advance(float dt)           /* the LFOs' beat: the sequencer's while it plays, else free at the tempo */
+{
+    if (sq.playing) {
+        float f = (float)(plat_ms() - sq.t_ms) * (float)sq.inc * (1.0f / (float)STEP_Q);
+        seq.beat = ((float)seq.total + (f > 1.0f ? 1.0f : f)) * 0.25f;
+    } else {
+        seq.beat += dt * (float)pat.bpm10 * (1.0f / 600.0f);
+        if (seq.beat > 4096.0f)
+            seq.beat -= 4096.0f;             /* (a whole number of every rate's cycles) */
+    }
+}
+
+static float lfo_rand(int32_t n, uint32_t seed)   /* -1..1, the same for the same cycle */
+{
+    uint32_t x = (uint32_t)n * 2654435761u ^ (seed * 0x9E3779B9u + 0x7F4A7C15u);
+    x ^= x >> 16;
+    x *= 0x7FEB352Du;
+    x ^= x >> 15;
+    x *= 0x846CA68Bu;
+    x ^= x >> 16;
+    return (float)(x & 0xFFFFu) * (1.0f / 32768.0f) - 1.0f;
+}
+
+static float lfo_wave(uint32_t shape, float ph, uint32_t seed)   /* ph in cycles -> -1..1 */
+{
+    float fl = fm_floorf(ph), f = ph - fl, a, b;
+    int32_t n = (int32_t)fl;
+    switch (shape) {
+    case 0: return fm_sinf(f * 6.2831853f);
+    case 1: return f < 0.5f ? 4.0f * f - 1.0f : 3.0f - 4.0f * f;
+    case 2: return 2.0f * f - 1.0f;
+    case 3: return f < 0.5f ? 1.0f : -1.0f;
+    case 4: return lfo_rand(n, seed);
+    default:                                 /* from one random value to the next, smoothly */
+        a = lfo_rand(n, seed);
+        b = lfo_rand(n + 1, seed);
+        return a + (b - a) * f * f * (3.0f - 2.0f * f);
+    }
+}
+
+static void lfo_apply(void)                  /* the two LFOs over this frame's values (a name, a hue: round) */
+{
+    uint32_t l;
+    for (l = 0; l < 2u; l++) {
+        uint32_t base = P_L1DEST + l * 4u, dest = pv[base], max;
+        int32_t depth = (int32_t)pv[base + 3u] - 64, v;
+        float w;
+        if (!dest || !depth)
+            continue;
+        dest--;
+        max = PDEF[dest].max;
+        w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
+        v = (int32_t)ev[dest] + (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
+        if (PDEF[dest].kind == PK_ENUM || dest == P_HUE)
+            v = ((v % (int32_t)(max + 1u)) + (int32_t)(max + 1u)) % (int32_t)(max + 1u);
+        ev[dest] = (uint8_t)clamp(v, 0, (int32_t)max);
     }
 }
 
@@ -460,6 +543,7 @@ static void ev_build(void)                   /* this frame's values: the held st
         s = (int32_t)seq.step;
     for (p = 0; p < P_N; p++)
         ev[p] = s < 0 ? pv[p] : (uint8_t)step_val((uint32_t)s, p);
+    lfo_apply();
 }
 
 static void make_frame(void)                 /* the next frame into frm[shown ^ 1], then shown */
@@ -468,6 +552,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     float dt = frame_dt(), e;
     int32_t shift;
     rb_frame_t f;
+    beat_advance(dt);
     ev_build();
     e = env_level();
     hue_acc += dt * ((float)ev[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
@@ -664,6 +749,8 @@ static void pvalue(char *t, uint32_t p)
     uint32_t v = shown_val(p);
     if (PDEF[p].kind == PK_TEMPO)
         put_tenths(&q, pat.bpm10);
+    else if (PDEF[p].kind == PK_DEST)
+        put_str(&q, v ? pname(v - 1u) : "OFF");
     else if (PDEF[p].kind == PK_ENUM)
         put_str(&q, PDEF[p].names[v]);
     else if (PDEF[p].kind == PK_CENTER)
@@ -1224,6 +1311,8 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.row;
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_N];
+    else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')
+        *got = ev[(uint32_t)atoi(what + 1) % P_N];
     else if (!strcmp(what, "vframes"))
         *got = plat_video_frames() > 0u;
     else if (!strcmp(what, "showfps"))

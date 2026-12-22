@@ -1,0 +1,25 @@
+# LFO: two rows (SELECT or LFO again); TARGET a parameter (OFF first), RATE with the tempo, SHAPE, DEPTH
+wait 300
+tap LFO
+wait 50
+expect page 7
+expect row 0
+expect p24 0
+# LFO 1 on HUE (p2, the fourth: OFF SPEED PALETTE HUE), a ramp a 1/4 at full depth
+turn K1 3
+turn K2 -2
+turn K3 2
+turn K4 30
+wait 50
+expect p24 3
+expect p25 2
+expect p26 2
+expect p27 118
+shot lfo.png
+# the hue moves: two moments a beat apart are the same, half a beat apart differ (120 BPM: 500 ms a beat)
+tap LFO
+wait 50
+expect row 1
+turn K1 -5
+wait 50
+expect p28 0

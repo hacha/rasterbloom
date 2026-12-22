@@ -28,7 +28,8 @@ void app_say(const char *a, const char *b);   /* a short message on the screen a
 #define APP_TICK
 void app_tick(void);                     /* 1 kHz, in the timer interrupt: the sequencer's clock, the tap tempo */
 
-/* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), vframes (1 once
+/* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), eN (its
+ * value this frame: locks, LFOs), vframes (1 once
  * a frame went to the camera), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
  * fx (the black keys' effects held, a bit each), lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT

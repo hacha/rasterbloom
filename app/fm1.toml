@@ -3,9 +3,13 @@ name = "RASTERBLOOM"           # the build's files: rasterbloom.fwsc, rasterbloo
 id_prefix = "FM-1_1616"        # package identity (each firmware its own): dev FM-1_161600, releases FM-1_1616XXYYZZ
 usb_manufacturer = "Rasterbloom"
 usb_product = "Rasterbloom FM-1"
-o2 = []                        # the renderer at -O2, once there is one
+include = ["bench"]
+o2 = ["bench/kern.c"]          # the picture kernels at -O2
 words = "words.tsv"
 ble = false                    # no radio
+cpu2 = true                    # the second core: every other line of a frame (app.c draw_frame)
+cpu2_fallback = true           # a unit whose second core fails: one core from then on, not a restart
+usb_console = true             # the bench's report over a USB serial port
 # the site
 tagline = "A video synthesizer for the FM-1"
 repo = "https://github.com/hacha/rasterbloom"

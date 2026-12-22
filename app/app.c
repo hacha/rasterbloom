@@ -284,13 +284,13 @@ static void tap_take(uint32_t t)             /* an OCT- press: the tempo from th
     seq_set();
 }
 
-static uint32_t rng = 0x9E3779B9u;
+static uint32_t rnd_state = 0x9E3779B9u;
 static uint32_t rnd(void)                    /* xorshift: chance and growth */
 {
-    rng ^= rng << 13;
-    rng ^= rng >> 17;
-    rng ^= rng << 5;
-    return rng;
+    rnd_state ^= rnd_state << 13;
+    rnd_state ^= rnd_state >> 17;
+    rnd_state ^= rnd_state << 5;
+    return rnd_state;
 }
 
 static void ev_build(void);

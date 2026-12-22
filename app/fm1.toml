@@ -1,0 +1,21 @@
+# Rasterbloom's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "RASTERBLOOM"           # the build's files: rasterbloom.fwsc, rasterbloom-X.Y.fwsc
+id_prefix = "FM-1_1616"        # package identity (each firmware its own): dev FM-1_161600, releases FM-1_1616XXYYZZ
+usb_manufacturer = "Rasterbloom"
+usb_product = "Rasterbloom FM-1"
+o2 = []                        # the renderer at -O2, once there is one
+words = "words.tsv"
+ble = false                    # no radio
+# the site
+tagline = "A video synthesizer for the FM-1"
+repo = "https://github.com/hacha/rasterbloom"
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
+
+# firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
+author = "hacha"
+description = "Rasterbloom is a video synthesizer for the M-VAVE FM-1. It sends its picture to a computer as a USB camera; the sound follows the picture."
+tags = ["experimental", "generative"]
+install = ""
+site = ""
+screenshot = "app/docs/img/screen-playing.png"

@@ -257,6 +257,7 @@ static uint32_t step_val(uint32_t s, uint32_t p)   /* parameter p at step s: its
     return pv[p];
 }
 
+#define GRAB_MS 200u                         /* a step key held this long (or a knob turned) shows the step's picture */
 static int32_t show_step(void)               /* the step the panel and the picture show: the first held, or -1 */
 {
     uint32_t i;
@@ -645,6 +646,7 @@ static int scene_auto(void)                  /* the first step, AUTO on: the nex
     return (int)(pv[P_ORDER] ? pick[rnd() % n] : pick[0]) + 1;
 }
 
+static char say_buf[16];
 static void say(const char *m)               /* a word in the header, a moment */
 {
     scn.msg = m;
@@ -812,12 +814,16 @@ static void ev_build(void)                   /* this frame's values: the held st
 {
     int32_t s = show_step();
     uint32_t p;
+    if (s >= 0 && !(seq.turned >> s & 1u) && plat_ms() - seq.press_ms[s] < GRAB_MS)
+        s = -1;                              /* (maybe a tap: the picture goes on until it is a hold) */
     if (s < 0 && sq.playing && seq.pass)
         s = (int32_t)seq.step;
     for (p = 0; p < P_N; p++)
         ev[p] = s < 0 ? pv[p] : (uint8_t)step_val((uint32_t)s, p);
     lfo_apply();
 }
+
+static uint32_t pic_t3, pics;                /* the last picture's time (thirds of a ms); pictures made */
 
 static void make_frame(void)                 /* the next frame into frm[shown ^ 1], then shown */
 {
@@ -888,7 +894,9 @@ static uint16_t band_px[240u * BAND] PLAT_POOL;
 enum { UI_HEAD = 1u, UI_STEPS = 2u, UI_KNOBS = 4u, UI_ALL = 7u };
 static struct {
     uint8_t on;                              /* the picture and the panel on the screen (not the settings page) */
-    uint32_t band, left;                     /* the next band; bands of the newest frame still to send */
+    uint8_t fresh;                           /* a picture made since the screen's last started */
+    uint32_t band, left;                     /* the next band; bands of the picture still to send */
+    uint32_t parts, ui_run;                  /* panel rows sent; in a row */
     uint32_t ui_dirty;
     uint32_t bands;
     uint32_t t_sec, b_sec, f_sec, c1_sec, c0_acc;
@@ -917,22 +925,43 @@ static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to
 
 static void ui_draw(uint32_t part);
 
-static void scr_feed(void)
+static int lcd_free(void);
+#ifdef PLAT_HOST
+static struct {
+    uint32_t lcd_ms, lcd_until;              /* `slowlcd MS`: the screen busy this long after each part */
+    uint8_t nocam;                           /* `cam 0`: no app has the camera open */
+} sim;
+static void sim_sent(void) { sim.lcd_until = plat_ms() + sim.lcd_ms; }
+#else
+#define sim_sent() ((void)0)
+#endif
+
+static void scr_feed(void)                   /* one part to the screen, if it has taken the last: the rest of the
+                                              * picture, else a panel row that changed, else a new picture's first band */
 {
     uint32_t p;
-    if (!scr.on || !lcd_idle())
+    if (!scr.on || !lcd_free())
         return;
+    if (!scr.left && scr.fresh && (!(scr.ui_dirty & UI_ALL) || scr.ui_run >= 3u)) {
+        scr.fresh = 0;
+        scr.left = 3u;
+        scr.band = 0;
+        scr.ui_run = 0;
+    }
     if (scr.left) {
         scr.left--;
-        pic_band(scr.band);
-        scr.band = scr.band + 1u < 3u ? scr.band + 1u : 0u;
+        pic_band(scr.band++);
         scr.bands++;
+        sim_sent();
         return;
     }
     for (p = 1u; p <= UI_KNOBS; p <<= 1)
         if (scr.ui_dirty & p) {
             scr.ui_dirty &= ~p;
             ui_draw(p);
+            scr.parts++;
+            scr.ui_run++;                    /* (three in a row: the next picture before more) */
+            sim_sent();
             return;
         }
 }
@@ -1603,7 +1632,8 @@ static void input(void)
     lights();
 }
 
-void app_input_only(void) { input(); }
+static void run(void);
+void app_input_only(void) { run(); }
 
 /* ---------------------------------------------------------------- contract --- */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -1641,9 +1671,30 @@ void app_ui_init(void)
     pal_key = 0xFFFFFFFFu;
 }
 
-void app_frame(void)
+void app_frame(void) { run(); }
+
+static int lcd_free(void)                   /* the screen has taken the last part */
 {
-    uint32_t t0, st = seq.step, src = ev[P_SRC];
+#ifdef PLAT_HOST
+    if (sim.lcd_ms && (int32_t)(plat_ms() - sim.lcd_until) < 0)
+        return 0;
+#endif
+    return lcd_idle();
+}
+
+static int cam_on(void)
+{
+#ifdef PLAT_HOST
+    if (sim.nocam)
+        return 0;
+#endif
+    return plat_video_on();
+}
+
+static void run(void)                        /* every pass of the main loop: the input, the sequencer, the screen; a
+                                              * picture every 1/30 s */
+{
+    uint32_t t0, st = seq.step, src = ev[P_SRC], bpm = pat.bpm10, now3;
     input();
     seq_frame();
     if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
@@ -1658,32 +1709,58 @@ void app_frame(void)
             scr.ui_dirty |= UI_STEPS | UI_KNOBS;
         }
     }
+    if (pat.bpm10 != bpm) {                  /* a tempo tapped */
+        char *q = say_buf;
+        put_uint(&q, pat.bpm10 / 10u);
+        *q++ = '.';
+        put_uint(&q, pat.bpm10 % 10u);
+        put_str(&q, " BPM");
+        *q = 0;
+        say(say_buf);
+        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    }
     if (scn.msg && (int32_t)(plat_ms() - scn.msg_until) >= 0) {
         scn.msg = 0;
         scr.ui_dirty |= UI_HEAD;
     }
     scr.on = ui.page != PG_SET;
-    t0 = plat_ticks24();
-    make_frame();
-    t0 = plat_ticks24() - t0;
-    scr.c0_acc += t0;
-    scr.rnd += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.rnd) / 8;
     if (seq.step != st)
         scr.ui_dirty |= UI_STEPS;
-    if (ev[P_SRC] != src)
-        scr.ui_dirty |= UI_HEAD;
-    scr.left = 3u;                           /* the new picture: each band once */
-    scr.band = 0;
-    if (plat_video_on())
-        video_step();
-    else
-        vid.held = -1;
+    now3 = plat_ms() * 3u;                   /* (thirds of a millisecond: 100 a picture) */
+    if (now3 - pic_t3 >= 100u) {
+        pic_t3 = now3 - pic_t3 >= 200u ? now3 : pic_t3 + 100u;   /* (late: from now) */
+        t0 = plat_ticks24();
+        make_frame();
+        t0 = plat_ticks24() - t0;
+        scr.c0_acc += t0;
+        scr.rnd += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.rnd) / 8;
+        scr.fresh = 1;
+        pics++;
+        if (ev[P_SRC] != src)
+            scr.ui_dirty |= UI_HEAD;
+        if (cam_on())
+            video_step();
+        else
+            vid.held = -1;
+    }
     scr_feed();
     scr_second();
     out_flush();
 }
 
 #ifdef PLAT_HOST
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
+{
+    (void)b, (void)c, (void)d;
+    if (!strcmp(cmd, "slowlcd"))
+        sim.lcd_ms = (uint32_t)atoi(a);
+    else if (!strcmp(cmd, "cam"))
+        sim.nocam = !atoi(a);
+    else
+        return 0;
+    return 1;
+}
+
 int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "page"))
@@ -1696,6 +1773,14 @@ int app_expect(const char *what, int *got)
         *got = pv[(uint32_t)atoi(what + 1) % P_N];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')
         *got = ev[(uint32_t)atoi(what + 1) % P_N];
+    else if (!strcmp(what, "pics"))
+        *got = (int)pics;
+    else if (!strcmp(what, "bands"))
+        *got = (int)scr.bands;
+    else if (!strcmp(what, "uidirty"))
+        *got = (int)scr.ui_dirty;
+    else if (!strcmp(what, "lcdbehind"))     /* 1: the screen more than a picture behind */
+        *got = pics * 3u > scr.bands + 6u;
     else if (!strcmp(what, "vover"))
         *got = (int)vid.over;
     else if (!strcmp(what, "vq"))

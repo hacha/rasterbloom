@@ -1,0 +1,19 @@
+# The FM-1's screen takes ~4 ms a band: the whole picture and the panel still get there, with the camera or without,
+# and a picture is made 30 times a second either way
+slowlcd 4
+cam 0
+wait 1000
+expect lcdbehind 0
+expect uidirty 0
+turn K1 5
+wait 100
+expect uidirty 0
+tap PLAY
+wait 2000
+expect lcdbehind 0
+cam 1
+wait 2000
+expect lcdbehind 0
+expect uidirty 0
+tap PLAY
+slowlcd 0

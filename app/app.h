@@ -31,8 +31,13 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
 
 /* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), eN (its
  * value this frame: locks, LFOs), vframes (1 once
- * a frame went to the camera), vover (frames too big for it), vq (the JPEG's quality now), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
+ * a frame went to the camera), vover (frames too big for it), vq (the JPEG's quality now), pics (pictures made), bands (picture bands sent to the screen),
+ * uidirty (panel rows waiting), lcdbehind (1: the screen more than a picture behind), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
  * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each),
  * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+/* its own commands: `slowlcd MS` (the screen busy this long after each part it is sent, as the FM-1's: a band about
+ * 4 ms; 0 = never busy), `cam 0|1` (an app has the camera open or not) */
+#define APP_HOST_CMD
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);

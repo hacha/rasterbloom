@@ -25,8 +25,11 @@ void app_ui_init(void);                  /* the first screen, after the splash *
 void app_frame(void);                    /* the UI: input and a redraw, about 60 times a second */
 void app_input_only(void);               /* between frames: input only */
 void app_say(const char *a, const char *b);   /* a short message on the screen and to a screen reader */
+#define APP_TICK
+void app_tick(void);                     /* 1 kHz, in the timer interrupt: the sequencer's clock, the tap tempo */
 
 /* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), vframes (1 once
- * a frame went to the camera), showfps, showload */
+ * a frame went to the camera), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
+ * lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

@@ -1,0 +1,82 @@
+# The sequencer: tap white keys for steps; hold a step and turn knobs for its locks (ALGO: its source); HOME with a
+# step held clears its locks; PLAY; OCT- taps the tempo, OCT+ back to the first step
+wait 300
+tap SEQ
+wait 50
+expect page 5
+expect bpm 1200
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+wait 20
+expect trig 4369
+tapkey w4
+wait 20
+expect trig 4353
+tapkey w4
+wait 20
+expect trig 4369
+# a lock: hold step 3, HOME's K3 (FEEDBACK, p11) up 5; the step stays off (a knob turned)
+tap HOME
+key w2 down
+wait 50
+expect held 4
+turn K3 5
+wait 20
+shot seq-held.png
+key w2 up
+wait 50
+expect lk2_11 5
+expect p11 0
+expect trig 4369
+expect held 0
+# its source, with ALGO
+key w2 down
+turn ALGO 1
+key w2 up
+wait 50
+expect lk2_16 1
+expect src 0
+# HOME, the step held: its locks gone
+key w2 down
+tap HOME
+key w2 up
+wait 50
+expect lk2_11 -1
+expect lk2_16 -1
+expect trig 4369
+expect page 0
+# a long hold, nothing turned: no change
+key w5 down
+wait 700
+key w5 up
+wait 50
+expect trig 4369
+# play: the first step at once, 125 ms a step at 120 BPM
+tap PLAY
+wait 10
+expect playing 1
+expect step 0
+wait 125
+expect step 1
+wait 250
+expect step 3
+shot seq-playing.png
+# OCT+: the first step now
+tap OCT+
+wait 10
+expect step 0
+# tap tempo: OCT- four times, 400 ms apart (a tap is 80 ms here): 150 BPM
+tap OCT-
+wait 320
+tap OCT-
+wait 320
+tap OCT-
+wait 320
+tap OCT-
+wait 50
+expect bpm 1500
+tap PLAY
+wait 20
+expect playing 0

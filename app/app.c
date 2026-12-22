@@ -11,9 +11,16 @@
  * steps, the four knobs), each part sent when the screen has taken the last one, so neither waits for the other.
  *
  * Pages: HOME, SEL (the source's knobs; ALGO picks the source from any page), FX (two rows: SELECT or FX again), EDIT
- * (colour), GLO (settings). K1..K4 the page's knobs; MASTER the picture's brightness. Part of the unity build
- * (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
+ * (colour), ENV (what a step's hit does), SEQ (tempo, length, swing), GLO (settings). K1..K4 the page's knobs; MASTER
+ * the picture's brightness.
+ *
+ * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
+ * knobs: those steps lock the knobs' parameters to their own values while they play (ALGO locks the source; HOME
+ * clears the held steps' locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
+ *
+ * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
+#include "fastmath.h"
 
 /* -------------------------------------------------------------- parameters --- */
 /* one table: every knob's parameter, its range and default; the pages list them. Values 0..max */
@@ -22,13 +29,17 @@ enum {
     P_S1, P_S2, P_S3, P_S4,                  /* the source's own four (kept per source) */
     P_ZOOM, P_ROT, P_FB, P_TRAIL,
     P_MIRROR, P_MOSAIC, P_GLITCH,
+    P_SRC, P_PUNCH, P_FLASH, P_SHIFT, P_DECAY,
+    P_NLOCK,                                 /* the ones before: a step can lock them */
+    P_TEMPO = P_NLOCK, P_LENGTH, P_SWING,
     P_N, P_NONE = 255
 };
-enum { PK_NUM, PK_CENTER, PK_ENUM };         /* shown as 0..max, as -64..63, as a name */
+enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO };   /* shown as 0..max (+ show), as -64..63, as a name, as BPM */
 typedef struct {
     const char *name;
     uint8_t max, def, kind;
     const char *const *names;                /* PK_ENUM */
+    int8_t show;                             /* PK_NUM: shown as the value + this */
 } pdef_t;
 
 #define NPAL 10u
@@ -37,27 +48,36 @@ static const char *const PAL_NAME[NPAL] = {"SPECTRUM", "EMBER", "ICE", "ACID", "
 static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
 
 static const pdef_t PDEF[P_N] = {
-    [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0},
-    [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME},
-    [P_HUE] = {"HUE", 15, 0, PK_NUM, 0},
-    [P_CYCLE] = {"CYCLE", 127, 64, PK_CENTER, 0},
-    [P_LIGHT] = {"LIGHT", 127, 96, PK_NUM, 0},
-    [P_S1] = {"S1", 127, 64, PK_NUM, 0},
-    [P_S2] = {"S2", 127, 64, PK_NUM, 0},
-    [P_S3] = {"S3", 127, 64, PK_NUM, 0},
-    [P_S4] = {"S4", 127, 32, PK_NUM, 0},
-    [P_ZOOM] = {"ZOOM", 127, 72, PK_CENTER, 0},
-    [P_ROT] = {"ROTATE", 127, 64, PK_CENTER, 0},
-    [P_FB] = {"FEEDBACK", 127, 0, PK_NUM, 0},
-    [P_TRAIL] = {"TRAIL HUE", 127, 64, PK_CENTER, 0},
-    [P_MIRROR] = {"MIRROR", 3, 0, PK_ENUM, MIRROR_NAME},
-    [P_MOSAIC] = {"MOSAIC", 127, 0, PK_NUM, 0},
-    [P_GLITCH] = {"GLITCH", 127, 0, PK_NUM, 0},
+    [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0},
+    [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME, 0},
+    [P_HUE] = {"HUE", 15, 0, PK_NUM, 0, 0},
+    [P_CYCLE] = {"CYCLE", 127, 64, PK_CENTER, 0, 0},
+    [P_LIGHT] = {"LIGHT", 127, 96, PK_NUM, 0, 0},
+    [P_S1] = {"S1", 127, 64, PK_NUM, 0, 0},
+    [P_S2] = {"S2", 127, 64, PK_NUM, 0, 0},
+    [P_S3] = {"S3", 127, 64, PK_NUM, 0, 0},
+    [P_S4] = {"S4", 127, 32, PK_NUM, 0, 0},
+    [P_ZOOM] = {"ZOOM", 127, 72, PK_CENTER, 0, 0},
+    [P_ROT] = {"ROTATE", 127, 64, PK_CENTER, 0, 0},
+    [P_FB] = {"FEEDBACK", 127, 0, PK_NUM, 0, 0},
+    [P_TRAIL] = {"TRAIL HUE", 127, 64, PK_CENTER, 0, 0},
+    [P_MIRROR] = {"MIRROR", 3, 0, PK_ENUM, MIRROR_NAME, 0},
+    [P_MOSAIC] = {"MOSAIC", 127, 0, PK_NUM, 0, 0},
+    [P_GLITCH] = {"GLITCH", 127, 0, PK_NUM, 0, 0},
+    [P_SRC] = {"SOURCE", SRC_N - 1u, SRC_TUNNEL, PK_ENUM, SRC_NAME, 0},
+    [P_PUNCH] = {"PUNCH", 127, 40, PK_NUM, 0, 0},
+    [P_FLASH] = {"FLASH", 127, 24, PK_NUM, 0, 0},
+    [P_SHIFT] = {"SHIFT", 127, 64, PK_CENTER, 0, 0},
+    [P_DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0},
+    [P_TEMPO] = {"TEMPO", 0, 0, PK_TEMPO, 0, 0},
+    [P_LENGTH] = {"LENGTH", 15, 15, PK_NUM, 0, 1},
+    [P_SWING] = {"SWING", 25, 0, PK_NUM, 0, 50},
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
+static uint8_t ev[P_N];                      /* this frame's: pv, the playing (or held) step's locks over it */
 static uint8_t sv[SRC_N][4];                 /* each source's own four */
-static uint32_t cur_src = SRC_TUNNEL;
+#define cur_src pv[P_SRC]
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
     {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50},
@@ -68,7 +88,7 @@ static void src_set(uint32_t s)              /* the source, its four knobs with 
     uint32_t k;
     for (k = 0; k < 4u; k++)
         sv[cur_src][k] = pv[P_S1 + k];
-    cur_src = s % SRC_N;
+    cur_src = (uint8_t)(s % SRC_N);
     for (k = 0; k < 4u; k++)
         pv[P_S1 + k] = sv[cur_src][k];
 }
@@ -86,23 +106,177 @@ static void params_default(void)
 }
 
 /* ------------------------------------------------------------------- pages --- */
-enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_SET, PG_N };
-static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "SETTINGS"};
+enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_N };
+static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS"};
 #define PG_ROWS 2u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_GLITCH}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1};
-static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_GLO};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1};
+static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO};
 
 static struct {
     uint32_t page, row;
     uint32_t btn;
 } ui;
+
+/* --------------------------------------------------------------- sequencer --- */
+/* 16 steps, a 1/16 each. A step's trig hits (the envelope: ENV); its locks hold parameters at their own values for the
+ * step's length. The clock runs in the 1 kHz tick (app_tick): the frames read the step it is on and a count of the
+ * steps it has started; it also keeps the times of OCT- presses (tap tempo) */
+#define NSTEP 16u
+#define NO_LOCK 255u
+#define STEP_Q (1u << 24)                    /* a step in the tick's phase */
+static const uint8_t WK[NSTEP] = PLAT_WHITE_KEYS;
+static struct {
+    uint16_t trig;                           /* the steps that hit */
+    uint16_t bpm10;                          /* 40.0 .. 240.0 BPM, in tenths */
+    uint8_t lk[NSTEP][P_NLOCK];              /* each step's locks (NO_LOCK: none) */
+} pat;
+static struct {                              /* the tick's; the main loop sets playing, start, inc, len, swing */
+    volatile uint32_t playing, start;
+    volatile uint32_t step, count, t_ms;     /* the step it is on, the steps started, when the last one started */
+    volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a step), the length, the swing (0..25 %) */
+    volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
+    uint32_t acc, btn;
+} sq;
+static struct {                              /* the main loop's */
+    uint32_t step, count;                    /* the step shown, the count seen */
+    uint32_t tap_r, tap_last, tap_n, tap_iv[4];
+    uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
+    uint32_t env_on, env_t0;
+} seq;
+
+void app_tick(void)
+{
+    uint32_t b = plat_buttons(), down = b & ~sq.btn, now = plat_ms(), len;
+    sq.btn = b;
+    if (down >> B_OCTDN & 1u) {
+        sq.tap_t[sq.tap_w & 7u] = now;
+        sq.tap_w++;
+    }
+    if (!sq.playing)
+        return;
+    if (sq.start || (down >> B_OCTUP & 1u)) {   /* the first step, now */
+        sq.start = 0;
+        sq.acc = 0;
+        sq.step = 0;
+        sq.t_ms = now;
+        sq.count++;
+        return;
+    }
+    sq.acc += sq.inc;
+    len = sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing);
+    if (sq.acc >= len) {
+        sq.acc -= len;
+        sq.step = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
+        sq.t_ms = now;
+        sq.count++;
+    }
+}
+
+static void seq_set(void)                    /* the tick's tempo, length, swing from the pattern and the knobs */
+{
+    sq.inc = (uint32_t)((float)pat.bpm10 * ((float)STEP_Q * 4.0f / 600000.0f));
+    sq.len = pv[P_LENGTH] + 1u;
+    sq.swing = pv[P_SWING];
+}
+
+static void seq_clear(void)
+{
+    uint32_t s, p;
+    pat.trig = 0;
+    pat.bpm10 = 1200;
+    for (s = 0; s < NSTEP; s++)
+        for (p = 0; p < P_NLOCK; p++)
+            pat.lk[s][p] = NO_LOCK;
+}
+
+static int step_locked(uint32_t s)
+{
+    uint32_t p;
+    for (p = 0; p < P_NLOCK; p++)
+        if (pat.lk[s][p] != NO_LOCK)
+            return 1;
+    return 0;
+}
+
+static uint32_t step_val(uint32_t s, uint32_t p)   /* parameter p at step s: its lock, or the base (a locked source:
+                                                    * that source's own knobs) */
+{
+    uint32_t src;
+    if (p < P_NLOCK && pat.lk[s][p] != NO_LOCK)
+        return pat.lk[s][p];
+    if (p >= P_S1 && p <= P_S4) {
+        src = pat.lk[s][P_SRC] != NO_LOCK ? pat.lk[s][P_SRC] : pv[P_SRC];
+        if (src != pv[P_SRC])
+            return sv[src][p - P_S1];
+    }
+    return pv[p];
+}
+
+static int32_t show_step(void)               /* the step the panel and the picture show: the first held, or -1 */
+{
+    uint32_t i;
+    for (i = 0; i < NSTEP; i++)
+        if (seq.held >> i & 1u)
+            return (int32_t)i;
+    return -1;
+}
+
+static void tap_take(uint32_t t)             /* an OCT- press: the tempo from the last four gaps */
+{
+    uint32_t iv = t - seq.tap_last, i, n, sum = 0;
+    seq.tap_last = t;
+    if (iv < 150u || iv > 2000u) {           /* the first tap, or a new start */
+        seq.tap_n = 0;
+        return;
+    }
+    seq.tap_iv[seq.tap_n & 3u] = iv;
+    seq.tap_n++;
+    n = seq.tap_n < 4u ? seq.tap_n : 4u;
+    for (i = 0; i < n; i++)
+        sum += seq.tap_iv[i];
+    pat.bpm10 = (uint16_t)clamp((int32_t)(600000u * n / sum), 400, 2400);
+    seq_set();
+}
+
+static void ev_build(void);
+
+static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
+{
+    uint32_t c = sq.count;
+    while (seq.tap_r != sq.tap_w) {
+        tap_take(sq.tap_t[seq.tap_r & 7u]);
+        seq.tap_r++;
+    }
+    if (c != seq.count) {
+        seq.count = c;
+        seq.step = sq.step;
+        if (sq.playing && (pat.trig >> seq.step & 1u)) {
+            seq.env_on = 1;
+            seq.env_t0 = sq.t_ms;
+        }
+    }
+}
+
+static float env_level(void)                 /* the hit: 1 at the step, falling (DECAY: 15 ms .. 1.5 s) */
+{
+    float t, e;
+    if (!seq.env_on)
+        return 0.0f;
+    t = (float)(plat_ms() - seq.env_t0);
+    e = fm_expf(-t / (15.0f * fm_exp2f((float)ev[P_DECAY] * (6.64f / 127.0f))));
+    if (e < 0.004f)
+        seq.env_on = 0;
+    return e;
+}
 
 /* ---------------------------------------------------------------- settings --- */
 #define SET_MAGIC 0x52425331u                /* "RBS1": the settings record; another magic loads defaults */
@@ -160,11 +334,11 @@ static uint8_t prgb[256][3];                 /* the camera's: 8-bit RGB (the JPE
 static uint32_t pal_key;                     /* what the last build was from (a change: build again) */
 static float hue_acc;
 
-static void palette_build(uint32_t hoff, uint32_t master)
+static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash)   /* flash 0..32: towards white */
 {
-    const uint32_t *P = PALS[pv[P_PALETTE] % NPAL];
-    uint32_t key = hoff | (uint32_t)pv[P_PALETTE] << 4 | (uint32_t)pv[P_LIGHT] << 8 | master << 16, s, h;
-    uint32_t knee = 4u + pv[P_LIGHT] * 10u / 127u;   /* 4..14: the shade where the colour is reached */
+    const uint32_t *P = PALS[ev[P_PALETTE] % NPAL];
+    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24;
+    uint32_t knee = 4u + ev[P_LIGHT] * 10u / 127u, s, h;   /* 4..14: the shade where the colour is reached */
     if (key == pal_key)
         return;
     pal_key = key;
@@ -182,6 +356,9 @@ static void palette_build(uint32_t hoff, uint32_t master)
                 g = cg + (255u - cg) * w / 256u;
                 b = cb + (255u - cb) * w / 256u;
             }
+            r += (255u - r) * flash >> 5;
+            g += (255u - g) * flash >> 5;
+            b += (255u - b) * flash >> 5;
             r = r * master >> 12;
             g = g * master >> 12;
             b = b * master >> 12;
@@ -249,30 +426,46 @@ static float frame_dt(void)                  /* seconds since the last frame (th
     return dt > 0.2f ? 0.2f : dt;
 }
 
+static void ev_build(void)                   /* this frame's values: the held step's, or the playing step's, or the
+                                              * base */
+{
+    int32_t s = show_step();
+    uint32_t p;
+    if (s < 0 && sq.playing)
+        s = (int32_t)seq.step;
+    for (p = 0; p < P_N; p++)
+        ev[p] = s < 0 ? pv[p] : (uint8_t)step_val((uint32_t)s, p);
+}
+
 static void make_frame(void)                 /* the next frame into frm[shown ^ 1], then shown */
 {
     uint32_t k;
-    float dt = frame_dt();
+    float dt = frame_dt(), e;
+    int32_t shift;
     rb_frame_t f;
-    hue_acc += dt * ((float)pv[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
+    ev_build();
+    e = env_level();
+    hue_acc += dt * ((float)ev[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
     while (hue_acc >= 16.0f)
         hue_acc -= 16.0f;
     while (hue_acc < 0.0f)
         hue_acc += 16.0f;
-    palette_build((pv[P_HUE] + (uint32_t)(int32_t)hue_acc) & 15u, plat_master());
-    f.src = cur_src;
+    shift = (int32_t)(((float)ev[P_SHIFT] - 64.0f) * e * 0.125f);   /* the hit: up to 8 hues away */
+    palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc + shift) & 15u, plat_master(),
+                  (uint32_t)((float)ev[P_FLASH] * e * (32.0f / 127.0f)));
+    f.src = ev[P_SRC];
     f.frame = frame_no++;
-    f.dt = dt * (float)pv[P_SPEED] * (1.0f / 64.0f);
+    f.dt = dt * (float)ev[P_SPEED] * (1.0f / 64.0f);
     for (k = 0; k < 4u; k++)
-        f.sp[k] = pv[P_S1 + k];
-    f.fb_amt = pv[P_FB];
-    f.fb_zoom = pv[P_ZOOM];
-    f.fb_rot = pv[P_ROT];
-    f.fb_hue = pv[P_TRAIL];
-    f.mirror = pv[P_MIRROR];
-    f.mosaic = pv[P_MOSAIC];
-    f.glitch = pv[P_GLITCH];
-    f.punch = 0;
+        f.sp[k] = ev[P_S1 + k];
+    f.fb_amt = ev[P_FB];
+    f.fb_zoom = ev[P_ZOOM];
+    f.fb_rot = ev[P_ROT];
+    f.fb_hue = ev[P_TRAIL];
+    f.mirror = ev[P_MIRROR];
+    f.mosaic = ev[P_MOSAIC];
+    f.glitch = ev[P_GLITCH];
+    f.punch = (uint8_t)((float)ev[P_PUNCH] * e);
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
     split(rb_gen, rb_units(), rb_round());
     split(rb_post, FB_H, 15u);
@@ -405,37 +598,72 @@ static void out_flush(void)
 }
 
 /* ------------------------------------------------------------------- panel --- */
-static const char *pname(uint32_t p)         /* a knob's name: the source's own for P_S1..P_S4 */
+static uint32_t shown_val(uint32_t p)        /* the panel's value: the held step's, or the base */
 {
-    return p >= P_S1 && p <= P_S4 ? SRC_KNOB[cur_src][p - P_S1] : PDEF[p].name;
+    int32_t s = show_step();
+    return s < 0 ? pv[p] : step_val((uint32_t)s, p);
+}
+
+static const char *pname(uint32_t p)         /* a knob's name: the (shown) source's own for P_S1..P_S4 */
+{
+    return p >= P_S1 && p <= P_S4 ? SRC_KNOB[shown_val(P_SRC)][p - P_S1] : PDEF[p].name;
 }
 
 static void pvalue(char *t, uint32_t p)
 {
     char *q = t;
-    if (PDEF[p].kind == PK_ENUM)
-        put_str(&q, PDEF[p].names[pv[p]]);
+    uint32_t v = shown_val(p);
+    if (PDEF[p].kind == PK_TEMPO)
+        put_tenths(&q, pat.bpm10);
+    else if (PDEF[p].kind == PK_ENUM)
+        put_str(&q, PDEF[p].names[v]);
     else if (PDEF[p].kind == PK_CENTER)
-        put_int(&q, (int32_t)pv[p] - 64);
+        put_int(&q, (int32_t)v - 64);
     else
-        put_uint(&q, pv[p]);
+        put_int(&q, (int32_t)v + PDEF[p].show);
     *q = 0;
+}
+
+static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
+{
+    if (PDEF[p].kind == PK_TEMPO)
+        return (uint32_t)(pat.bpm10 - 400u) * 52u / 2000u;
+    return shown_val(p) * 52u / PDEF[p].max;
 }
 
 static void ui_draw(uint32_t part)
 {
     char t[64], *p = t;
     if (part == UI_HEAD) {                   /* y 135..152: the page; the source, or the rates and the load */
+        int32_t st = show_step();
         cv_begin(240, 18, C_BLACK);
-        put_str(&p, PAGE_NAME[ui.page]);
-        if (PAGE_NROWS[ui.page] > 1u) {
-            put_str(&p, " ");
-            put_uint(&p, ui.row + 1u);
-            put_str(&p, "/");
-            put_uint(&p, PAGE_NROWS[ui.page]);
+        if (st >= 0) {                       /* a step held: its number (and how many more) */
+            uint32_t n = 0, i;
+            for (i = 0; i < NSTEP; i++)
+                n += seq.held >> i & 1u;
+            put_str(&p, "STEP ");
+            put_uint(&p, (uint32_t)st + 1u);
+            if (n > 1u) {
+                put_str(&p, " +");
+                put_uint(&p, n - 1u);
+            }
+            *p = 0;
+            cv_text(4, 3, &FONT_XS, t, C_WHITE);
+            p = t;
+            put_str(&p, PAGE_NAME[ui.page]);
+            *p = 0;
+            cv_text(70, 3, &FONT_XS, t, C_HI);
+        } else {
+            put_str(&p, PAGE_NAME[ui.page]);
+            if (PAGE_NROWS[ui.page] > 1u) {
+                put_str(&p, " ");
+                put_uint(&p, ui.row + 1u);
+                put_str(&p, "/");
+                put_uint(&p, PAGE_NROWS[ui.page]);
+            }
+            *p = 0;
+            cv_text(4, 3, &FONT_XS, t, C_HI);
         }
-        *p = 0;
-        cv_text(4, 3, &FONT_XS, t, C_HI);
         p = t;
         if (set.show_fps || set.show_load) {
             if (set.show_fps) {
@@ -457,16 +685,31 @@ static void ui_draw(uint32_t part)
             *p = 0;
             cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_AMB);
         } else {
-            put_str(&p, SRC_NAME[cur_src]);
+            put_str(&p, SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]]);
             *p = 0;
             cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_GRAY);
         }
         cv_blit(0, PIC_H);
-    } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps (the sequencer: not yet) */
-        uint32_t i;
+    } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps: on filled, off framed; a dot under a
+                                              * step with locks; a bar over the playing one; held ones white */
+        uint32_t i, len = pv[P_LENGTH] + 1u;
         cv_begin(240, 18, C_BLACK);
-        for (i = 0; i < 16u; i++)
-            cv_rect((int32_t)i * 15 + 2, 5, 11, 8, C_LINE);
+        for (i = 0; i < NSTEP; i++) {
+            int32_t x = (int32_t)i * 15 + 2;
+            uint16_t c = seq.held >> i & 1u ? C_WHITE : i < len ? C_GRAY : C_LINE;
+            if (pat.trig >> i & 1u)
+                cv_rect(x, 5, 11, 8, seq.held >> i & 1u ? C_WHITE : i < len ? C_AMB : C_DIM);
+            else {
+                cv_rect(x, 5, 11, 1, c);
+                cv_rect(x, 12, 11, 1, c);
+                cv_rect(x, 5, 1, 8, c);
+                cv_rect(x + 10, 5, 1, 8, c);
+            }
+            if (step_locked(i))
+                cv_rect(x + 4, 15, 3, 2, C_HI);
+            if (sq.playing && i == seq.step)
+                cv_rect(x, 1, 11, 2, C_WHITE);
+        }
         cv_blit(0, PIC_H + 18u);
     } else {                                 /* y 171..239: the four knobs */
         uint32_t k;
@@ -488,11 +731,16 @@ static void ui_draw(uint32_t part)
                 cv_text(x, 40, &FONT_S, "-", C_DIM);
                 continue;
             }
-            cv_text(x, 22, &FONT_XS, pname(pp), C_GRAY);
-            pvalue(t, pp);
-            cv_text(x, 40, &FONT_S, t, C_WHITE);
-            cv_rect(x, 62, 52, 2, C_LINE);
-            cv_rect(x, 62, (int32_t)(pv[pp] * 52u / PDEF[pp].max), 2, C_HI);
+            {                                /* a held step: its locked values bright, the rest as the base, dim */
+                int32_t st = show_step();
+                int lockable = pp < P_NLOCK, locked = st >= 0 && lockable && pat.lk[st][pp] != NO_LOCK;
+                uint16_t vc = st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
+                cv_text(x, 22, &FONT_XS, pname(pp), locked ? C_HI : C_GRAY);
+                pvalue(t, pp);
+                cv_text(x, 40, &FONT_S, t, vc);
+                cv_rect(x, 62, 52, 2, C_LINE);
+                cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
+            }
         }
         cv_blit(0, PIC_H + 36u);
     }
@@ -702,21 +950,116 @@ static void knob_turn(uint32_t k, int32_t d)
     }
     if (p == P_NONE)
         return;
+    if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent */
+        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10, 400, 2400);
+        seq_set();
+        scr.ui_dirty |= UI_KNOBS;
+        return;
+    }
     step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : (d > 2 || d < -2) ? 4 : (d > 1 || d < -1) ? 2 : 1;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
+    if (seq.held && p < P_NLOCK) {           /* steps held: their locks, from each one's own value */
+        uint32_t s;
+        for (s = 0; s < NSTEP; s++)
+            if (seq.held >> s & 1u) {
+                v = (int32_t)step_val(s, p) + d * step;
+                pat.lk[s][p] = (uint8_t)clamp(v, 0, PDEF[p].max);
+            }
+        seq.turned |= seq.held;
+        scr.ui_dirty |= UI_KNOBS | UI_STEPS;
+        return;
+    }
     v = (int32_t)pv[p] + d * step;
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
-    scr.ui_dirty |= UI_KNOBS;
+    if (p == P_LENGTH || p == P_SWING)
+        seq_set();
+    scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u);
+}
+
+static void step_keys(void)                  /* the white keys: tap a step on or off; hold to grab it */
+{
+    uint32_t keys = plat_keys(), now = plat_ms(), i, held = 0;
+    for (i = 0; i < NSTEP; i++)
+        held |= (keys >> WK[i] & 1u) << i;
+    for (i = 0; i < NSTEP; i++) {
+        uint32_t m = 1u << i;
+        if (held & m & ~seq.held) {
+            seq.press_ms[i] = now;
+            seq.turned &= ~m;
+        } else if (seq.held & m & ~held) {   /* let go: a tap (short, nothing turned) turns it on or off */
+            if (!(seq.turned & m) && now - seq.press_ms[i] < 500u)
+                pat.trig ^= (uint16_t)m;
+            seq.turned &= ~m;
+        }
+    }
+    if (held != seq.held) {
+        seq.held = held;
+        scr.ui_dirty |= UI_ALL;
+    }
+}
+
+static void lights(void)
+{
+    uint32_t i, lit = 1u << PAGE_BTN[ui.page], dim, klit = 0, kdim = 0, kmid = 0, len = pv[P_LENGTH] + 1u;
+    for (i = 0; i < NSTEP && i < len; i++) {
+        uint32_t m = 1u << WK[i];
+        if (pat.trig >> i & 1u)
+            klit |= m;
+        else if (step_locked(i))
+            kmid |= m;
+        else
+            kdim |= m;
+        if (sq.playing && i == seq.step) {   /* the playing step: the other way round */
+            if (klit & m)
+                klit &= ~m;
+            else
+                klit |= m;
+            kdim &= ~m;
+            kmid &= ~m;
+        }
+    }
+    for (i = 0; i < NSTEP; i++)
+        if (seq.held >> i & 1u)
+            klit |= 1u << WK[i];
+    if (sq.playing && seq.step % 4u == 0u)
+        lit |= 1u << B_OCTDN;                /* the tap button on the beat */
+    dim = ((1u << NB) - 1u) & ~lit & ~(1u << B_PLAY);
+    if (sq.playing)
+        lit |= LED_PLAY_GREEN;
+    else
+        dim |= LED_PLAY_GREEN;
+    plat_lights(lit, klit, dim, kdim, 2);
+    plat_lights_mid(0, kmid);
 }
 
 static void input(void)
 {
-    uint32_t btn = plat_buttons(), down = btn & ~ui.btn, k;
+    uint32_t btn = plat_buttons(), down = btn & ~ui.btn, k, s;
     int32_t e[NE];
     for (k = 0; k < NE; k++)
         e[k] = plat_enc((int)k);
     ui.btn = btn;
+    step_keys();
+    if (seq.held && (down >> B_HOME & 1u)) {   /* held steps + HOME: their locks cleared */
+        for (s = 0; s < NSTEP; s++)
+            if (seq.held >> s & 1u)
+                for (k = 0; k < P_NLOCK; k++)
+                    pat.lk[s][k] = NO_LOCK;
+        seq.turned |= seq.held;
+        scr.ui_dirty |= UI_ALL;
+        down &= ~(1u << B_HOME);
+    }
+    if (down >> B_PLAY & 1u) {
+        if (sq.playing)
+            sq.playing = 0;
+        else {
+            sq.start = 1;
+            sq.playing = 1;
+        }
+        seq.env_on = 0;
+        scr.ui_dirty |= UI_STEPS | UI_HEAD;
+    }
     for (k = 0; k < PG_N; k++)
         if (down >> PAGE_BTN[k] & 1u) {
             page_go(k == PG_SET && ui.page == PG_SET ? PG_HOME : k);
@@ -726,15 +1069,20 @@ static void input(void)
         ui.row = (ui.row + (e[EN_SELECT] > 0 ? 1u : PAGE_NROWS[ui.page] - 1u)) % PAGE_NROWS[ui.page];
         scr.ui_dirty |= UI_HEAD | UI_KNOBS;
     }
-    if (e[EN_ALGO]) {                        /* the source, from any page */
+    if (e[EN_ALGO] && seq.held) {            /* steps held: their source locked */
+        for (s = 0; s < NSTEP; s++)
+            if (seq.held >> s & 1u)
+                pat.lk[s][P_SRC] = (uint8_t)((step_val(s, P_SRC) + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)) % SRC_N);
+        seq.turned |= seq.held;
+        scr.ui_dirty |= UI_ALL;
+    } else if (e[EN_ALGO]) {                 /* the source, from any page */
         src_set((cur_src + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)) % SRC_N);
         scr.ui_dirty |= UI_HEAD | UI_KNOBS;
     }
     for (k = 0; k < 4u; k++)
         if (e[EN_K1 + k])
             knob_turn(k, e[EN_K1 + k]);
-    plat_glow(1);
-    plat_leds(1u << PAGE_BTN[ui.page], 0);
+    lights();
 }
 
 void app_input_only(void) { input(); }
@@ -756,6 +1104,8 @@ void app_init(void)
     vid.held = -1;
     settings_load();
     params_default();
+    seq_clear();
+    seq_set();
     rb_init();
 }
 
@@ -772,14 +1122,19 @@ void app_ui_init(void)
 
 void app_frame(void)
 {
-    uint32_t t0;
+    uint32_t t0, st = seq.step, src = ev[P_SRC];
     input();
+    seq_frame();
     scr.on = ui.page != PG_SET;
     t0 = plat_ticks24();
     make_frame();
     t0 = plat_ticks24() - t0;
     scr.c0_acc += t0;
     scr.rnd += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.rnd) / 8;
+    if (seq.step != st)
+        scr.ui_dirty |= UI_STEPS;
+    if (ev[P_SRC] != src)
+        scr.ui_dirty |= UI_HEAD;
     scr.left = 3u;                           /* the new picture: each band once */
     scr.band = 0;
     if (plat_video_on())
@@ -808,7 +1163,20 @@ int app_expect(const char *what, int *got)
         *got = set.show_fps;
     else if (!strcmp(what, "showload"))
         *got = set.show_load;
-    else
+    else if (!strcmp(what, "playing"))
+        *got = (int)sq.playing;
+    else if (!strcmp(what, "step"))
+        *got = (int)seq.step;
+    else if (!strcmp(what, "trig"))
+        *got = pat.trig;
+    else if (!strcmp(what, "bpm"))
+        *got = pat.bpm10;
+    else if (!strcmp(what, "held"))
+        *got = (int)seq.held;
+    else if (!strncmp(what, "lk", 2) && strchr(what, '_')) {   /* lkS_P: step S's lock of parameter P, -1 none */
+        uint32_t st = (uint32_t)atoi(what + 2) % NSTEP, pp = (uint32_t)atoi(strchr(what, '_') + 1) % P_NLOCK;
+        *got = pat.lk[st][pp] == NO_LOCK ? -1 : pat.lk[st][pp];
+    } else
         return 0;
     return 1;
 }

@@ -14,5 +14,5 @@
     "flash": ["856014", "B36014"],
     "features": ["second-core", "screen-reader"]
   },
-  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal. The JPEG encoder is Synthesthetic's."
+  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal. The JPEG encoder and the USB camera are from Synthesthetic."
 }

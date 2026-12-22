@@ -17,7 +17,7 @@ usb_audio_out = false
 tagline = "A video synthesizer for the FM-1"
 repo = "https://github.com/hacha/rasterbloom"
 licence = "GPL-3.0-only"
-credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal. The JPEG encoder is Synthesthetic's."
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal. The JPEG encoder and the USB camera are from Synthesthetic."
 
 # firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
 author = "hacha"

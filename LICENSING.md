@@ -7,4 +7,7 @@ Rasterbloom is GPL-3.0-only (LICENSE).
 - `app/bench/vjpeg.c`, `app/bench/vjpeg_tables.h`: copied from Synthesthetic
   (https://github.com/michaeljsmalley/synthesthetic, GPL-3.0-only), by the Synthesthetic contributors; the tables are
   ITU-T T.81 Annex K as reproduced in stb_image_write.h v1.16 (public domain).
+- `base/bsp/chip/uvc.c`, `base/bsp/chip/uvc_desc.h` (the USB camera, on the `rasterbloom` branches of fm1-base and
+  felucca-bsp): GPL-3.0-only, derived from Synthesthetic's video part (the Synthesthetic contributors). With them the
+  firmware as a whole is GPL-3.0.
 - Everything else: GPL-3.0-only, Copyright (C) 2026 hacha.

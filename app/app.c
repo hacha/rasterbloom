@@ -74,6 +74,33 @@ static uint32_t present(uint32_t w)
     return up / PLAT_TICKS_PER_US;
 }
 
+static void present_band(uint32_t w, uint32_t b)   /* band b alone (the video's preview): no wait after it */
+{
+    uint32_t s = 240u / w, rows = BAND / s, r, x, k;
+    uint16_t *o = band_px[b & 1u];
+    for (r = 0; r < rows; r++) {
+        const uint8_t *src = bench_idx + (b * rows + r) * w;
+        uint16_t *row = o + r * s * 240u;
+        if (s == 2u)
+            for (x = 0; x < w; x++) {
+                uint32_t c = bpal[src[x]];
+                ((uint32_t *)row)[x] = c | c << 16;
+            }
+        else
+            for (x = 0; x < w; x++) {
+                uint16_t c = bpal[src[x]];
+                row[3 * x] = row[3 * x + 1] = row[3 * x + 2] = c;
+            }
+        for (k = 1; k < s; k++) {
+            const uint32_t *a = (const uint32_t *)row;
+            uint32_t *d = (uint32_t *)(row + k * 240u);
+            for (x = 0; x < 120u; x++)
+                d[x] = a[x];
+        }
+    }
+    lcd_blit(0, b * BAND, 240, BAND, o);
+}
+
 /* ------------------------------------------------------------------ frame --- */
 static uint32_t cur_k, cur_w = 120, cur_cores = 1;
 static uint32_t job_a, job_b;
@@ -458,10 +485,10 @@ static void live_frame(void)
 
 /* ------------------------------------------------------------------ video --- */
 /* While a computer takes the picture: render, encode into a free buffer of two (the other may still be going out),
- * hand it over; the screen shows every 4th frame. A frame the platform cannot take yet (one already waits) is held
- * and offered again on the next pass, without encoding another. */
+ * hand it over. The screen gets one band of 48 rows a frame (a whole picture every 5 frames): one band sent by DMA
+ * goes on while the next frame is made, where a whole picture would wait for 4 bands. A frame the platform cannot
+ * take yet (one already waits) is held and offered again on the next pass, without encoding another. */
 #define VQ 75u                               /* the JPEG's quality */
-#define VPREVIEW 4u                          /* the screen shows every 4th frame */
 static uint8_t vbuf[2][PLAT_VIDEO_MAX] PLAT_POOL;
 static struct {
     int32_t held;                            /* a buffer encoded and not yet taken (-1: none) */
@@ -555,8 +582,7 @@ static void video_frame(void)
         vid.held = (int32_t)i;
         vid.held_n = (uint32_t)n;
     }
-    if (vid.encoded % VPREVIEW == 0u)
-        present(cur_w);                      /* (no wait: the last band goes on while the next frame is made) */
+    present_band(cur_w, vid.encoded % (240u / BAND));
 }
 
 static void input(void)

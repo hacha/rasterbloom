@@ -1182,7 +1182,10 @@ static void ui_draw(uint32_t part)
 /* While a computer takes the camera: the frame just made as a JPEG into a free buffer of two (the other may still be
  * going out), the rows split between the cores; a frame the platform cannot take yet is held and offered again,
  * without encoding another */
-#define VQ 75u                               /* the JPEG's quality */
+/* the JPEG's quality: up to VQ_MAX, lower while the pictures are busy (a busy picture at 75 can pass the 32 KB a
+ * frame can be) */
+#define VQ_MAX 75u
+#define VQ_MIN 35u
 static uint8_t vbuf[2][PLAT_VIDEO_MAX] PLAT_POOL;
 static uint8_t enc_tmp[8192] PLAT_POOL;      /* the second core's row */
 static volatile int32_t enc_tmp_n;
@@ -1190,6 +1193,7 @@ static struct {
     int32_t held;
     uint32_t held_n;
     uint32_t encoded, over;
+    uint32_t q;                              /* the quality now */
 } vid;
 
 static void job_enc(uint32_t row)
@@ -1210,7 +1214,7 @@ static int32_t rst(uint8_t *out, int32_t pos, uint32_t row)   /* RSTn after each
 
 static int32_t encode(uint8_t *out, uint32_t cap)   /* frm[shown] -> bytes, -1 too big */
 {
-    int32_t pos = rb_jpeg_head(frm[shown], VQ, out, cap), n;
+    int32_t pos = rb_jpeg_head(frm[shown], vid.q, out, cap), n;
     uint32_t r, i;
     if (pos < 0)
         return -1;
@@ -1268,10 +1272,15 @@ static void video_step(void)
     t0 = plat_ticks24() - t0;
     scr.c0_acc += t0;
     scr.enc += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.enc) / 8;
-    if (n <= 0) {
+    if (n <= 0) {                            /* too big: this frame lost, the next ones much lower */
         vid.over++;
+        vid.q = vid.q > VQ_MIN + 12u ? vid.q - 12u : VQ_MIN;
         return;
     }
+    if (n > 26000 && vid.q > VQ_MIN)         /* towards 20..26 KB */
+        vid.q -= n > 29000 && vid.q >= VQ_MIN + 6u ? 6u : 1u;
+    else if (n < 20000 && vid.q < VQ_MAX)
+        vid.q++;
     scr.bytes += (n - scr.bytes) / 8;
     vid.encoded++;
     if (!plat_video_send(vbuf[i], (uint32_t)n)) {
@@ -1318,7 +1327,9 @@ static void scr_second(void)                 /* once a second: the rates, the lo
         put_ms(&p, (uint32_t)scr.enc);
         put_str(&p, " ms  ");
         put_uint(&p, (uint32_t)scr.bytes);
-        put_str(&p, " B  cpu ");
+        put_str(&p, " B  q ");
+        put_uint(&p, vid.q);
+        put_str(&p, "  cpu ");
         put_uint(&p, scr.c0);
         put_str(&p, "% ");
         put_uint(&p, scr.c1);
@@ -1609,6 +1620,7 @@ void app_init(void)
 {
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
     vid.held = -1;
+    vid.q = VQ_MAX;
     settings_load();
     params_default();
     seq_clear();
@@ -1684,6 +1696,10 @@ int app_expect(const char *what, int *got)
         *got = pv[(uint32_t)atoi(what + 1) % P_N];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')
         *got = ev[(uint32_t)atoi(what + 1) % P_N];
+    else if (!strcmp(what, "vover"))
+        *got = (int)vid.over;
+    else if (!strcmp(what, "vq"))
+        *got = (int)vid.q;
     else if (!strcmp(what, "vframes"))
         *got = plat_video_frames() > 0u;
     else if (!strcmp(what, "showfps"))

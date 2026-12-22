@@ -1,0 +1,15 @@
+# A busy picture (WAVES, every knob up, bent): the JPEG's quality comes down so no frame is lost
+master 4096
+turn ALGO 5
+tap SEL
+turn K2 127
+turn K3 127
+turn K4 127
+wait 3000
+expect vover 0
+key b6 down
+key b10 down
+wait 2000
+key b6 up
+key b10 up
+expect vover 0

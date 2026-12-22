@@ -31,7 +31,7 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
 
 /* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), eN (its
  * value this frame: locks, LFOs), vframes (1 once
- * a frame went to the camera), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
+ * a frame went to the camera), vover (frames too big for it), vq (the JPEG's quality now), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
  * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each),
  * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT

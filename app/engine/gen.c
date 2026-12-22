@@ -10,13 +10,14 @@
 #include "fastmath.h"
 #include "rb.h"
 
-const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID"};
+const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
     {"SPEED", "HEIGHT", "TURN", "HAZE"},
     {"SPIN", "SIZE", "WOBBLE", "TILT"},
     {"SPEED", "TURN", "DENSITY", "HEIGHT"},
+    {"SPEED", "ACROSS", "DOWN", "BEND"},
 };
 
 uint8_t rb_genbuf[FB_N] PLAT_POOL;
@@ -461,6 +462,45 @@ static void grid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
+/* ----------------------------------------------------------------- waves --- */
+/* the video synthesizer's own picture: an oscillator across and one down, the first's phase pushed by the second
+ * (BEND) and by a slow third; their sum banded into shades, their difference into hues */
+static struct {
+    float ph[3];
+    uint32_t sx, sy, p[3], bend;
+} wv;
+
+static void waves_prepare(float dt)
+{
+    float sp = (float)F.sp[0] * 1.2f;
+    wv.ph[0] = wrap(wv.ph[0] + dt * sp, 256.0f);
+    wv.ph[1] = wrap(wv.ph[1] - dt * sp * 0.61f, 256.0f);
+    wv.ph[2] = wrap(wv.ph[2] + dt * sp * 0.23f, 256.0f);
+    wv.p[0] = (uint32_t)(int32_t)wv.ph[0] & 255u;
+    wv.p[1] = (uint32_t)(int32_t)wv.ph[1] & 255u;
+    wv.p[2] = (uint32_t)(int32_t)wv.ph[2] & 255u;
+    wv.sx = (1u + F.sp[1] / 8u) * 65536u / FB_W;   /* 1..16 waves across, Q8 index steps a pixel */
+    wv.sy = (1u + F.sp[2] / 8u) * 65536u / FB_H;
+    wv.bend = F.sp[3];
+}
+
+static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    uint32_t y, x;
+    for (y = first_unit(a, part, n); y < b; y += n) {
+        uint8_t *o = rb_genbuf + y * FB_W;
+        int32_t oy = SINT[((y * wv.sy) >> 8) + wv.p[1] & 255u];
+        int32_t push = (SINT[(y * 2u + wv.p[2]) & 255u] + oy) * (int32_t)wv.bend >> 6;   /* the row's phase */
+        uint32_t ix = (uint32_t)((int32_t)(wv.p[0] << 8) + push * 256);
+        for (x = 0; x < FB_W; x++, ix += wv.sx) {
+            int32_t ox = SINT[(ix >> 8) & 255u], v = ox + oy + 256;   /* 2..510 */
+            uint32_t s = ((uint32_t)v >> 4) & 31u;
+            s = s > 15u ? 31u - s : s;
+            o[x] = (uint8_t)(s << 4 | ((uint32_t)(ox - oy + 256) >> 5 & 15u));
+        }
+    }
+}
+
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> rb_genbuf (colmap twice: a torn row wraps) */
 static struct {
@@ -497,7 +537,8 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     case SRC_PLASMA: plasma_prepare(dt); break;
     case SRC_TERRAIN: terrain_prepare(dt); break;
     case SRC_SOLID: solid_prepare(dt); break;
-    default: grid_prepare(dt); break;
+    case SRC_GRID: grid_prepare(dt); break;
+    default: waves_prepare(dt); break;
     }
     blk = F.mosaic ? 1u + F.mosaic / 16u : 1u;
     zq = 4096 + F.punch * 48;                /* up to 2.5 x */
@@ -529,7 +570,8 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_PLASMA: plasma_rows(a, b, part, n); break;
     case SRC_TERRAIN: terrain_cols(a, b, part, n); break;
     case SRC_SOLID: solid_rows(a, b, part, n); break;
-    default: grid_rows(a, b, part, n); break;
+    case SRC_GRID: grid_rows(a, b, part, n); break;
+    default: waves_rows(a, b, part, n); break;
     }
 }
 

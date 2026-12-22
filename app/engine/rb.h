@@ -17,7 +17,8 @@
 #define FB_H 90u
 #define FB_N (FB_W * FB_H)
 
-enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_N };
+enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_N };   /* (new ones at the end: the scenes
+                                                                                * keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
 extern const char *const SRC_KNOB[SRC_N][4];   /* the source's four knobs */
 

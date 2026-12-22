@@ -66,7 +66,7 @@ static const pdef_t PDEF[P_N] = {
     [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME, 0, 1},
     [P_HUE] = {"HUE", 15, 0, PK_NUM, 0, 0, 1},
     [P_CYCLE] = {"CYCLE", 127, 64, PK_CENTER, 0, 0, 1},
-    [P_LIGHT] = {"LIGHT", 127, 96, PK_NUM, 0, 0, 1},
+    [P_LIGHT] = {"LIGHT", 127, 38, PK_NUM, 0, 0, 1},
     [P_S1] = {"S1", 127, 64, PK_NUM, 0, 0, 1},
     [P_S2] = {"S2", 127, 64, PK_NUM, 0, 0, 1},
     [P_S3] = {"S3", 127, 64, PK_NUM, 0, 0, 1},
@@ -108,7 +108,7 @@ static uint8_t sv[SRC_N][4];                 /* each source's own four */
 #define cur_src pv[P_SRC]
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
-    {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50},
+    {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50}, {40, 30, 20, 40},
 };
 
 static void src_set(uint32_t s)              /* the source, its four knobs with it */
@@ -293,6 +293,7 @@ static uint32_t rnd(void)                    /* xorshift: chance and growth */
 }
 
 static void ev_build(void);
+static uint32_t lfo_mod(uint32_t p, uint32_t v0);
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
@@ -314,7 +315,7 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.step = sq.step;
         seq.first = seq.step == 0u;
         seq.wrap = seq.first && !restart;
-        seq.pass = rnd() % 127u < step_val(seq.step, P_CHANCE);   /* CHANCE 127: always */
+        seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
         if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u)) {
             seq.env_on = 1;
             seq.env_t0 = sq.t_ms;
@@ -362,22 +363,32 @@ static float lfo_wave(uint32_t shape, float ph, uint32_t seed)   /* ph in cycles
     }
 }
 
-static void lfo_apply(void)                  /* the two LFOs over this frame's values (a name, a hue: round) */
+static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it (a name, a
+                                                    * hue: round) */
+{
+    uint32_t l, max = PDEF[p].max;
+    int32_t v = (int32_t)v0;
+    for (l = 0; l < 2u; l++) {
+        uint32_t base = P_L1DEST + l * 4u;
+        int32_t depth = (int32_t)pv[base + 3u] - 64;
+        float w;
+        if (pv[base] != p + 1u || !depth)
+            continue;
+        w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
+        v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
+    }
+    if (PDEF[p].kind == PK_ENUM || p == P_HUE)
+        v = ((v % (int32_t)(max + 1u)) + (int32_t)(max + 1u)) % (int32_t)(max + 1u);
+    return (uint32_t)clamp(v, 0, (int32_t)max);
+}
+
+static void lfo_apply(void)                  /* the LFOs over this frame's values */
 {
     uint32_t l;
     for (l = 0; l < 2u; l++) {
-        uint32_t base = P_L1DEST + l * 4u, dest = pv[base], max;
-        int32_t depth = (int32_t)pv[base + 3u] - 64, v;
-        float w;
-        if (!dest || !depth || !PDEF[dest - 1u].lock)
-            continue;
-        dest--;
-        max = PDEF[dest].max;
-        w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
-        v = (int32_t)ev[dest] + (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
-        if (PDEF[dest].kind == PK_ENUM || dest == P_HUE)
-            v = ((v % (int32_t)(max + 1u)) + (int32_t)(max + 1u)) % (int32_t)(max + 1u);
-        ev[dest] = (uint8_t)clamp(v, 0, (int32_t)max);
+        uint32_t dest = pv[P_L1DEST + l * 4u];
+        if (dest && dest <= P_N && PDEF[dest - 1u].lock)
+            ev[dest - 1u] = (uint8_t)lfo_mod(dest - 1u, ev[dest - 1u]);
     }
 }
 
@@ -651,7 +662,7 @@ static void scene_go(uint32_t n)             /* scene n now (empty: what plays s
 
 /* ----------------------------------------------------------------- palette --- */
 /* 16 colours a palette; a byte's hue picks one (turned by HUE and CYCLE), its shade the brightness: up from black
- * to the colour, then on towards white (LIGHT: where the colour is reached). MASTER over all of it */
+ * to the colour, then on towards white (LIGHT: the more, the sooner). MASTER over all of it */
 static const uint32_t PALS[NPAL][16] = {
     {0xF2E8D8u, 0xFF5A36u, 0xFFB000u, 0xE8F03Cu, 0x8AF05Au, 0x28D8A0u, 0x20C8F0u, 0x3C78FFu,
      0x7A50FFu, 0x5AA8FFu, 0xD050F0u, 0xFF4C9Au, 0x40F0E0u, 0xA0FF80u, 0xFF8C5Au, 0xC8C8FFu},
@@ -684,7 +695,8 @@ static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32
     const uint32_t *P = PALS[ev[P_PALETTE] % NPAL];
     uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24
                  | inv << 30 | mono << 31;
-    uint32_t knee = 4u + ev[P_LIGHT] * 10u / 127u, s, h;   /* 4..14: the shade where the colour is reached */
+    uint32_t knee = 14u - ev[P_LIGHT] * 10u / 127u, s, h;   /* 14..4: the shade where the colour is reached (more
+                                                            * LIGHT: whiter sooner) */
     if (key == pal_key)
         return;
     pal_key = key;
@@ -1496,7 +1508,9 @@ static void input(void)
     }
     if (e[EN_PRESET]) {                      /* a scene: at the next first step while playing, else now */
         scn.next = (uint32_t)clamp((int32_t)(scn.pending ? scn.next : scn.cur) + e[EN_PRESET], 0, NSCENE - 1);
-        if (sq.playing && scn.next != scn.cur)
+        if (scn.next == scn.cur)             /* back where it is (or at an end): nothing waits, nothing reloads */
+            scn.pending = 0;
+        else if (sq.playing)
             scn.pending = 1;
         else
             scene_go(scn.next);

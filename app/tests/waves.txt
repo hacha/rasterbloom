@@ -1,0 +1,9 @@
+# WAVES (pictures only): plain, then bent
+turn ALGO 5
+tap SEL
+wait 800
+shot waves.png
+turn K4 40
+turn K2 20
+wait 800
+shot waves-bend.png

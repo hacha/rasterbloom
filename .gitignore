@@ -3,3 +3,4 @@ build/
 __pycache__/
 *.o
 .claude/
+app/docs/img/midi_out.txt

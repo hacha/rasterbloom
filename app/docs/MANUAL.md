@@ -1,129 +1,364 @@
-# TEMPLATE
+# RASTERBLOOM
 
-TEMPLATE is the smallest complete firmware for the M-VAVE FM-1, and it's made to be copied. As you use a control,
-its name shows on the screen. The keys play a simple voice with velocity and pressure, and a few controls do
-something: they set the octave, the wave and the volume, and save your settings. MIDI goes out over USB and
-Bluetooth. Like a finished firmware, it installs, updates, runs in the browser and speaks to a screen reader.
+Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera, and you play that picture with the knobs, the keys and a 16-step sequencer. It makes no sound yet.
 
-This manual is an example too. Copy it with the template and write your own firmware's manual from it.
-
-![The TEMPLATE screen at rest: the name at the top, the 14 buttons in four rows, the seven knobs with their counts, the keys, then OCT +0, PRESET SINE, VOL 50%](img/screen-ready.png "TEMPLATE at rest")
+![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the HOME page, the 16 steps and the four knobs](img/screen-playing.png "The HOME page while the sequencer plays")
 
 ---
 
 ## Contents
 
-1. Install
-2. The screen
-3. Controls
-4. Saving
-5. MIDI and audio
-6. The screen reader
-7. Troubleshooting
+1. How it fits together
+2. Install
+3. Connect to a computer
+4. The screen
+5. Controls and lights
+6. Picture sources
+7. Effects and colour
+8. Steps and hits
+9. LFOs and growth
+10. Scenes and AUTO
+11. Settings
+12. Troubleshooting
 
 ---
 
-## 1. Install
+## 1. How it fits together
 
-To try it first, open the emulator. It runs the same code in your browser, with sound, and you can play it with a
-mouse, a touch screen or your computer keyboard.
+A picture source draws the picture, the effects bend it, and the colour settings paint it. The result goes to the FM-1's screen and to your computer.
 
-To install it from the browser, use Chrome or Edge. Connect the FM-1 by USB, open the installer and press Install.
-The browser asks once to allow MIDI, so allow it. Don't unplug the cable while it writes.
-
-To install it from a terminal, run `python3 tools/fm1_install.py template-VERSION.fwsc`.
-
-To go back to the stock firmware, use the installer's last section, which writes M-VAVE's own firmware back. You
-can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
+| Stage | What it does | Where you find it |
+| --- | --- | --- |
+| Source | Draws one of six moving pictures. | ALGO, SEL (see 6. Picture sources) |
+| Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
+| Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
+| Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
+| Movement | Turns knobs for you and grows the pattern. | LFO, ARP (see 9. LFOs and growth) |
+| Scenes | Keeps the whole setup, 16 times over. | PRESET, SAVE (see 10. Scenes and AUTO) |
+| USB camera | Sends the picture to your computer. | USB cable (see 3. Connect to a computer) |
 
 ---
 
-## 2. The screen
+## 2. Install
 
-![TEMPLATE while a key is held: C4 in the header with V 90 P 64, FX lit among the buttons, K3 at 3, the key filled on the keyboard](img/screen-playing.png "A key held, FX pressed, K3 turned")
+To try it first, open the emulator. It runs the same code in your browser, and you can play it with a mouse, a touch screen or your computer keyboard.
 
-| Part | What it shows |
+To install it from the browser, use Chrome or Edge. Connect the FM-1 by USB, open the installer and press Install. The browser asks once to allow MIDI, so allow it, and don't unplug the cable while it writes.
+
+To install it from a terminal, run this command, with the version you downloaded in place of VERSION.
+
+```
+python3 base/tools/fm1_install.py rasterbloom-VERSION.fwsc
+```
+
+To go back to the stock firmware, use the installer's last section, which writes M-VAVE's own firmware back. You can recover an FM-1 that doesn't start, too (see 12. Troubleshooting).
+
+---
+
+## 3. Connect to a computer
+
+Connect the FM-1 to your computer with a USB cable. It shows up as a camera named **Rasterbloom FM-1**.
+
+Choose that camera in any app that takes a webcam, such as OBS, a web browser or video software. The picture is 16:9, 320 × 180, at about 30 frames a second.
+
+The camera gets the picture only, without the panel. MASTER sets how bright the picture is, on the camera and on the FM-1's screen, all the way down to black.
+
+---
+
+## 4. The screen
+
+The picture fills the top of the FM-1's screen. Under it is a panel with three rows.
+
+| Row | What it shows |
 | --- | --- |
-| Header | The name, and BLE, which lights while a computer or tablet is connected over Bluetooth. While you play a key, it shows the note, the velocity it landed at (V) and how hard you're pressing it (P). After a change, a message shows here for a moment. |
-| Buttons | All 14, by their names. A button lights while you hold it. |
-| Knobs | The seven encoders, each with a count of its turns. A knob lights for a moment as you turn it. |
-| Keys | The 27 keys, black above white. A held key fills up to its velocity, and white over that shows its pressure. |
-| Bottom line | The octave, the wave (on PRESET) and the volume (MASTER). |
+| Header | The page, the scene, and the picture source. |
+| Steps | The 16 steps of the sequencer (see 8. Steps and hits). |
+| Knobs | What K1 to K4 do on this page: name, value and a bar. |
+
+The header can show these.
+
+| In the header | Meaning |
+| --- | --- |
+| HOME, COLOUR, ... | The page. 1/2 or 2/2 shows the row, on pages with two rows. |
+| STEP 3, STEP 3 +2 | The white key you're holding, and how many more you hold. |
+| SC 1 | The scene (see 10. Scenes and AUTO). It's dimmer while the scene is empty. |
+| SC 1>2 | Scene 2 is waiting for the first step. |
+| AUTO | The scenes are moving on by themselves. |
+| SOLID, PLASMA, ... | The picture source. |
+| FLASH, MONO, ... | The black-key effects you're holding. |
+| STORED and other words | A short message. |
+
+While you hold a step, the values that step has of its own are bright, and the others are dim.
+
+![A held step: the header reads STEP 11, HUE 5 and FEEDBACK 92 are bright while SPEED and GLITCH are dim](img/screen-step.png "Holding a step shows its own values")
 
 ---
 
-## 3. Controls
+## 5. Controls and lights
 
 | Control | What it does |
 | --- | --- |
-| Keys | Play the voice, louder the harder they land. Each key also sends its note with its velocity over USB and Bluetooth, on channel 1. Press a held key harder to send aftertouch. The last key you pressed is the one that sounds. |
-| OCT− · OCT+ | Set the octave, from −2 to +2. |
-| PRESET | Picks the wave: sine or triangle. |
-| MASTER | Sets the volume. |
-| SAVE | Saves the octave, the wave and whether Bluetooth is on or off. SAVE lights while there's something to save. |
-| REC | Press it to find and connect a Bluetooth MIDI device. Hold it for a second to switch Bluetooth off or on. For details, see MIDI and audio. |
-| Every other button and knob | Shows its name on the screen, and does nothing else. This is where you wire up your own firmware. |
+| HOME | SPEED, HUE, FEEDBACK, GLITCH: the everyday knobs. |
+| SEL | SOURCE page: the four knobs of the current source. |
+| FX | EFFECTS page, two rows. |
+| EDIT | COLOUR page. |
+| ENV | HIT page: what a step does to the picture. |
+| SEQ | SEQUENCE page, two rows. |
+| LFO | LFO page, two rows. |
+| ARP | GROWTH page. Once there, it also changes the pattern or takes it back. |
+| GLO | SETTINGS. |
+| K1 to K4 | Turn the four values at the bottom of the screen. |
+| ALGO | Picks the picture source, from any page. |
+| SELECT | Switches rows on a two-row page. It's a knob, not the SEL button. |
+| PRESET | Picks a scene (1 to 16). |
+| MASTER | The picture's brightness. |
+| PLAY | Starts and stops the sequencer. |
+| OCT− | Tap it in time to set the tempo. |
+| OCT+ | Jumps back to the first step, while playing. |
+| SAVE | Hold it to store the scene. |
+| REC | Not used while playing (for power-on, see 12. Troubleshooting). |
+| White keys | The 16 steps, left to right. |
+| Black keys | Effects, for as long as you hold them. |
+
+On a two-row page, press its button again or turn SELECT to see the other row.
+
+| Light | Meaning |
+| --- | --- |
+| Page button | Lit for the page you're on. The other buttons glow dimly. |
+| PLAY | Green while the sequencer plays. |
+| OCT− | Flashes on each beat while playing. |
+| White keys | Lit: the step is on. Dim: off. Half lit: off, but with its own settings. |
+| Playing step | Its key swaps: a lit key goes dark, and others light up. |
+| Black keys | Dim, and lit while held. |
+
+White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ---
 
-## 4. Saving
+## 6. Picture sources
 
-Press SAVE to keep the octave, the wave and whether Bluetooth is on. They come back the next time the FM-1 starts. SAVE stays lit while
-there are changes to save.
+Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the SEL page.
 
-![After OCT+ and PRESET: OCT +1 and PRESET TRIANGLE, SAVE waiting](img/screen-settings.png "OCT+ and PRESET changed, not saved yet")
+| Source | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| TUNNEL | SPEED | TWIST | DENSITY | PATTERN |
+| PLASMA | SPEED | SCALE | WARP | BANDS |
+| TERRAIN | SPEED | HEIGHT | TURN | HAZE |
+| SOLID | SPIN | SIZE | WOBBLE | TILT |
+| GRID | SPEED | TURN | DENSITY | HEIGHT |
+| WAVES | SPEED | ACROSS | DOWN | BEND |
 
----
+| Source | What you see and what its knobs do |
+| --- | --- |
+| TUNNEL | A tunnel rushing by. TWIST turns it either way (64 is still), DENSITY repeats the pattern more, and PATTERN goes from checks to rings, spokes and weave. |
+| PLASMA | Flowing waves of colour. SCALE makes them finer, WARP bends them, and BANDS adds more stripes. |
+| TERRAIN | A flight over hills. HEIGHT raises the hills, TURN steers (64 is straight), and HAZE hides more of the distance. |
+| SOLID | A tumbling ring on black, good for showing off trails. SIZE makes it bigger, WOBBLE ripples it, and TILT adds tumble either way from 64. |
+| GRID | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
+| WAVES | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
 
-## 5. MIDI and audio
-
-MIDI comes in over USB, Bluetooth and the TRS jack. A note on any channel plays the voice, and a note off releases
-it. The keys send notes with their velocity, and poly aftertouch, out over USB and Bluetooth.
-
-Over Bluetooth, TEMPLATE shows up as "FM-1". On a Mac, open Audio MIDI Setup, choose Window > Show MIDI Studio,
-click the Bluetooth button, then click Connect next to FM-1. On an iPad or iPhone, connect from a music app's
-Bluetooth MIDI settings.
-
-To switch Bluetooth off, hold REC for a second. The screen says BLUETOOTH OFF, and the FM-1 stops advertising and
-drops any connection. Hold REC again to switch it back on. To keep your choice for the next time the FM-1 starts,
-press SAVE.
-
-To connect TEMPLATE to a Bluetooth MIDI device, such as a keyboard or a controller, first put the device in its
-pairing or advertising mode. Then press REC, and the screen says BLE SCANNING. Turn ALGORITHM to pick the device
-by its name, and press REC again to connect. DEV in the header lights while it's connected, and the bottom line
-shows the last message it sent. To disconnect, press REC once more.
-
-The keys sense how hard you play them, with no change to the FM-1. The 20 lowest keys
-(F3 to C5) give velocity and pressure. The top seven give velocity only.
-
-Over the USB cable, the FM-1 is also a sound card. Your computer can record what it plays from an input named
-"TEMPLATE FM-1". It can also play through the FM-1: choose "TEMPLATE FM-1" as the output, and you'll hear it from
-the FM-1's speaker and headphones, mixed with the FM-1's own sound, at MASTER's volume.
+HOME's SPEED is different from the source's own K1: it speeds up or slows down the source as a whole. 64 is normal, and 0 freezes its motion.
 
 ---
 
-## 6. The screen reader
+## 7. Effects and colour
 
-TEMPLATE tells a screen reader what's on its screen, through the
-[FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/). When the reader starts listening, it hears the
-name and the settings, and then each change as it happens. The emulator does the same, with your own screen
-reader or with its built-in voice.
+### Effects
+
+Press FX for the EFFECTS page. FEEDBACK is also on HOME, and so is GLITCH.
+
+| Row | Parameter | What it does |
+| --- | --- | --- |
+| 1 | ZOOM | Makes the trails drift outward (+) or inward (−). |
+| 1 | ROTATE | Turns the trails. 0 is straight. |
+| 1 | FEEDBACK | Leaves trails behind what moves. 0 is off, more is longer. |
+| 1 | TRAIL HUE | Changes the trails' colour as they fade. Turn it past about 20 either way. |
+| 2 | MIRROR | OFF, SIDE (left to right), FLIP (top to bottom), QUAD (both). |
+| 2 | MOSAIC | Breaks the picture into blocks. It starts from 16. |
+| 2 | GLITCH | Tears rows of the picture sideways. |
+
+ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first.
+
+![The EFFECTS page, row 2, with MIRROR at QUAD: the ring and its trails mirrored four ways](img/screen-effects.png "MIRROR set to QUAD")
+
+### Colour
+
+Press EDIT for the COLOUR page.
+
+| Parameter | What it does |
+| --- | --- |
+| PALETTE | SPECTRUM, EMBER, ICE, ACID, NEON, DUSK, MOSS, SIGNAL, DUO, MONO. |
+| HUE | Shifts the palette's colours around. |
+| CYCLE | Keeps the colours moving, either way. 0 holds them still. |
+| LIGHT | High values turn bright parts white sooner. Low values keep colours deeper. |
+
+### Black keys
+
+Hold a black key to add an effect, and let go to take it away. You can hold several at once, and the header names them.
+
+> **Flashing light:** STROBE and FLASH make the picture flash fast. Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
+
+| Black key | Effect | What it does |
+| --- | --- | --- |
+| 1st (left) | FLASH | Turns the picture white. |
+| 2nd | BLACK | Blacks the picture out. |
+| 3rd | STROBE | Flashes white with the steps, or on its own beat when stopped. |
+| 4th | INVERT | Turns the colours over. |
+| 5th | MONO | Shows the picture in grey. (Unlike the MONO palette, it lasts only while held.) |
+| 6th | PUNCH | Zooms in. |
+| 7th | SMEAR | Long trails. |
+| 8th | FREEZE | Holds the picture still. Colour changes still work. |
+| 9th | MIRROR | Mirrors four ways. |
+| 10th | MOSAIC | Blocks. |
+| 11th (right) | GLITCH | Heavy tearing. |
 
 ---
 
-## 7. Troubleshooting
+## 8. Steps and hits
 
-If you hear no sound, turn MASTER up. The voice plays only while you hold a key.
+### Steps
 
-If the installer doesn't find the FM-1, use Chrome or Edge, and allow MIDI when the browser asks. Close any other
-programs that use the FM-1's MIDI port.
+The 16 white keys are 16 steps, each a sixteenth note. Tap a key to turn its step on or off, then press PLAY.
 
-If the FM-1 doesn't start after an install, it starts in SAFE MODE after two failed starts. There's no sound, but
-USB works, so the web installer can reach it. Install again, or put the stock firmware back from the same page.
-Press PLAY to try starting the firmware again. If even safe mode fails twice, the FM-1 drops into the chip's own
-update mode.
+When an on step plays, it **hits**: the picture reacts for a moment. In the step row, on steps are filled, off steps are outlines, and a bar marks the playing step.
 
-To put the FM-1 in update mode, hold REC while you switch it on. If you installed m-bootloader with the web
-installer, the installer can reach the FM-1 from there, and holding PLAY instead opens m-bootloader's recovery
-menu. Without m-bootloader, REC starts the chip's own update mode, which only the rescue can reach. For details,
-see felucca-bsp's `tools/fm1_rescue.sh`.
+Steps past LENGTH are dimmer and don't play.
+
+### Hits
+
+Press ENV to choose what a hit does.
+
+| Parameter | What it does |
+| --- | --- |
+| PUNCH | Zooms in. |
+| FLASH | Flashes toward white (see the flashing light note in 7. Effects and colour). |
+| SHIFT | Jumps the colours, either way. |
+| DECAY | How long the hit lasts, from very short to about 1.5 seconds. |
+
+### A step's own settings
+
+Hold a white key and turn a knob: that step now has its own value, which applies while it plays. This is called a **lock**, and you can hold several keys at once. While you hold a key, the picture shows that step, even when stopped.
+
+| While holding steps | What happens |
+| --- | --- |
+| Turn K1 to K4 | Locks the values on this page. Change page first to reach others. |
+| Turn ALGO | Locks a different picture source. |
+| Press HOME | Clears the held steps' locks. |
+
+A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
+
+You can lock anything on HOME, SOURCE, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+
+### Tempo and sequence
+
+Press SEQ for the SEQUENCE page. AUTO and ORDER, on its second row, are explained in 10. Scenes and AUTO.
+
+| Parameter | What it does |
+| --- | --- |
+| TEMPO | 40 to 240 BPM, one BPM per click. |
+| LENGTH | 1 to 16 steps. |
+| SWING | 50 (straight) to 75. |
+
+You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
+
+---
+
+## 9. LFOs and growth
+
+### LFOs
+
+An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 is LFO 2.
+
+| Parameter | What it does |
+| --- | --- |
+| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, EFFECTS, COLOUR or HIT pages, or the source itself. |
+| RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
+| SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
+| DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
+
+The LFOs follow the tempo and line up with the first step when you press PLAY or OCT+.
+
+### Growth
+
+Press ARP for the GROWTH page. It lets the pattern change by itself.
+
+| Parameter | What it does |
+| --- | --- |
+| CHANCE | How likely each step is to happen. 127 is always. |
+| EVOLVE | How much the pattern changes by itself while playing. 0 is off. |
+| EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
+| RETURN | How often a change puts a step back the way it was. |
+
+A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks.
+
+| On the GROWTH page | What happens |
+| --- | --- |
+| Press ARP | Changes the pattern once, right away. The header says CHANGED. |
+| Hold ARP | Goes back to where the growth started. The header says BACK, or NOTHING GREW. |
+
+The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or change scene, growth starts again from there.
+
+---
+
+## 10. Scenes and AUTO
+
+A scene keeps the steps, the locks and every knob setting. It doesn't keep the tempo, AUTO or ORDER, so those carry on with your music.
+
+| To do this | Do this |
+| --- | --- |
+| Pick a scene | Turn PRESET. While playing, it comes in at the next first step. |
+| Store | Hold SAVE until the header says STORED. A short press only reminds you. |
+| Make a variation | Pick an empty scene, change what you like, and store it. |
+
+Picking an empty scene keeps what's playing. Picking a stored scene replaces it, and any changes you haven't stored are lost.
+
+When you stop with PLAY, a waiting scene comes in at once. At power-on, the last scene you stored comes back, at 120 BPM with AUTO off.
+
+### AUTO
+
+AUTO walks through your stored scenes while the sequencer plays. Set it on the second row of the SEQ page.
+
+| Parameter | What it does |
+| --- | --- |
+| AUTO | OFF, or move on every 1, 2, 4, 8 or 16 loops. |
+| ORDER | IN TURN, or SHUFFLE for a random pick. |
+
+AUTO skips empty scenes. Store any changes you want to keep before it moves on.
+
+---
+
+## 11. Settings
+
+Press GLO for SETTINGS. Press GLO again, or any page button, to leave.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| K1 | FPS | Shows the frame rates in the header. |
+| K2 | LOAD | Shows how busy the FM-1 is in the header. |
+
+Turn a knob right for ON and left for OFF. The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
+
+![The SETTINGS page: USB CAMERA: SENDING, with FPS and LOAD both OFF](img/screen-settings.png "SETTINGS")
+
+---
+
+## 12. Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| The picture is black | Turn MASTER up, and check that you're not holding the BLACK key. |
+| The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
+| NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
+| A step won't turn on | Tap the key briefly, without turning a knob. |
+| Changes are gone | Hold SAVE to store the scene before you switch scene or power off. |
+| There's no sound | Rasterbloom doesn't make sound yet. |
+
+If the installer doesn't find the FM-1, use Chrome or Edge, and allow MIDI when the browser asks. Close any other programs that use the FM-1's MIDI port.
+
+If the FM-1 doesn't start after an install, it starts in SAFE MODE after two failed starts. USB still works, so the web installer can reach it: install again, or put the stock firmware back from the same page.
+
+In SAFE MODE, press PLAY to try starting the firmware again. If even safe mode fails twice, the FM-1 drops into the chip's own update mode.
+
+To put the FM-1 in update mode, hold REC while you switch it on. If you installed m-bootloader with the web installer, the installer can reach the FM-1 from there, and holding PLAY instead opens m-bootloader's recovery menu.
+
+Without m-bootloader, REC starts the chip's own update mode, which only the rescue tool can reach. For details, see `base/bsp/tools/fm1_rescue.sh`.

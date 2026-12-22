@@ -1,0 +1,83 @@
+# The manual's screenshots (app/docs/img):
+#   ./build.sh --host, then app/build/host/rasterbloom_host app/tests/docs.txt app/docs/img
+master 4096
+wait 300
+# the solid, in NEON, with turning trails
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+expect src 3
+tap EDIT
+turn K1 1
+wait 20
+turn K1 1
+wait 20
+turn K1 1
+wait 20
+turn K1 1
+wait 20
+expect p1 4
+tap FX
+turn K3 112
+wait 20
+turn K2 14
+wait 20
+turn K4 26
+wait 20
+tap SEL
+wait 20
+turn K2 8
+wait 20
+tap HOME
+wait 20
+# a few steps, one of them with its own HUE and FEEDBACK
+tapkey w0
+tapkey w4
+tapkey w6
+tapkey w8
+tapkey w12
+wait 20
+key w10 down
+wait 50
+turn K2 5
+turn K3 -20
+wait 20
+key w10 up
+wait 50
+expect trig 4433
+tap PLAY
+wait 3420
+expect playing 1
+shot screen-playing.png
+# a step held: its locked values bright, the rest dim
+key w10 down
+wait 600
+expect held 1024
+shot screen-step.png
+key w10 up
+wait 50
+expect trig 4433
+# the trails mirrored four ways
+tap FX
+tap FX
+wait 20
+turn K1 1
+wait 20
+turn K1 1
+wait 20
+turn K1 1
+wait 2200
+expect p13 3
+shot screen-effects.png
+# SETTINGS
+tap GLO
+wait 200
+expect page 6
+shot screen-settings.png
+tap GLO
+tap PLAY
+wait 20
+expect playing 0

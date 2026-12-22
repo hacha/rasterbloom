@@ -1,20 +1,19 @@
-# TEMPLATE
+# RASTERBLOOM
 
-TEMPLATE is the smallest complete firmware for the M-VAVE FM-1, and it's made to be copied. Every control shows
-its name on the screen as you use it. The keys play a simple voice with velocity and pressure, your settings save,
-MIDI goes in and out over USB and Bluetooth and comes in over TRS, and it works with a screen reader. Copy it
-to start your own firmware on fm1-base.
+Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera,
+and you play that picture with the knobs, the keys and a 16-step sequencer: six picture sources, trails, mirrors,
+glitches, hits on the beat, LFOs, a pattern that grows by itself, and 16 scenes.
 
-![TEMPLATE while a key is held: C4 in the header with V 90 P 64, FX lit among the buttons, K3 at 3, the key filled](manual/img/screen-playing.png "TEMPLATE on the FM-1's screen")
+![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the HOME page, the 16 steps and the four knobs](manual/img/screen-playing.png "Rasterbloom on the FM-1's screen")
 
 This is version {{VERSION}}. You install it at your own risk, and the installer can put M-VAVE's own firmware back.
 
-- [Try it in the browser](emu/). Play it right here, with sound. It runs the same code as the FM-1, so you don't
-  need one.
+- [Try it in the browser](emu/). It runs the same code as the FM-1, so you don't need one.
 - [Install](install/) it from Chrome or Edge, with the FM-1 connected by USB.
-- The [Manual](manual/) explains the screen, the controls, saving and MIDI.
+- The [Manual](manual/) explains the screen, the controls, the sequencer and the scenes.
 - [Download {{PKG}}](firmware/{{PKG}}) to use the command-line installer: `python3 tools/fm1_install.py {{PKG}}`.
-- The [Source](https://github.com/charlesvestal/fm1-base) is under MPL-2.0. It's built on fm1-base and
-  felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments.
+- The [Source](https://github.com/hacha/rasterbloom) is under GPL-3.0. It's built on fm1-base and felucca-bsp, which
+  come from Felucca by Leo Kuroshita, Hügelton Instruments; the JPEG encoder and the USB camera come from
+  Synthesthetic.
 
-M-VAVE and FM-1 are trademarks of their owners. TEMPLATE is not affiliated with M-VAVE.
+M-VAVE and FM-1 are trademarks of their owners. Rasterbloom is not affiliated with M-VAVE.

@@ -30,6 +30,6 @@ extern const char *const MICRO_NAME[M_N];
 uint32_t bench_micro(uint32_t m, uint32_t (*ticks)(void));   /* -> ticks (24 a microsecond) for 65536 operations */
 
 /* the picture as the USB video would send it (bench/jpeg.c, Synthesthetic's vjpeg): 320 x 240 JPEG, the W x W
- * picture doubled in the middle; -> bytes, -1 when over cap */
+ * picture doubled in the middle; -> bytes, -1 when over cap. yield (or 0): called once a row of 16 output rows */
 void bench_jpeg_lut(const uint8_t (*rgb)[3]);   /* the palette's 256 colours, once */
-int32_t bench_jpeg(uint32_t w, uint32_t quality, uint8_t *out, uint32_t cap);
+int32_t bench_jpeg(uint32_t w, uint32_t quality, uint8_t *out, uint32_t cap, void (*yield)(void));

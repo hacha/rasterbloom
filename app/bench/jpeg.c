@@ -10,14 +10,14 @@ static vjpeg_ycc_t jlut[256];
 
 void bench_jpeg_lut(const uint8_t (*rgb)[3]) { vjpeg_lut_from_rgb(rgb, jlut, 256); }
 
-int32_t bench_jpeg(uint32_t w, uint32_t quality, uint8_t *out, uint32_t cap)
+int32_t bench_jpeg(uint32_t w, uint32_t quality, uint8_t *out, uint32_t cap, void (*yield)(void))
 {
     vjpeg_src_t s;
     s.px = bench_idx;
     s.lut = jlut;
     s.w = s.h = s.pitch = w;
     s.zoom = 2;
-    s.yield = 0;
+    s.yield = yield;
     s.ow = 320;
     s.oh = 240;
     s.ox = (320u - 2u * w) / 2u;

@@ -19,6 +19,8 @@ static const uint32_t HUE_RGB[16] = {
     0x7A50FFu, 0x5AA8FFu, 0xD050F0u, 0xFF4C9Au, 0x40F0E0u, 0xA0FF80u, 0xFF8C5Au, 0xC8C8FFu,
 };
 
+static uint8_t bpal_rgb[256][3];             /* the same, 8-bit RGB: the JPEG's palette */
+
 static void palette_init(void)
 {
     uint32_t s, h;
@@ -26,6 +28,9 @@ static void palette_init(void)
         for (h = 0; h < 16u; h++) {
             uint32_t c = HUE_RGB[h], r = (c >> 16 & 255u) * s / 15u, g = (c >> 8 & 255u) * s / 15u, b = (c & 255u) * s / 15u;
             bpal[s << 4 | h] = swap16((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+            bpal_rgb[s << 4 | h][0] = (uint8_t)r;
+            bpal_rgb[s << 4 | h][1] = (uint8_t)g;
+            bpal_rgb[s << 4 | h][2] = (uint8_t)b;
         }
 }
 
@@ -129,7 +134,7 @@ static void put_hex(char **p, uint32_t v)
 }
 
 /* the report: lines kept until the console takes them (the host prints them at once) */
-static char out_buf[6144];
+static char out_buf[8192];
 static uint32_t out_w, out_r;
 static void out_line(const char *s)
 {
@@ -160,6 +165,8 @@ static void out_flush(void)
 typedef struct {
     uint32_t k, w, cores;
     uint32_t render_us, render_max, up_us, wait_us, sum;
+    uint32_t jpeg_us, jpeg75, jpeg85, jsum;   /* one core's rows only: the last frame as a 320 x 240 JPEG, q75 and
+                                               * q85 (bytes; 0: over the buffer), and a checksum of the q75 file */
 } result_t;
 static result_t res[NCONF];
 static uint32_t micro_ns10[M_N];             /* tenths of a nanosecond an operation */
@@ -209,6 +216,55 @@ static void report_micro(void)
         *p = 0;
         out_line(line);
     }
+}
+
+#define JPEG_CAP 32768u                      /* a frame at 30 a second over full-speed USB: at most ~33 KB */
+static uint8_t jpeg_out[JPEG_CAP] PLAT_POOL;
+
+static void measure_jpeg(result_t *r)       /* the picture in bench_idx: 4 encodes at q75 timed, one at q85 */
+{
+    uint32_t i, t0, h = 2166136261u;
+    int32_t n = 0;
+    t0 = plat_ticks24();
+    for (i = 0; i < 4u; i++)
+        n = bench_jpeg(r->w, 75, jpeg_out, JPEG_CAP);
+    r->jpeg_us = (plat_ticks24() - t0) / PLAT_TICKS_PER_US / 4u;
+    r->jpeg75 = n > 0 ? (uint32_t)n : 0u;
+    for (i = 0; i < r->jpeg75; i++)
+        h = (h ^ jpeg_out[i]) * 16777619u;
+    r->jsum = h;
+#ifdef PLAT_HOST
+    if (n > 0) {                             /* the file, to look at */
+        char fn[96];
+        FILE *f;
+        snprintf(fn, sizeof fn, "app/build/host/jpeg-%s-%u.jpg", KERN_NAME[r->k], (unsigned)r->w);
+        if ((f = fopen(fn, "wb")) != 0) {
+            fwrite(jpeg_out, 1, (size_t)n, f);
+            fclose(f);
+        }
+    }
+#endif
+    n = bench_jpeg(r->w, 85, jpeg_out, JPEG_CAP);
+    r->jpeg85 = n > 0 ? (uint32_t)n : 0u;
+}
+
+static void report_jpeg(const result_t *r)
+{
+    char line[120], *p = line;
+    put_str(&p, "JPEG ");
+    put_str(&p, KERN_NAME[r->k]);
+    put_str(&p, " ");
+    put_uint(&p, r->w);
+    put_str(&p, "  encode ");
+    put_ms(&p, r->jpeg_us);
+    put_str(&p, " ms  q75 ");
+    put_uint(&p, r->jpeg75);
+    put_str(&p, " B  q85 ");
+    put_uint(&p, r->jpeg85);
+    put_str(&p, " B  sum ");
+    put_hex(&p, r->jsum);
+    *p = 0;
+    out_line(line);
 }
 
 static void report_conf(const result_t *r)
@@ -284,6 +340,10 @@ static void sweep_frame(void)                /* one frame of the config being me
     r->wait_us = sw.wait_sum / MEAS;
     r->sum = bench_sum();
     report_conf(r);
+    if (r->cores == 1u) {
+        measure_jpeg(r);
+        report_jpeg(r);
+    }
     sw.frame = 0;
     if (++sw.conf >= NCONF) {
         char line[64], *p = line;
@@ -447,6 +507,7 @@ void app_init(void)
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
     palette_init();
     bench_init();
+    bench_jpeg_lut((const uint8_t (*)[3])bpal_rgb);
 }
 
 void app_say(const char *a, const char *b) { (void)a, (void)b; }

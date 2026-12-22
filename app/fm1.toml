@@ -4,7 +4,7 @@ id_prefix = "FM-1_1616"        # package identity (each firmware its own): dev F
 usb_manufacturer = "Rasterbloom"
 usb_product = "Rasterbloom FM-1"
 include = ["bench"]
-o2 = ["bench/kern.c"]          # the picture kernels at -O2
+o2 = ["bench/kern.c", "bench/jpeg.c"]   # the picture kernels and the JPEG encoder at -O2
 words = "words.tsv"
 ble = false                    # no radio
 cpu2 = true                    # the second core: every other line of a frame (app.c draw_frame)
@@ -14,7 +14,7 @@ usb_console = true             # the bench's report over a USB serial port
 tagline = "A video synthesizer for the FM-1"
 repo = "https://github.com/hacha/rasterbloom"
 licence = "GPL-3.0-only"
-credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal. The JPEG encoder is Synthesthetic's."
 
 # firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
 author = "hacha"

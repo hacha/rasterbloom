@@ -1,0 +1,29 @@
+# The black keys: effects while held (pictures: app/build/shots)
+wait 400
+key b0 down
+wait 50
+expect fx 1
+shot fx-flash.png
+key b0 up
+key b3 down
+key b8 down
+wait 50
+expect fx 264
+shot fx-invert-mirror.png
+key b3 up
+key b8 up
+key b7 down
+wait 200
+expect fx 128
+shot fx-freeze-a.png
+wait 300
+shot fx-freeze-b.png
+key b7 up
+key b6 down
+key b10 down
+wait 600
+shot fx-smear-glitch.png
+key b6 up
+key b10 up
+wait 50
+expect fx 0

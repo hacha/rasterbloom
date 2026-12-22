@@ -30,6 +30,6 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
 
 /* the host simulator's checks (host/plat_host.c "expect"): page, src, row, pN (parameter N's value), vframes (1 once
  * a frame went to the camera), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
- * lkS_P (step S's lock of parameter P, -1 none) */
+ * fx (the black keys' effects held, a bit each), lkS_P (step S's lock of parameter P, -1 none) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

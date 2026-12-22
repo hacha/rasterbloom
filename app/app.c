@@ -17,6 +17,7 @@
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters to their own values while they play (ALGO locks the source; HOME
  * clears the held steps' locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
+ * The black keys: effects while held (FX_NAME).
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
@@ -334,10 +335,11 @@ static uint8_t prgb[256][3];                 /* the camera's: 8-bit RGB (the JPE
 static uint32_t pal_key;                     /* what the last build was from (a change: build again) */
 static float hue_acc;
 
-static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash)   /* flash 0..32: towards white */
-{
+static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32_t inv, uint32_t mono)
+{                                            /* flash 0..32: towards white; inv: the colours turned over; mono: grey */
     const uint32_t *P = PALS[ev[P_PALETTE] % NPAL];
-    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24;
+    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24
+                 | inv << 30 | mono << 31;
     uint32_t knee = 4u + ev[P_LIGHT] * 10u / 127u, s, h;   /* 4..14: the shade where the colour is reached */
     if (key == pal_key)
         return;
@@ -355,6 +357,13 @@ static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash)   /* f
                 r = cr + (255u - cr) * w / 256u;
                 g = cg + (255u - cg) * w / 256u;
                 b = cb + (255u - cb) * w / 256u;
+            }
+            if (mono)
+                r = g = b = (r * 77u + g * 150u + b * 29u) >> 8;
+            if (inv) {
+                r = 255u - r;
+                g = 255u - g;
+                b = 255u - b;
             }
             r += (255u - r) * flash >> 5;
             g += (255u - g) * flash >> 5;
@@ -426,6 +435,22 @@ static float frame_dt(void)                  /* seconds since the last frame (th
     return dt > 0.2f ? 0.2f : dt;
 }
 
+/* the black keys: effects while held */
+enum { FX_FLASH, FX_BLACK, FX_STROBE, FX_INVERT, FX_MONO, FX_PUNCH, FX_SMEAR, FX_FREEZE, FX_MIRROR, FX_MOSAIC,
+       FX_GLITCH, FX_N };
+static const char *const FX_NAME[FX_N] = {"FLASH", "BLACK", "STROBE", "INVERT", "MONO", "PUNCH", "SMEAR", "FREEZE",
+                                          "MIRROR", "MOSAIC", "GLITCH"};
+static const uint8_t BK[FX_N] = PLAT_BLACK_KEYS;
+static uint32_t fx_held;                     /* bit FX_* */
+
+static uint32_t fx_keys(void)
+{
+    uint32_t keys = plat_keys(), i, m = 0;
+    for (i = 0; i < FX_N; i++)
+        m |= (keys >> BK[i] & 1u) << i;
+    return m;
+}
+
 static void ev_build(void)                   /* this frame's values: the held step's, or the playing step's, or the
                                               * base */
 {
@@ -451,8 +476,18 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     while (hue_acc < 0.0f)
         hue_acc += 16.0f;
     shift = (int32_t)(((float)ev[P_SHIFT] - 64.0f) * e * 0.125f);   /* the hit: up to 8 hues away */
-    palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc + shift) & 15u, plat_master(),
-                  (uint32_t)((float)ev[P_FLASH] * e * (32.0f / 127.0f)));
+    {
+        uint32_t fl = (uint32_t)((float)ev[P_FLASH] * e * (32.0f / 127.0f)), fx = fx_held;
+        if (fx >> FX_FLASH & 1u)
+            fl = 32u;
+        if ((fx >> FX_STROBE & 1u) && (plat_ms() - sq.t_ms) * 2u * sq.inc < STEP_Q)   /* white the first half of
+                                                                                     * each step */
+            fl = 32u;
+        if ((fx >> FX_STROBE & 1u) && !sq.playing)
+            fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
+        palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc + shift) & 15u,
+                      fx >> FX_BLACK & 1u ? 0u : plat_master(), fl, fx >> FX_INVERT & 1u, fx >> FX_MONO & 1u);
+    }
     f.src = ev[P_SRC];
     f.frame = frame_no++;
     f.dt = dt * (float)ev[P_SPEED] * (1.0f / 64.0f);
@@ -466,6 +501,20 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.mosaic = ev[P_MOSAIC];
     f.glitch = ev[P_GLITCH];
     f.punch = (uint8_t)((float)ev[P_PUNCH] * e);
+    if (fx_held >> FX_PUNCH & 1u)
+        f.punch = 100;
+    if (fx_held >> FX_SMEAR & 1u) {
+        f.fb_amt = 122;
+        f.fb_zoom = 76;
+    }
+    if (fx_held >> FX_MIRROR & 1u)
+        f.mirror = 3;
+    if (fx_held >> FX_MOSAIC & 1u)
+        f.mosaic = f.mosaic > 64u ? f.mosaic : 64u;
+    if (fx_held >> FX_GLITCH & 1u)
+        f.glitch = 110;
+    if (fx_held >> FX_FREEZE & 1u)
+        return;                              /* the picture held (the palette still moves) */
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
     split(rb_gen, rb_units(), rb_round());
     split(rb_post, FB_H, 15u);
@@ -633,7 +682,7 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 
 static void ui_draw(uint32_t part)
 {
-    char t[64], *p = t;
+    char t[96], *p = t;
     if (part == UI_HEAD) {                   /* y 135..152: the page; the source, or the rates and the load */
         int32_t st = show_step();
         cv_begin(240, 18, C_BLACK);
@@ -685,9 +734,17 @@ static void ui_draw(uint32_t part)
             *p = 0;
             cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_AMB);
         } else {
-            put_str(&p, SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]]);
+            uint32_t i, n = 0;
+            for (i = 0; i < FX_N; i++)
+                if (fx_held >> i & 1u) {
+                    if (n++)
+                        put_str(&p, " ");
+                    put_str(&p, FX_NAME[i]);
+                }
+            if (!n)
+                put_str(&p, SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]]);
             *p = 0;
-            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_GRAY);
+            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, n ? C_WHITE : C_GRAY);
         }
         cv_blit(0, PIC_H);
     } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps: on filled, off framed; a dot under a
@@ -1022,6 +1079,11 @@ static void lights(void)
     for (i = 0; i < NSTEP; i++)
         if (seq.held >> i & 1u)
             klit |= 1u << WK[i];
+    for (i = 0; i < FX_N; i++)               /* the effects: dim, lit while held */
+        if (fx_held >> i & 1u)
+            klit |= 1u << BK[i];
+        else
+            kdim |= 1u << BK[i];
     if (sq.playing && seq.step % 4u == 0u)
         lit |= 1u << B_OCTDN;                /* the tap button on the beat */
     dim = ((1u << NB) - 1u) & ~lit & ~(1u << B_PLAY);
@@ -1041,6 +1103,11 @@ static void input(void)
         e[k] = plat_enc((int)k);
     ui.btn = btn;
     step_keys();
+    k = fx_keys();
+    if (k != fx_held) {
+        fx_held = k;
+        scr.ui_dirty |= UI_HEAD;
+    }
     if (seq.held && (down >> B_HOME & 1u)) {   /* held steps + HOME: their locks cleared */
         for (s = 0; s < NSTEP; s++)
             if (seq.held >> s & 1u)
@@ -1171,6 +1238,8 @@ int app_expect(const char *what, int *got)
         *got = pat.trig;
     else if (!strcmp(what, "bpm"))
         *got = pat.bpm10;
+    else if (!strcmp(what, "fx"))
+        *got = (int)fx_held;
     else if (!strcmp(what, "held"))
         *got = (int)seq.held;
     else if (!strncmp(what, "lk", 2) && strchr(what, '_')) {   /* lkS_P: step S's lock of parameter P, -1 none */

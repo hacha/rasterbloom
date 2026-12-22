@@ -1,7 +1,5 @@
 # A picture of each kernel at 120 x 120, live: ./build.sh --host, then
 #   app/build/host/rasterbloom_host app/tests/shots.txt app/build/shots
-wait 20600
-turn SELECT 1
 wait 600
 shot tunnel.png
 turn SELECT 1

@@ -1,5 +1,11 @@
 # The bench in the host simulator: ./test.sh bench (the numbers are the host's; the pictures and the checksums are
-# what the device must match)
+# what the device must match). Power-on is live (the tunnel), and the host takes the USB camera's frames
+wait 600
+expect sweep 0
+expect kernel 1
+expect vframes 1
+shot video-live.png
+tap PLAY
 wait 600
 expect sweep 1
 wait 20000

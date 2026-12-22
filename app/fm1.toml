@@ -10,6 +10,9 @@ ble = false                    # no radio
 cpu2 = true                    # the second core: every other line of a frame (app.c draw_frame)
 cpu2_fallback = true           # a unit whose second core fails: one core from then on, not a restart
 usb_console = true             # the bench's report over a USB serial port
+usb_video = true               # the FM-1 as a USB camera (the Rasterbloom branch of fm1-base and felucca-bsp)
+usb_audio_in = false           # (EP4 carries the video)
+usb_audio_out = false
 # the site
 tagline = "A video synthesizer for the FM-1"
 repo = "https://github.com/hacha/rasterbloom"

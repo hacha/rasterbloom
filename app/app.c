@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 hacha */
-/* Rasterbloom, for now its bench: what the FM-1 can draw, and how fast. At power-on it measures the arithmetic, then
- * every kernel (bench/) at 120 x 120 and 80 x 80, on one core and on two, and shows the table; the same lines go out
- * over the USB serial console (and to stdout on the host). Then it stays live: SELECT the kernel, K1 the resolution,
- * K2 the cores, PLAY measures everything again, HOME shows the table.
+/* Rasterbloom, for now its bench: what the FM-1 can draw, and how fast, and the picture sent as a USB camera. At
+ * power-on it is live: SELECT the kernel (bench/), K1 the resolution, K2 the cores. While a computer takes the USB
+ * camera, each frame is also encoded as a JPEG and sent (the screen shows every 4th, and the rate). PLAY measures the
+ * arithmetic, then every kernel at 120 x 120 and 80 x 80, on one core and on two, and shows the table; HOME shows
+ * the table again. The numbers also go out over the USB serial console (and to stdout on the host).
  *
  * A frame: bench_prepare, the kernel's lines (the second core takes every other line, in rounds), timed as the
  * render; then the present: the indices through the palette, scaled up into bands of 48 rows, each band sent by DMA
@@ -455,6 +456,109 @@ static void live_frame(void)
     }
 }
 
+/* ------------------------------------------------------------------ video --- */
+/* While a computer takes the picture: render, encode into a free buffer of two (the other may still be going out),
+ * hand it over; the screen shows every 4th frame. A frame the platform cannot take yet (one already waits) is held
+ * and offered again on the next pass, without encoding another. */
+#define VQ 75u                               /* the JPEG's quality */
+#define VPREVIEW 4u                          /* the screen shows every 4th frame */
+static uint8_t vbuf[2][PLAT_VIDEO_MAX] PLAT_POOL;
+static struct {
+    int32_t held;                            /* a buffer encoded and not yet taken (-1: none) */
+    uint32_t held_n;
+    uint32_t encoded, over, pass;
+    uint32_t t_sec, f_sec, fps10;            /* frames sent in the last second (tenths a second) */
+    int32_t rnd, enc, bytes;                 /* smoothed: render and encode (us), the JPEG's size */
+    uint8_t was_on;
+} vid;
+
+static void video_report(void)
+{
+    char t[96], *p = t;
+    put_str(&p, "VIDEO ");
+    put_str(&p, KERN_NAME[cur_k]);
+    put_str(&p, " ");
+    put_uint(&p, cur_w);
+    put_str(&p, cur_cores == 2u ? " 2c" : " 1c");
+    put_str(&p, "  fps ");
+    put_uint(&p, vid.fps10 / 10u);
+    *p++ = '.';
+    put_uint(&p, vid.fps10 % 10u);
+    put_str(&p, "  render ");
+    put_ms(&p, (uint32_t)vid.rnd);
+    put_str(&p, " ms  encode ");
+    put_ms(&p, (uint32_t)vid.enc);
+    put_str(&p, " ms  ");
+    put_uint(&p, (uint32_t)vid.bytes);
+    put_str(&p, " B  over ");
+    put_uint(&p, vid.over);
+    *p = 0;
+    out_line(t);
+    p = t;                                   /* the strip at the foot: the same, short */
+    put_str(&p, "USB ");
+    put_uint(&p, vid.fps10 / 10u);
+    *p++ = '.';
+    put_uint(&p, vid.fps10 % 10u);
+    put_str(&p, " FPS  R ");
+    put_ms(&p, (uint32_t)vid.rnd);
+    put_str(&p, "  E ");
+    put_ms(&p, (uint32_t)vid.enc);
+    put_str(&p, "  ");
+    put_uint(&p, ((uint32_t)vid.bytes + 512u) / 1024u);
+    put_str(&p, " KB");
+    *p = 0;
+    cv_begin(240, 14, C_BLACK);
+    cv_text(4, 1, &FONT_XS, t, C_HI);
+    cv_blit(0, 226);
+}
+
+static void video_frame(void)
+{
+    uint32_t i, t0, t1, t2, now = plat_ticks24();
+    int32_t n;
+    if (!vid.was_on) {                       /* the computer has just started taking it */
+        vid.was_on = 1;
+        vid.held = -1;
+        vid.t_sec = now;
+        vid.f_sec = plat_video_frames();
+    }
+    if (now - vid.t_sec >= 1000000u * PLAT_TICKS_PER_US) {
+        uint32_t f = plat_video_frames();
+        vid.fps10 = (f - vid.f_sec) * 100000u / ((now - vid.t_sec) / PLAT_TICKS_PER_US / 100u);   /* (32-bit) */
+        vid.f_sec = f;
+        vid.t_sec = now;
+        video_report();
+    }
+    if (vid.held >= 0) {                     /* the last one first */
+        if (!plat_video_send(vbuf[vid.held], vid.held_n))
+            return;
+        vid.held = -1;
+    }
+    for (i = 0; i < 2u && plat_video_busy(vbuf[i]); i++)
+        ;
+    if (i == 2u)
+        return;                              /* both still going: nothing to encode into */
+    t0 = plat_ticks24();
+    draw_frame(sw.live_t++);
+    t1 = plat_ticks24();
+    n = bench_jpeg(cur_w, VQ, vbuf[i], PLAT_VIDEO_MAX);
+    t2 = plat_ticks24();
+    vid.rnd += ((int32_t)((t1 - t0) / PLAT_TICKS_PER_US) - vid.rnd) / 8;
+    vid.enc += ((int32_t)((t2 - t1) / PLAT_TICKS_PER_US) - vid.enc) / 8;
+    if (n <= 0) {
+        vid.over++;
+        return;
+    }
+    vid.bytes += (n - vid.bytes) / 8;
+    vid.encoded++;
+    if (!plat_video_send(vbuf[i], (uint32_t)n)) {
+        vid.held = (int32_t)i;
+        vid.held_n = (uint32_t)n;
+    }
+    if (vid.encoded % VPREVIEW == 0u)
+        present(cur_w);                      /* (no wait: the last band goes on while the next frame is made) */
+}
+
 static void input(void)
 {
     uint32_t btn = plat_buttons(), k;
@@ -505,6 +609,7 @@ void app_panic(void) {}
 void app_init(void)
 {
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
+    vid.held = -1;
     palette_init();
     bench_init();
     bench_jpeg_lut((const uint8_t (*)[3])bpal_rgb);
@@ -515,7 +620,8 @@ void app_say(const char *a, const char *b) { (void)a, (void)b; }
 void app_ui_init(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    sweep_start();
+    set_conf(K_TUNNEL, 120, 1);
+    sw.live = 1;
 }
 
 void app_frame(void)
@@ -525,7 +631,10 @@ void app_frame(void)
         sweep_frame();
         if (!sw.on)
             draw_table();
+    } else if (sw.live && plat_video_on()) {
+        video_frame();
     } else if (sw.live) {
+        vid.was_on = 0;
         live_frame();
     }
     out_flush();
@@ -546,6 +655,8 @@ int app_expect(const char *what, int *got)
         *got = (int)cur_w;
     else if (!strcmp(what, "cores"))
         *got = (int)cur_cores;
+    else if (!strcmp(what, "vframes"))
+        *got = plat_video_frames() > 0u;
     else
         return 0;
     return 1;

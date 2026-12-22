@@ -53,3 +53,18 @@ wait 500
 expect used 3
 expect scene 1
 expect trig 273
+# AUTO (SEQ, row 2): through the stored scenes by itself, every loop here
+tap SEQ
+tap SEQ
+wait 50
+expect page 5
+expect row 1
+turn K1 1
+wait 50
+expect p36 1
+tap PLAY
+wait 2100
+expect scene 0
+wait 2000
+expect scene 1
+tap PLAY

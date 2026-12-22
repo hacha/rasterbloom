@@ -19,7 +19,7 @@
  * clears the held steps' locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
  * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one, a long SAVE stores it. ARP (GROWTH): the
  * pattern grows by itself while it plays (EVOLVE), steps happen by chance (CHANCE); ARP again changes it once, a long
- * ARP takes it back to where it grew from.
+ * ARP takes it back to where it grew from. SEQ's second row: AUTO, through the stored scenes by itself.
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
@@ -36,6 +36,7 @@ enum {
     P_TEMPO, P_LENGTH, P_SWING,
     P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH, P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH,
     P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC,
+    P_AUTO, P_ORDER,
     P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
 };
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
@@ -57,6 +58,8 @@ static const char *const RATE_NAME[NRATE] = {"1/16", "1/8", "1/4", "1/2", "1 BAR
 static const float RATE_BEATS[NRATE] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
 static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", "RANDOM", "DRIFT"};
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
+static const char *const AUTO_NAME[6] = {"OFF", "1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
+static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
 
 static const pdef_t PDEF[P_N] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0, 1},
@@ -95,6 +98,8 @@ static const pdef_t PDEF[P_N] = {
     [P_EVOLVE] = {"EVOLVE", 127, 0, PK_NUM, 0, 0, 0},
     [P_EVERY] = {"EVERY", 4, 1, PK_ENUM, EVERY_NAME, 0, 0},
     [P_ELASTIC] = {"RETURN", 127, 40, PK_NUM, 0, 0, 0},
+    [P_AUTO] = {"AUTO", 5, 0, PK_ENUM, AUTO_NAME, 0, 0},
+    [P_ORDER] = {"ORDER", 1, 0, PK_ENUM, ORDER_NAME, 0, 0},
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
@@ -139,12 +144,12 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_NONE}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_NONE, P_NONE, P_NONE, P_NONE}},
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1, 2, 1};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 2, 1, 2, 1};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP};
 
 static struct {
@@ -179,7 +184,7 @@ static struct {                              /* the main loop's */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
     uint32_t env_on, env_t0;
-    uint32_t first;                          /* this frame: the first step began */
+    uint32_t first, wrap;                    /* this frame: the first step began; and not from a start (a loop) */
     uint32_t pass;                           /* the step happens (CHANCE): its hit and its locks */
 } seq;
 
@@ -292,13 +297,14 @@ static void ev_build(void);
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
     uint32_t c = sq.count;
-    seq.first = 0;
+    seq.first = seq.wrap = 0;
     while (seq.tap_r != sq.tap_w) {
         tap_take(sq.tap_t[seq.tap_r & 7u]);
         seq.tap_r++;
     }
     if (c != seq.count) {
-        if (seq.restarts != sq.restarts) {
+        uint32_t restart = seq.restarts != sq.restarts;
+        if (restart) {
             seq.restarts = sq.restarts;
             seq.total = 0;
         } else {
@@ -307,6 +313,7 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.count = c;
         seq.step = sq.step;
         seq.first = seq.step == 0u;
+        seq.wrap = seq.first && !restart;
         seq.pass = rnd() % 127u < step_val(seq.step, P_CHANCE);   /* CHANCE 127: always */
         if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u)) {
             seq.env_on = 1;
@@ -528,10 +535,10 @@ static void seq_set(void);
 static void scene_give(const scene_t *c)     /* c -> what plays */
 {
     uint32_t i, k;
-    pat.trig = c->trig;
-    pat.bpm10 = c->bpm10;
+    pat.trig = c->trig;                      /* (the tempo and AUTO stay: they follow the music, not the scene) */
     for (i = 0; i < P_N; i++)
-        pv[i] = c->pv[i] <= PDEF[i].max || PDEF[i].kind == PK_TEMPO ? c->pv[i] : PDEF[i].def;
+        if (i != P_AUTO && i != P_ORDER)
+            pv[i] = c->pv[i] <= PDEF[i].max || PDEF[i].kind == PK_TEMPO ? c->pv[i] : PDEF[i].def;
     for (i = 0; i < SRC_N; i++)
         for (k = 0; k < 4u; k++)
             sv[i][k] = c->sv[i][k];
@@ -607,6 +614,24 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
                 sc_io[at++] = c->lk[i][k];
     }
     return plat_store_save(OBJ_SC0 + o, sc_io, at);
+}
+
+static uint32_t auto_loops;
+
+static int scene_auto(void)                  /* the first step, AUTO on: the next stored scene, if it is time (its
+                                              * number + 1; 0 none) */
+{
+    static const uint8_t LOOPS[6] = {0, 1, 2, 4, 8, 16};
+    uint32_t i, n = 0, pick[NSCENE];
+    if (!pv[P_AUTO] || ++auto_loops < LOOPS[pv[P_AUTO] % 6u])
+        return 0;
+    auto_loops = 0;
+    for (i = 1; i < NSCENE; i++)             /* the stored ones after this one, in turn */
+        if (scenes[(scn.cur + i) % NSCENE].used)
+            pick[n++] = (scn.cur + i) % NSCENE;
+    if (!n)
+        return 0;
+    return (int)(pv[P_ORDER] ? pick[rnd() % n] : pick[0]) + 1;
 }
 
 static void say(const char *m)               /* a word in the header, a moment */
@@ -1043,6 +1068,8 @@ static void ui_draw(uint32_t part)
             put_str(&p, ">");
             put_uint(&p, scn.next + 1u);
         }
+        if (pv[P_AUTO])
+            put_str(&p, " AUTO");
         *p = 0;
         cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
         p = t;
@@ -1596,8 +1623,14 @@ void app_frame(void)
     if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
         scene_go(scn.next);
         scr.ui_dirty |= UI_ALL;
-    } else if (seq.first && sq.playing && grow_loop()) {
-        scr.ui_dirty |= UI_STEPS | UI_KNOBS;
+    } else if (seq.wrap && sq.playing) {     /* a loop played: AUTO, or growth */
+        int a = scene_auto();
+        if (a) {
+            scene_go((uint32_t)a - 1u);
+            scr.ui_dirty |= UI_ALL;
+        } else if (grow_loop()) {
+            scr.ui_dirty |= UI_STEPS | UI_KNOBS;
+        }
     }
     if (scn.msg && (int32_t)(plat_ms() - scn.msg_until) >= 0) {
         scn.msg = 0;

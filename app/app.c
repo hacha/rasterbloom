@@ -17,7 +17,7 @@
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters to their own values while they play (ALGO locks the source; HOME
  * clears the held steps' locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
- * The black keys: effects while held (FX_NAME).
+ * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one, a long SAVE stores it.
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
@@ -169,6 +169,7 @@ static struct {                              /* the main loop's */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
     uint32_t env_on, env_t0;
+    uint32_t first;                          /* this frame: the first step began */
 } seq;
 
 void app_tick(void)
@@ -271,6 +272,7 @@ static void ev_build(void);
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
     uint32_t c = sq.count;
+    seq.first = 0;
     while (seq.tap_r != sq.tap_w) {
         tap_take(sq.tap_t[seq.tap_r & 7u]);
         seq.tap_r++;
@@ -284,6 +286,7 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         }
         seq.count = c;
         seq.step = sq.step;
+        seq.first = seq.step == 0u;
         if (sq.playing && (pat.trig >> seq.step & 1u)) {
             seq.env_on = 1;
             seq.env_t0 = sq.t_ms;
@@ -367,7 +370,8 @@ static float env_level(void)                 /* the hit: 1 at the step, falling 
 typedef struct {
     uint32_t magic;
     uint8_t show_fps, show_load;             /* in the panel's header */
-    uint8_t pad[2];
+    uint8_t scene;                           /* the last one stored (the start loads it) */
+    uint8_t pad;
 } settings_t;
 static settings_t set;
 static uint8_t set_dirty;
@@ -378,14 +382,157 @@ static void settings_load(void)
         || set.show_fps > 1u || set.show_load > 1u) {
         set.magic = SET_MAGIC;
         set.show_fps = set.show_load = 0;
-        set.pad[0] = set.pad[1] = 0;
+        set.scene = set.pad = 0;
     }
+    if (set.scene >= 16u)
+        set.scene = 0;
 }
 
 static void settings_save(void)              /* leaving the page: written if changed (no job outstanding then) */
 {
     if (set_dirty && plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0)
         set_dirty = 0;
+}
+
+/* ------------------------------------------------------------------ scenes --- */
+/* 16 scenes: the pattern and every knob. PRESET picks one: it comes in at the next first step while playing, at once
+ * while stopped; an empty one keeps what is there (a place to store a variation). A long SAVE stores the scene. Four
+ * scenes an object; on the flash a header gives the counts (parameters, locks, sources, steps), so a later version
+ * reads an earlier one's scenes: the parameter table only grows at its end */
+#define NSCENE 16u
+#define SC_PER_OBJ 4u
+#define SC_MAGIC 0x52425343u                 /* "RBSC" */
+#define SAVE_HOLD_MS 700u
+typedef struct {
+    uint8_t used;
+    uint16_t trig, bpm10;
+    uint8_t pv[P_N], sv[SRC_N][4], lk[NSTEP][P_NLOCK];
+} scene_t;
+static scene_t scenes[NSCENE] PLAT_POOL;
+static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
+static struct {
+    uint32_t cur, next, pending;             /* the scene; the one picked, waiting for the first step */
+    uint32_t save_t, save_wait;              /* SAVE pressed at, and not yet taken */
+    uint32_t msg_until;                      /* a word in the header until then (ms) */
+    const char *msg;
+} scn;
+
+static void scene_take(scene_t *c)           /* what plays now -> c */
+{
+    uint32_t i, k;
+    for (k = 0; k < 4u; k++)
+        sv[pv[P_SRC]][k] = pv[P_S1 + k];
+    c->used = 1;
+    c->trig = pat.trig;
+    c->bpm10 = pat.bpm10;
+    for (i = 0; i < P_N; i++)
+        c->pv[i] = pv[i];
+    for (i = 0; i < SRC_N; i++)
+        for (k = 0; k < 4u; k++)
+            c->sv[i][k] = sv[i][k];
+    for (i = 0; i < NSTEP; i++)
+        for (k = 0; k < P_NLOCK; k++)
+            c->lk[i][k] = pat.lk[i][k];
+}
+
+static void seq_set(void);
+
+static void scene_give(const scene_t *c)     /* c -> what plays */
+{
+    uint32_t i, k;
+    pat.trig = c->trig;
+    pat.bpm10 = c->bpm10;
+    for (i = 0; i < P_N; i++)
+        pv[i] = c->pv[i] <= PDEF[i].max || PDEF[i].kind == PK_TEMPO ? c->pv[i] : PDEF[i].def;
+    for (i = 0; i < SRC_N; i++)
+        for (k = 0; k < 4u; k++)
+            sv[i][k] = c->sv[i][k];
+    for (i = 0; i < NSTEP; i++)
+        for (k = 0; k < P_NLOCK; k++)
+            pat.lk[i][k] = c->lk[i][k];
+    seq_set();
+}
+
+static void scenes_load(void)                /* every object into scenes[] (an absent or foreign one: empty) */
+{
+    uint32_t o, j, i, k;
+    for (i = 0; i < NSCENE; i++)
+        scenes[i].used = 0;
+    for (o = 0; o < NSCENE / SC_PER_OBJ; o++) {
+        int n = plat_store_load(OBJ_SC0 + o, sc_io, sizeof sc_io);
+        uint32_t np, nl, ns, nt, sz, at = 8;
+        if (n < 8 || (uint32_t)(sc_io[0] | sc_io[1] << 8 | sc_io[2] << 16 | (uint32_t)sc_io[3] << 24) != SC_MAGIC)
+            continue;
+        np = sc_io[4];
+        nl = sc_io[5];
+        ns = sc_io[6];
+        nt = sc_io[7];
+        sz = 5u + np + ns * 4u + nt * nl;
+        for (j = 0; j < SC_PER_OBJ && at + sz <= (uint32_t)n; j++, at += sz) {
+            scene_t *c = &scenes[o * SC_PER_OBJ + j];
+            const uint8_t *b = sc_io + at;
+            if (!b[0])
+                continue;
+            c->used = 1;
+            c->trig = (uint16_t)(b[1] | b[2] << 8);
+            c->bpm10 = (uint16_t)clamp(b[3] | b[4] << 8, 400, 2400);
+            b += 5;
+            for (i = 0; i < P_N; i++)        /* (parameters it did not have yet: their defaults) */
+                c->pv[i] = i < np ? b[i] : PDEF[i].def;
+            b += np;
+            for (i = 0; i < SRC_N; i++)
+                for (k = 0; k < 4u; k++)
+                    c->sv[i][k] = i < ns ? b[i * 4u + k] : SRC_DEF[i][k];
+            b += ns * 4u;
+            for (i = 0; i < NSTEP; i++)
+                for (k = 0; k < P_NLOCK; k++)
+                    c->lk[i][k] = i < nt && k < nl ? b[i * nl + k] : NO_LOCK;
+        }
+    }
+}
+
+static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash: 0 ok */
+{
+    uint32_t o = s / SC_PER_OBJ, j, i, k, at = 8;
+    sc_io[0] = (uint8_t)SC_MAGIC;
+    sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
+    sc_io[2] = (uint8_t)(SC_MAGIC >> 16);
+    sc_io[3] = (uint8_t)(SC_MAGIC >> 24);
+    sc_io[4] = P_N;
+    sc_io[5] = P_NLOCK;
+    sc_io[6] = SRC_N;
+    sc_io[7] = NSTEP;
+    for (j = 0; j < SC_PER_OBJ; j++) {
+        const scene_t *c = &scenes[o * SC_PER_OBJ + j];
+        sc_io[at++] = c->used;
+        sc_io[at++] = (uint8_t)c->trig;
+        sc_io[at++] = (uint8_t)(c->trig >> 8);
+        sc_io[at++] = (uint8_t)c->bpm10;
+        sc_io[at++] = (uint8_t)(c->bpm10 >> 8);
+        for (i = 0; i < P_N; i++)
+            sc_io[at++] = c->pv[i];
+        for (i = 0; i < SRC_N; i++)
+            for (k = 0; k < 4u; k++)
+                sc_io[at++] = c->sv[i][k];
+        for (i = 0; i < NSTEP; i++)
+            for (k = 0; k < P_NLOCK; k++)
+                sc_io[at++] = c->lk[i][k];
+    }
+    return plat_store_save(OBJ_SC0 + o, sc_io, at);
+}
+
+static void say(const char *m)               /* a word in the header, a moment */
+{
+    scn.msg = m;
+    scn.msg_until = plat_ms() + 1200u;
+}
+
+static void scene_go(uint32_t n)             /* scene n now (empty: what plays stays, under its number) */
+{
+    scn.cur = n;
+    scn.pending = 0;
+    if (scenes[n].used)
+        scene_give(&scenes[n]);
 }
 
 /* ----------------------------------------------------------------- palette --- */
@@ -801,7 +948,20 @@ static void ui_draw(uint32_t part)
             cv_text(4, 3, &FONT_XS, t, C_HI);
         }
         p = t;
-        if (set.show_fps || set.show_load) {
+        put_str(&p, "SC ");
+        put_uint(&p, scn.cur + 1u);
+        if (scn.pending) {
+            put_str(&p, ">");
+            put_uint(&p, scn.next + 1u);
+        }
+        *p = 0;
+        cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
+        p = t;
+        if (scn.msg) {
+            put_str(&p, scn.msg);
+            *p = 0;
+            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_WHITE);
+        } else if (set.show_fps || set.show_load) {
             if (set.show_fps) {
                 if (plat_video_on()) {
                     put_str(&p, "USB ");
@@ -1204,10 +1364,41 @@ static void input(void)
         scr.ui_dirty |= UI_ALL;
         down &= ~(1u << B_HOME);
     }
+    if (e[EN_PRESET]) {                      /* a scene: at the next first step while playing, else now */
+        scn.next = (uint32_t)clamp((int32_t)(scn.pending ? scn.next : scn.cur) + e[EN_PRESET], 0, NSCENE - 1);
+        if (sq.playing && scn.next != scn.cur)
+            scn.pending = 1;
+        else
+            scene_go(scn.next);
+        scr.ui_dirty |= UI_ALL;
+    }
+    if (down >> B_SAVE & 1u) {
+        scn.save_wait = 1;
+        scn.save_t = plat_ms();
+    }
+    if (scn.save_wait && !(btn >> B_SAVE & 1u)) {   /* let go too soon */
+        scn.save_wait = 0;
+        say("HOLD SAVE TO STORE");
+        scr.ui_dirty |= UI_HEAD;
+    }
+    if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {   /* held: stored now */
+        scn.save_wait = 0;
+        scene_take(&scenes[scn.cur]);
+        if (scene_store(scn.cur) == 0) {
+            set.scene = (uint8_t)scn.cur;
+            plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+            say("STORED");
+        } else {
+            say("NOT STORED");
+        }
+        scr.ui_dirty |= UI_HEAD;
+    }
     if (down >> B_PLAY & 1u) {
-        if (sq.playing)
+        if (sq.playing) {
             sq.playing = 0;
-        else {
+            if (scn.pending)                 /* stopped: the picked scene now */
+                scene_go(scn.next);
+        } else {
             sq.start = 1;
             sq.playing = 1;
         }
@@ -1260,6 +1451,8 @@ void app_init(void)
     params_default();
     seq_clear();
     seq_set();
+    scenes_load();
+    scene_go(set.scene);
     rb_init();
 }
 
@@ -1279,6 +1472,14 @@ void app_frame(void)
     uint32_t t0, st = seq.step, src = ev[P_SRC];
     input();
     seq_frame();
+    if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
+        scene_go(scn.next);
+        scr.ui_dirty |= UI_ALL;
+    }
+    if (scn.msg && (int32_t)(plat_ms() - scn.msg_until) >= 0) {
+        scn.msg = 0;
+        scr.ui_dirty |= UI_HEAD;
+    }
     scr.on = ui.page != PG_SET;
     t0 = plat_ticks24();
     make_frame();
@@ -1329,6 +1530,16 @@ int app_expect(const char *what, int *got)
         *got = pat.bpm10;
     else if (!strcmp(what, "fx"))
         *got = (int)fx_held;
+    else if (!strcmp(what, "scene"))
+        *got = (int)scn.cur;
+    else if (!strcmp(what, "next"))
+        *got = scn.pending ? (int)scn.next : -1;
+    else if (!strcmp(what, "used")) {
+        uint32_t i, m = 0;
+        for (i = 0; i < NSCENE; i++)
+            m |= (uint32_t)scenes[i].used << i;
+        *got = (int)m;
+    }
     else if (!strcmp(what, "held"))
         *got = (int)seq.held;
     else if (!strncmp(what, "lk", 2) && strchr(what, '_')) {   /* lkS_P: step S's lock of parameter P, -1 none */

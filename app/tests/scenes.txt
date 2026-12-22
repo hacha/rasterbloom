@@ -1,0 +1,55 @@
+# Scenes: PRESET picks one (at the next first step while playing, at once while stopped; an empty one keeps what
+# plays), a long SAVE stores it (a short one only says so); kept across a restart
+wait 300
+expect scene 0
+expect used 0
+# scene 1: steps 1 and 9, FEEDBACK 6
+tapkey w0
+tapkey w8
+turn K3 6
+tap SAVE
+wait 50
+expect used 0
+press SAVE
+wait 800
+release SAVE
+wait 50
+expect used 1
+# scene 2 (empty: the same as scene 1 until changed): step 5 too, FEEDBACK 0, stored
+turn PRESET 1
+wait 50
+expect scene 1
+expect trig 257
+tapkey w4
+turn K3 -6
+press SAVE
+wait 800
+release SAVE
+wait 50
+expect used 3
+expect p11 0
+# back to scene 1, stopped: at once
+turn PRESET -1
+wait 50
+expect scene 0
+expect trig 257
+expect p11 6
+# playing: scene 2 waits for the first step (16 steps at 120 BPM: 2 s)
+tap PLAY
+wait 300
+turn PRESET 1
+wait 50
+expect next 1
+expect scene 0
+expect trig 257
+wait 2000
+expect next -1
+expect scene 1
+expect trig 273
+tap PLAY
+# a restart: the last stored scene (2) comes back
+reboot
+wait 500
+expect used 3
+expect scene 1
+expect trig 273

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copied unchanged from Synthesthetic (github.com/michaeljsmalley/synthesthetic, firmware/src/vjpeg_tables.h at 589bd0f):
- * its tables, by the Synthesthetic contributors. #included by bench/jpeg.c. */
+ * its tables, by the Synthesthetic contributors. #included by engine/vjpeg.c. */
 /* Baseline JPEG tables (ITU-T T.81 Annex K: the standard Huffman tables K.3-K.6, the example quantisation
  * tables K.1-K.2, the zigzag order), as reproduced in stb_image_write.h v1.16 (public domain). Each Huffman
  * entry is (length << 16) | code, indexed by symbol (DC: category 0..11; AC: (run << 4) | size), written in

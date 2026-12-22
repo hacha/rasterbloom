@@ -1,10 +1,10 @@
-# GLO: the settings page; K1 the frame rate over the picture, K2 the load; kept across a restart
+# GLO: the settings page; K1 the frame rate in the header, K2 the load; kept across a restart. GLO again or HOME
+# leaves
 wait 600
 expect page 0
-expect overlay 0
 tap GLO
 wait 100
-expect page 1
+expect page 4
 turn K1 1
 turn K2 1
 wait 100
@@ -14,14 +14,13 @@ shot settings.png
 tap GLO
 wait 1500
 expect page 0
-expect overlay 30
-shot overlay.png
+shot header.png
 tap GLO
 wait 100
 turn K2 -1
 wait 100
 tap HOME
-wait 1500
+wait 300
 expect page 0
 expect showload 0
-expect overlay 15
+expect showfps 1

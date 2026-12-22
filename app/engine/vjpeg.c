@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Copied unchanged from Synthesthetic (github.com/michaeljsmalley/synthesthetic, firmware/src/vjpeg.c at 589bd0f):
- * the encoder, by the Synthesthetic contributors. #included by bench/jpeg.c. */
+/* From Synthesthetic (github.com/michaeljsmalley/synthesthetic, firmware/src/vjpeg.c at 589bd0f): the encoder, by the
+ * Synthesthetic contributors. Modified for Rasterbloom (#included by engine/jpeg.c): the MCU workspace in the
+ * vjpeg_t (one encoder per core), and vjpeg_head / vjpeg_row2: a zoom-2 palette frame in rows of MCUs with a
+ * restart marker between rows (DRI), so the rows can be encoded apart and joined in order. */
 /* vjpeg: a baseline JPEG encoder for the FM-1's video core, integers only (no float, no 64-bit division,
  * as the chip's rules in docs/upstream-dinghy/RULES.md). Input: an 8-bit indexed frame (one byte a pixel) and
  * a 256-entry palette already converted to Y Cb Cr (vjpeg_lut_from_rgb), or a 16-bit RGB565 frame; output: a
@@ -45,6 +47,7 @@ typedef struct {
     uint8_t overflow;
     uint8_t qt[2][64];           /* quantisation tables, zigzag order (as written in DQT) */
     uint16_t recip[2][64];       /* 65536 / (8 q), natural order, for the quantiser */
+    int32_t ws_y[4][64], ws_cb[64], ws_cr[64], ws_q[64];   /* the MCU workspace (Rasterbloom: this encoder's own) */
 } vjpeg_t;
 
 #define VJ_CONST_BITS 13
@@ -236,7 +239,6 @@ VJ_INLINE uint32_t vj_cat(uint32_t a)                       /* bit length of a (
     return a < 256u ? VJ_NBITS[a] : 8u + VJ_NBITS[(a >> 8) & 255u];
 }
 
-static int32_t vj_y[4][64], vj_cb[64], vj_cr[64], vj_q[64];   /* the MCU workspace: static, off the caller's stack */
 
 static void vj_dc(vjpeg_t *j, int32_t q0, uint32_t comp, const uint32_t *dc_tab)   /* the DC: the difference to the
                                                          * previous block of this component */
@@ -269,7 +271,7 @@ static void vj_flat(vjpeg_t *j, int32_t dc, uint32_t comp, const uint32_t *dc_ta
 static void vj_block(vjpeg_t *j, int32_t *d, uint32_t comp, const uint32_t *dc_tab, const uint32_t *ac_tab, uint32_t dup)
 {
     const uint16_t *rc = j->recip[comp ? 1 : 0];
-    int32_t *q = vj_q;
+    int32_t *q = j->ws_q;
     uint32_t i, run, t;
     if (dup)
         vj_fdct2(d);
@@ -344,7 +346,7 @@ static void vj_dht(vjpeg_t *j, uint32_t id, const uint8_t *nr, const uint8_t *va
         vj_byte(j, val[i]);
 }
 
-static void vj_headers(vjpeg_t *j, uint32_t w, uint32_t h)
+static void vj_headers(vjpeg_t *j, uint32_t w, uint32_t h, uint32_t ri)   /* ri: the restart interval in MCUs, 0 none */
 {
     uint32_t t, i;
     vj_u16(j, 0xFFD8u);                                     /* SOI */
@@ -372,6 +374,11 @@ static void vj_headers(vjpeg_t *j, uint32_t w, uint32_t h)
     vj_dht(j, 0x10, VJ_YAC_NR, VJ_YAC_VAL, 162);
     vj_dht(j, 0x01, VJ_CDC_NR, VJ_CDC_VAL, 12);
     vj_dht(j, 0x11, VJ_CAC_NR, VJ_CAC_VAL, 162);
+    if (ri) {                                               /* DRI */
+        vj_u16(j, 0xFFDDu);
+        vj_u16(j, 4u);
+        vj_u16(j, ri);
+    }
     vj_u16(j, 0xFFDAu);                                     /* SOS */
     vj_u16(j, 12u);
     vj_byte(j, 3);
@@ -386,7 +393,7 @@ static int32_t vjpeg_encode(const vjpeg_src_t *src, uint32_t quality, uint8_t *o
 {
     static vjpeg_t jb;                                      /* one encoder at a time (the video core's) */
     vjpeg_t *j = &jb;
-    int32_t (*y)[64] = vj_y, *cb = vj_cb, *cr = vj_cr;
+    int32_t (*y)[64] = j->ws_y, *cb = j->ws_cb, *cr = j->ws_cr;
     uint32_t zoom = src->zoom == 2u ? 2u : 1u, ow = src->w * zoom, oh = src->h * zoom, mx, my, bx, by, px, py;
     static const vjpeg_ycc_t VJ_BLACK = {0, 128, 128, 0};
     uint32_t placed = src->lut && src->ow, fx = 0, fy = 0, fw = ow, fh = oh;
@@ -396,7 +403,7 @@ static int32_t vjpeg_encode(const vjpeg_src_t *src, uint32_t quality, uint8_t *o
     j->out = out; j->cap = cap; j->pos = 0; j->bitbuf = 0; j->nbits = 0; j->overflow = 0;
     j->dc[0] = j->dc[1] = j->dc[2] = 0;
     vj_quant_tables(j, quality);
-    vj_headers(j, ow, oh);
+    vj_headers(j, ow, oh, 0);
     for (my = 0; my < oh; my += 16u) {
         if (src->yield)
             src->yield();
@@ -522,5 +529,54 @@ static int32_t vjpeg_encode(const vjpeg_src_t *src, uint32_t quality, uint8_t *o
     }
     vj_flush(j);
     vj_u16(j, 0xFFD9u);                                     /* EOI */
+    return j->overflow ? -1 : (int32_t)j->pos;
+}
+
+/* ---- Rasterbloom: the frame in rows ----
+ * vjpeg_head: the quantisation tables for quality, then the headers of a (src->w * 2) x (src->h * 2) frame with a
+ * restart interval of one MCU row; -> bytes (-1: over cap). vjpeg_row2: MCU row `row` of that frame (a palette frame
+ * at zoom 2, no placement: the path of vjpeg_encode above, bit for bit within the row), its DC predictors reset and
+ * its bits flushed at the end, as a restart interval wants; -> bytes (-1: over cap). The caller puts RSTn (0xFF,
+ * 0xD0 + (row & 7)) after every row but the last, and EOI at the end. Each encoder its own vjpeg_t (the tables
+ * copied from the one vjpeg_head set). */
+static int32_t vjpeg_head(vjpeg_t *j, const vjpeg_src_t *src, uint32_t quality, uint8_t *out, uint32_t cap)
+{
+    uint32_t ow = src->w * 2u, oh = src->h * 2u;
+    j->out = out; j->cap = cap; j->pos = 0; j->bitbuf = 0; j->nbits = 0; j->overflow = 0;
+    vj_quant_tables(j, quality);
+    vj_headers(j, ow, oh, (ow + 15u) / 16u);
+    return j->overflow ? -1 : (int32_t)j->pos;
+}
+
+static int32_t vjpeg_row2(vjpeg_t *j, const vjpeg_src_t *src, uint32_t row, uint8_t *out, uint32_t cap)
+{
+    int32_t (*y)[64] = j->ws_y, *cb = j->ws_cb, *cr = j->ws_cr;
+    uint32_t ow = src->w * 2u, my = row * 16u, mx, bx, by;
+    j->out = out; j->cap = cap; j->pos = 0; j->bitbuf = 0; j->nbits = 0; j->overflow = 0;
+    j->dc[0] = j->dc[1] = j->dc[2] = 0;
+    for (mx = 0; mx < ow; mx += 16u) {
+        for (by = 0; by < 8u; by++) {
+            uint32_t sy = (my >> 1) + by;
+            const uint8_t *r = src->px + (sy < src->h ? sy : src->h - 1u) * src->pitch;
+            int32_t *yb = y[(by >> 2) << 1] + (by & 3u) * 16u, *cbrow = cb + by * 8u, *crrow = cr + by * 8u;
+            for (bx = 0; bx < 8u; bx++) {
+                uint32_t sx = (mx >> 1) + bx;
+                const vjpeg_ycc_t *c = &src->lut[r[sx < src->w ? sx : src->w - 1u]];
+                int32_t Y = (int32_t)c->y - 128, *q4 = yb + (bx >> 2) * 64u + (bx & 3u) * 2u;
+                q4[0] = q4[1] = q4[8] = q4[9] = Y;
+                cbrow[bx] = (int32_t)c->cb - 128;
+                crrow[bx] = (int32_t)c->cr - 128;
+            }
+        }
+        vj_block(j, y[0], 0, VJ_YDC, VJ_YAC, 1);
+        vj_block(j, y[1], 0, VJ_YDC, VJ_YAC, 1);
+        vj_block(j, y[2], 0, VJ_YDC, VJ_YAC, 1);
+        vj_block(j, y[3], 0, VJ_YDC, VJ_YAC, 1);
+        vj_block(j, cb, 1, VJ_CDC, VJ_CAC, 0);
+        vj_block(j, cr, 2, VJ_CDC, VJ_CAC, 0);
+        if (j->overflow)
+            return -1;
+    }
+    vj_flush(j);
     return j->overflow ? -1 : (int32_t)j->pos;
 }

@@ -1,0 +1,56 @@
+# The pages and their knobs: HOME, SEL (the source's), FX (two rows: SELECT, or FX again), EDIT (colour); ALGO the
+# source from any page; the camera gets frames
+wait 600
+expect vframes 1
+expect page 0
+expect src 0
+# HOME K1: SPEED (p0, 64; the host turns a detent at a time)
+turn K1 3
+wait 50
+expect p0 67
+turn K1 -1
+wait 50
+expect p0 66
+# SEL: the source's own knobs (p5..p8), kept per source
+tap SEL
+wait 50
+expect page 1
+turn K2 2
+wait 50
+expect p6 74
+turn ALGO 1
+wait 50
+expect src 1
+expect p6 50
+turn ALGO -1
+wait 50
+expect src 0
+expect p6 74
+# FX: row 1 ZOOM ROTATE FEEDBACK TRAIL HUE; row 2 MIRROR MOSAIC - GLITCH
+tap FX
+wait 50
+expect page 2
+expect row 0
+turn K3 3
+wait 50
+expect p11 3
+tap FX
+wait 50
+expect row 1
+turn K1 1
+wait 50
+expect p13 1
+turn SELECT 1
+wait 50
+expect row 0
+# EDIT: PALETTE HUE CYCLE LIGHT; the palette by ones
+tap EDIT
+wait 50
+expect page 3
+turn K1 5
+wait 50
+expect p1 5
+turn K1 -3
+wait 50
+expect p1 2
+shot pages.png

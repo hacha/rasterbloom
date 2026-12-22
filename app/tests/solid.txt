@@ -1,0 +1,11 @@
+# The solid at a few moments (pictures only): ./build.sh --host, then
+#   app/build/host/rasterbloom_host app/tests/solid.txt app/build/shots
+turn ALGO 3
+wait 300
+shot solid-a.png
+wait 400
+shot solid-b.png
+wait 400
+shot solid-c.png
+wait 400
+shot solid-d.png

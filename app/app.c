@@ -1289,7 +1289,10 @@ static void ui_draw(uint32_t part)
                 *p = 0;
                 cv_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 pvalue(t, pp);
-                cv_text(x, 40, &FONT_S, t, vc);
+                if (text_w(&FONT_S, t) > 55u)  /* (too wide for its column, e.g. a long TARGET: the small font) */
+                    cv_text(x, 45, &FONT_XS, t, vc);
+                else
+                    cv_text(x, 40, &FONT_S, t, vc);
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
             }

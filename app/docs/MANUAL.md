@@ -29,7 +29,7 @@ A picture source draws the picture, the effects bend it, and the colour settings
 
 | Stage | What it does | Where you find it |
 | --- | --- | --- |
-| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGO, SEL (see 6. Picture sources) |
+| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGO, SEL, REC (see 6. Picture sources) |
 | Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
@@ -67,30 +67,33 @@ The camera gets the picture only, without the panel. MASTER sets how bright the 
 
 ## 4. The screen
 
-The picture fills the top of the FM-1's screen. Under it is a panel with three rows.
+The picture fills the top of the FM-1's screen. Under it is a panel: the header, the steps, and the knobs with a line above them.
 
 | Row | What it shows |
 | --- | --- |
-| Header | The page, the scene, and the picture source. |
+| Header | The picture source, the scene, and short messages. |
 | Steps | The 16 steps of the sequencer (see 8. Steps and hits). |
+| Line | The page you're on, and where it is among all the pages. |
 | Knobs | What K1 to K4 do on this page: name, value and a bar. |
 
 The header can show these.
 
 | In the header | Meaning |
 | --- | --- |
-| HOME, COLOUR, ... | The page. On pages with more than one row, 1/2, 2/3 and so on show the row. |
-| STEP 3, STEP 3 +2 | The white key you're holding, and how many more you hold. |
-| SC 1 | The scene (see 10. Scenes and AUTO). It's dimmer while the scene is empty. |
+| SOLID, PLASMA, ... (left) | The picture source. With layer B showing, both, such as TUNNEL+WAVES, shortened when space is tight. |
+| STEP 11 (left) | The white key you're holding, followed by that step's sources. STEP 3 +2 means you hold two more. |
+| SC 1 (middle) | The scene (see 10. Scenes and AUTO). It's dimmer while the scene is empty. |
 | SC 1>2 | Scene 2 is waiting for the first step. |
 | AUTO | The scenes are moving on by themselves. |
-| SOLID, PLASMA, ... | The picture source. With layer B on, both, such as TUNNEL+WAVES, shortened when space is tight. |
-| FLASH, MONO, ... | The black-key effects you're holding. |
-| STORED and other words | A short message. |
+| STORED and other words (right) | A short message. |
+| Numbers (right) | The frame rates and how busy the FM-1 is, when turned on (see 11. Settings). |
+| FLASH, MONO, ... (right) | The black-key effects you're holding. |
+
+On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
 While you hold a step, the values that step has of its own are bright, and the others are dim.
 
-![A held step: the header reads STEP 11, HUE 5 and FEEDBACK 92 are bright while SPEED and GLITCH are dim](img/screen-step.png "Holding a step shows its own values")
+![A held step: the header reads STEP 11 SOLID, HUE 5 and FEEDBACK 92 are bright while SPEED and MIX are dim](img/screen-step.png "Holding a step shows its own values")
 
 ---
 
@@ -98,8 +101,9 @@ While you hold a step, the values that step has of its own are bright, and the o
 
 | Control | What it does |
 | --- | --- |
-| HOME | SPEED, HUE, FEEDBACK, GLITCH: the everyday knobs. |
-| SEL | SOURCE page, three rows: the current source's four knobs, and layer B. |
+| HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
+| SEL | SOURCE page: the current source's four knobs. |
+| REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
 | FX | EFFECTS page, two rows. |
 | EDIT | COLOUR page. |
 | ENV | HIT page: what a step does to the picture. |
@@ -109,22 +113,23 @@ While you hold a step, the values that step has of its own are bright, and the o
 | GLO | SETTINGS. |
 | K1 to K4 | Turn the four values at the bottom of the screen. |
 | ALGO | Picks the main picture source, from any page. |
-| SELECT | Switches rows on a page with more than one. It's a knob, not the SEL button. |
+| SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
 | PRESET | Picks a scene (1 to 16). |
 | MASTER | The picture's brightness. |
 | PLAY | Starts and stops the sequencer. |
 | OCT− | Tap it in time to set the tempo. |
-| OCT+ | Jumps back to the first step, while playing. |
+| OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
 | SAVE | Hold it to store the scene. |
-| REC | Not used while playing (for power-on, see 12. Troubleshooting). |
 | White keys | The 16 steps, left to right. |
 | Black keys | Effects, for as long as you hold them. |
 
-On a page with more than one row, press its button again or turn SELECT to move to another row.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT, SEQUENCE 1/2, LFO 1/2, GROWTH, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+
+The page buttons are shortcuts to places along the way. On a page with two rows, press its button again to move to the other row.
 
 | Light | Meaning |
 | --- | --- |
-| Page button | Lit for the page you're on. The other buttons glow dimly. |
+| Page button | Lit for the page you're on, however you got there. The other buttons glow dimly. |
 | PLAY | Green while the sequencer plays. |
 | OCT− | Flashes on each beat while playing. |
 | White keys | Lit: the step is on. Dim: off. Half lit: off, but with its own settings. |
@@ -137,7 +142,7 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the first row of the SEL page.
+Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL).
 
 | Source | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -161,19 +166,20 @@ HOME's SPEED is different from the source's own K1: it speeds up or slows down t
 
 ### Layer B
 
-Layer B is a second picture source, drawn together with the main one. It's off to begin with: pick a source with B SOURCE, and set how it joins the main picture with BLEND and MIX.
+Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture fades in over whatever scene you're in, unless its B SOURCE is OFF.
 
-Its knobs are on the SOURCE page. Press SEL again, or turn SELECT, to move between the three rows.
+Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to move between the two rows.
 
 | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| 1 | The main source's four knobs | | | |
-| 2 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | BLEND: how B joins the picture | MIX: how much, 0 to 127 | B HUE: 0 to 15, turns B's colours round the palette |
-| 3 | B's own four knobs | | | |
+| 1 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | B HUE: 0 to 15, turns B's colours round the palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
+| 2 | B's own four knobs | | | |
 
-On row 3, the knobs have the names of B's source with "B " in front, such as B SPEED, so pick B SOURCE first. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
+On row 2, the knobs have the names of B's source with "B " in front, such as B SPEED. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
 
-B HUE starts at 8, which sets the two layers' colours apart. MIX starts at 96, and at 0 only the main picture shows.
+MIX is the same value on HOME and LAYER, and B HUE starts at 8, which sets the two layers' colours apart.
+
+When B can't be seen, the line above the knobs on the LAYER page says why: MIX 0: B NOT SHOWN, or B SOURCE OFF. A scene saved before there was a layer B comes back with B hidden.
 
 | BLEND | What B does to the main picture |
 | --- | --- |
@@ -195,7 +201,7 @@ Steps can lock layer B, so it can change from step to step (see 8. Steps and hit
 
 ### Effects
 
-Press FX for the EFFECTS page. FEEDBACK is also on HOME, and so is GLITCH.
+Press FX for the EFFECTS page. FEEDBACK is also on HOME.
 
 | Row | Parameter | What it does |
 | --- | --- | --- |
@@ -277,7 +283,7 @@ Hold a white key and turn a knob: that step now has its own value, which applies
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). SOURCE includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
 
 ### Tempo and sequence
 
@@ -301,7 +307,7 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, EFFECTS, COLOUR or HIT pages, or the source itself. B's own knobs are listed with "B " in front. |
+| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, LAYER, EFFECTS, COLOUR or HIT pages, or the source itself. B's own knobs are listed with "B " in front. |
 | RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
@@ -337,6 +343,7 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 | To do this | Do this |
 | --- | --- |
 | Pick a scene | Turn PRESET. While playing, it comes in at the next first step. |
+| Cut to a scene at once | While playing, turn PRESET, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
 | Store | Hold SAVE until the header says STORED. A short press only reminds you. |
 | Make a variation | Pick an empty scene, change what you like, and store it. |
 
@@ -359,7 +366,7 @@ AUTO skips empty scenes. Store any changes you want to keep before it moves on.
 
 ## 11. Settings
 
-Press GLO for SETTINGS. Press GLO again, or any page button, to leave.
+Press GLO for SETTINGS. Press GLO again, press any page button or turn SELECT back to leave. The line above the knobs is the same as on the other pages, with SETTINGS at the end of the row of bars.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -377,6 +384,7 @@ Turn a knob right for ON and left for OFF. The page also says whether your compu
 | Problem | What to try |
 | --- | --- |
 | The picture is black | Turn MASTER up, and check that you're not holding the BLACK key. |
+| Layer B doesn't show | Raise MIX on HOME, and check that B SOURCE on the LAYER page isn't OFF. |
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
 | A step won't turn on | Tap the key briefly, without turning a knob. |

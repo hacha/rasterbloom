@@ -187,6 +187,8 @@ static struct {
     uint32_t page, row;
     uint32_t btn;
     uint32_t arp_wait, arp_t;                /* ARP pressed on its page, at */
+    uint32_t reset;                          /* SETTINGS K3: 1 SCENE (a long SAVE resets it), 2 just reset, 3 stored
+                                              * (SETTINGS has no header: the word on its page) */
 } ui;
 
 static uint32_t walk_at(void)                /* where SELECT's road is */
@@ -708,6 +710,21 @@ static void say(const char *m)               /* a word in the header, a moment *
 {
     scn.msg = m;
     scn.msg_until = plat_ms() + 1200u;
+}
+
+static void scene_reset(void)                /* the scene back to the start, not stored (the tempo and AUTO stay, as
+                                              * when a scene comes in: they follow the music) */
+{
+    uint16_t bpm = pat.bpm10;
+    uint8_t au = pv[P_AUTO], ord = pv[P_ORDER];
+    params_default();
+    seq_clear();
+    pat.bpm10 = bpm;
+    pv[P_AUTO] = au;
+    pv[P_ORDER] = ord;
+    seq_set();
+    scn.pending = 0;
+    grow.on = 0;
 }
 
 static void scene_go(uint32_t n)             /* scene n now (empty: what plays stays, under its number) */
@@ -1287,10 +1304,11 @@ static void ui_draw(uint32_t part)
             int32_t x = (int32_t)k * 60 + 4;
             uint32_t pp = PAGE_P[ui.page][ui.row][k];
             if (ui.page == PG_SET) {
-                static const char *const SL[4] = {"FPS", "LOAD", "", ""};
-                uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : 2u;
+                static const char *const SL[4] = {"FPS", "LOAD", "RESET", ""};
+                uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : k == 2u ? ui.reset == 1u : 2u;
                 cv_text(x, 22, &FONT_XS, SL[k], C_GRAY);
-                cv_text(x, 40, &FONT_S, v == 2u ? "-" : v ? "ON" : "OFF", v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
+                cv_text(x, 40, &FONT_S, v == 2u ? "-" : !v ? "OFF" : k == 2u ? "SCENE" : "ON",
+                        v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
                 continue;
             }
             if (pp == P_NONE) {
@@ -1492,6 +1510,16 @@ static void draw_settings(void)              /* the whole screen: the knobs at t
         cv_text(8, 10, &FONT_M, "SETTINGS", C_WHITE);
         cv_text(8, 46, &FONT_XS, plat_video_on() ? "USB CAMERA: SENDING" : "USB CAMERA: NOT TAKEN", C_GRAY);
         cv_text(8, 64, &FONT_XS, "FPS AND LOAD: IN THE HEADER", C_DIM);
+        if (ui.reset) {                      /* K3 SCENE: what a long SAVE does; done: what was done */
+            char t[40], *p = t;
+            put_str(&p, "SCENE ");
+            put_uint(&p, scn.cur + 1u);
+            put_str(&p, ui.reset == 1u ? ": HOLD SAVE TO RESET" : ui.reset == 2u ? " RESET, NOT STORED" : " STORED");
+            *p = 0;
+            cv_text(8, 100, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
+            if (ui.reset == 2u)
+                cv_text(8, 118, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
+        }
         cv_blit(0, band * 57u);
         cv_oy = 0;
     }
@@ -1503,6 +1531,7 @@ static void page_to(uint32_t pg, uint32_t row)
 {
     if (ui.page == PG_SET && pg != PG_SET)
         settings_save();
+    ui.reset = 0;
     ui.row = row;
     ui.page = pg;
     scr.ui_dirty = UI_ALL;
@@ -1526,7 +1555,12 @@ static void knob_turn(uint32_t k, int32_t d)
             set.show_fps = d > 0;
         else if (k == 1u)
             set.show_load = d > 0;
-        else
+        else if (k == 2u) {                  /* RESET: OFF, SCENE (then a long SAVE) */
+            ui.reset = d > 0;
+            lcd_sync();
+            draw_settings();
+            return;
+        } else
             return;
         set_dirty = 1;
         lcd_sync();
@@ -1683,6 +1717,14 @@ static void input(void)
         say("HOLD SAVE TO STORE");
         scr.ui_dirty |= UI_HEAD;
     }
+    if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS && ui.page == PG_SET && ui.reset == 1u) {
+        scn.save_wait = 0;                   /* (SETTINGS, K3 SCENE: the scene reset instead) */
+        scene_reset();
+        ui.reset = 2;
+        lcd_sync();
+        draw_settings();
+        scr.ui_dirty |= UI_ALL;
+    }
     if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {   /* held: stored now */
         scn.save_wait = 0;
         scene_take(&scenes[scn.cur]);
@@ -1690,6 +1732,11 @@ static void input(void)
             set.scene = (uint8_t)scn.cur;
             plat_store_save(OBJ_SETTINGS, &set, sizeof set);
             say("STORED");
+            if (ui.page == PG_SET && ui.reset == 2u) {
+                ui.reset = 3;
+                lcd_sync();
+                draw_settings();
+            }
         } else {
             say("NOT STORED");
         }

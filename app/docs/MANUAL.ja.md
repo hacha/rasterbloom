@@ -346,6 +346,7 @@ ARP を押すと GROWTH ページになります。パターンをひとりで�
 | すぐにシーンを切り替える | 再生中に PRESET を回し、すぐ OCT+ を押す。パターンが最初のステップに戻り、シーンが切り替わる |
 | 保存する | ヘッダーに STORED と出るまで SAVE を長押し。短く押すと案内が出るだけ |
 | 変化形を作る | 空のシーンを選び、好きに変えて保存する |
+| シーンを最初からやり直す | SETTINGS で RESET を SCENE にして、SAVE を長押し（11. 設定） |
 
 空のシーンを選んでも、今の映像はそのままです。保存済みのシーンを選ぶと中身が入れ替わり、保存していない変更は失われます。
 
@@ -372,10 +373,15 @@ GLO を押すと SETTINGS になります。GLO をもう一度押すか、ほ�
 | --- | --- | --- |
 | K1 | FPS | ヘッダーにコマ数を表示 |
 | K2 | LOAD | ヘッダーに FM-1 の忙しさを表示 |
+| K3 | RESET | OFF か SCENE。SCENE では SAVE の長押しで今のシーンを最初の状態に戻す |
 
-ノブを右に回すと ON、左で OFF です。このページには、コンピューターが映像を受け取っているかも USB CAMERA: SENDING か NOT TAKEN で表示されます。
+K1 と K2 は右に回すと ON、左で OFF です。K3 は右で SCENE、左で OFF です。このページには、コンピューターが映像を受け取っているかも USB CAMERA: SENDING か NOT TAKEN で表示されます。
 
-![SETTINGS ページ。USB CAMERA: SENDING と表示され、FPS と LOAD はどちらも OFF](img/screen-settings.png "SETTINGS")
+シーンを最初からやり直すには、RESET を SCENE にして SAVE を長押しします。すべてのノブ、両方のソース、レイヤー B、ステップとロックが、Rasterbloom を初めて入れたときの状態に戻ります。テンポ、AUTO、ORDER はそのままです。
+
+保存してあるシーンは、もう一度 SAVE を長押しするまで変わりません。長押しすると、リセットしたシーンが保存されます。RESET はリセット後、SETTINGS を抜けたとき、別のシーンに切り替わったときに OFF へ戻り、SAVE の長押しで何が起きるか、何が起きたかはこのページに表示されます。
+
+![SETTINGS ページ。USB CAMERA: SENDING と表示され、FPS、LOAD、RESET はすべて OFF](img/screen-settings.png "SETTINGS")
 
 ---
 
@@ -389,6 +395,7 @@ GLO を押すと SETTINGS になります。GLO をもう一度押すか、ほ�
 | SETTINGS で NOT TAKEN | アプリで Rasterbloom FM-1 を選び、SETTINGS を開き直す |
 | ステップがオンにならない | ノブを回さずに、鍵を短く叩く |
 | 変更が消えた | シーンの切り替えや電源オフの前に、SAVE を長押しして保存する |
+| シーンを最初からやり直したい | SETTINGS で RESET を SCENE にして、SAVE を長押し（11. 設定） |
 | 音が出ない | Rasterbloom はまだ音を出しません |
 
 インストーラーが FM-1 を見つけない場合は、Chrome か Edge を使い、ブラウザーに聞かれたら MIDI を許可してください。FM-1 の MIDI ポートを使っているほかのプログラムは閉じてください。

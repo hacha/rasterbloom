@@ -346,6 +346,7 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 | Cut to a scene at once | While playing, turn PRESET, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
 | Store | Hold SAVE until the header says STORED. A short press only reminds you. |
 | Make a variation | Pick an empty scene, change what you like, and store it. |
+| Start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 
 Picking an empty scene keeps what's playing. Picking a stored scene replaces it, and any changes you haven't stored are lost.
 
@@ -372,10 +373,15 @@ Press GLO for SETTINGS. Press GLO again, press any page button or turn SELECT ba
 | --- | --- | --- |
 | K1 | FPS | Shows the frame rates in the header. |
 | K2 | LOAD | Shows how busy the FM-1 is in the header. |
+| K3 | RESET | OFF, or SCENE to start the current scene over with a long press of SAVE. |
 
-Turn a knob right for ON and left for OFF. The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
+Turn K1 or K2 right for ON and left for OFF, and K3 right for SCENE and left for OFF. The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
 
-![The SETTINGS page: USB CAMERA: SENDING, with FPS and LOAD both OFF](img/screen-settings.png "SETTINGS")
+To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sources, layer B, the steps and their locks go back to how they were when Rasterbloom was first installed, while the tempo, AUTO and ORDER stay as they are.
+
+The stored scene doesn't change until you hold SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in, and the page tells you each time what a long SAVE will do or has done.
+
+![The SETTINGS page: USB CAMERA: SENDING, with FPS, LOAD and RESET all OFF](img/screen-settings.png "SETTINGS")
 
 ---
 
@@ -389,6 +395,7 @@ Turn a knob right for ON and left for OFF. The page also says whether your compu
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
 | A step won't turn on | Tap the key briefly, without turning a knob. |
 | Changes are gone | Hold SAVE to store the scene before you switch scene or power off. |
+| You want to start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 | There's no sound | Rasterbloom doesn't make sound yet. |
 
 If the installer doesn't find the FM-1, use Chrome or Edge, and allow MIDI when the browser asks. Close any other programs that use the FM-1's MIDI port.

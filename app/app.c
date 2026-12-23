@@ -727,8 +727,21 @@ static void scene_reset(void)                /* the scene back to the start, not
     grow.on = 0;
 }
 
+static void draw_settings(void);
+static void reset_off(void)                  /* another scene picked or come in: SETTINGS' RESET (and its word) gone */
+{
+    if (!ui.reset)
+        return;
+    ui.reset = 0;
+    if (ui.page == PG_SET) {
+        lcd_sync();
+        draw_settings();
+    }
+}
+
 static void scene_go(uint32_t n)             /* scene n now (empty: what plays stays, under its number) */
 {
+    reset_off();
     scn.cur = n;
     scn.pending = 0;
     if (scenes[n].used)
@@ -1699,6 +1712,7 @@ static void input(void)
         down &= ~(1u << B_HOME);
     }
     if (e[EN_PRESET]) {                      /* a scene: at the next first step while playing, else now */
+        reset_off();
         scn.next = (uint32_t)clamp((int32_t)(scn.pending ? scn.next : scn.cur) + e[EN_PRESET], 0, NSCENE - 1);
         if (scn.next == scn.cur)             /* back where it is (or at an end): nothing waits, nothing reloads */
             scn.pending = 0;

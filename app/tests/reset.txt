@@ -58,3 +58,14 @@ wait 800
 release SAVE
 wait 100
 expect p0 69
+# armed, then another scene picked (PRESET): RESET OFF again, and a long SAVE stores
+turn K3 1
+turn PRESET 1
+wait 300
+expect scene 1
+press SAVE
+wait 800
+release SAVE
+wait 100
+expect used 3
+expect p0 69

@@ -29,7 +29,7 @@ A picture source draws the picture, the effects bend it, and the colour settings
 
 | Stage | What it does | Where you find it |
 | --- | --- | --- |
-| Source | Draws one of six moving pictures. | ALGO, SEL (see 6. Picture sources) |
+| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGO, SEL (see 6. Picture sources) |
 | Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
@@ -79,12 +79,12 @@ The header can show these.
 
 | In the header | Meaning |
 | --- | --- |
-| HOME, COLOUR, ... | The page. 1/2 or 2/2 shows the row, on pages with two rows. |
+| HOME, COLOUR, ... | The page. On pages with more than one row, 1/2, 2/3 and so on show the row. |
 | STEP 3, STEP 3 +2 | The white key you're holding, and how many more you hold. |
 | SC 1 | The scene (see 10. Scenes and AUTO). It's dimmer while the scene is empty. |
 | SC 1>2 | Scene 2 is waiting for the first step. |
 | AUTO | The scenes are moving on by themselves. |
-| SOLID, PLASMA, ... | The picture source. |
+| SOLID, PLASMA, ... | The picture source. With layer B on, both, such as TUNNEL+WAVES, shortened when space is tight. |
 | FLASH, MONO, ... | The black-key effects you're holding. |
 | STORED and other words | A short message. |
 
@@ -99,7 +99,7 @@ While you hold a step, the values that step has of its own are bright, and the o
 | Control | What it does |
 | --- | --- |
 | HOME | SPEED, HUE, FEEDBACK, GLITCH: the everyday knobs. |
-| SEL | SOURCE page: the four knobs of the current source. |
+| SEL | SOURCE page, three rows: the current source's four knobs, and layer B. |
 | FX | EFFECTS page, two rows. |
 | EDIT | COLOUR page. |
 | ENV | HIT page: what a step does to the picture. |
@@ -108,8 +108,8 @@ While you hold a step, the values that step has of its own are bright, and the o
 | ARP | GROWTH page. Once there, it also changes the pattern or takes it back. |
 | GLO | SETTINGS. |
 | K1 to K4 | Turn the four values at the bottom of the screen. |
-| ALGO | Picks the picture source, from any page. |
-| SELECT | Switches rows on a two-row page. It's a knob, not the SEL button. |
+| ALGO | Picks the main picture source, from any page. |
+| SELECT | Switches rows on a page with more than one. It's a knob, not the SEL button. |
 | PRESET | Picks a scene (1 to 16). |
 | MASTER | The picture's brightness. |
 | PLAY | Starts and stops the sequencer. |
@@ -120,7 +120,7 @@ While you hold a step, the values that step has of its own are bright, and the o
 | White keys | The 16 steps, left to right. |
 | Black keys | Effects, for as long as you hold them. |
 
-On a two-row page, press its button again or turn SELECT to see the other row.
+On a page with more than one row, press its button again or turn SELECT to move to another row.
 
 | Light | Meaning |
 | --- | --- |
@@ -137,7 +137,7 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the SEL page.
+Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the first row of the SEL page.
 
 | Source | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -157,7 +157,37 @@ Turn ALGO to pick a source. Each source remembers its own four knobs, which are 
 | GRID | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
 | WAVES | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
 
-HOME's SPEED is different from the source's own K1: it speeds up or slows down the source as a whole. 64 is normal, and 0 freezes its motion.
+HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
+
+### Layer B
+
+Layer B is a second picture source, drawn together with the main one. It's off to begin with: pick a source with B SOURCE, and set how it joins the main picture with BLEND and MIX.
+
+Its knobs are on the SOURCE page. Press SEL again, or turn SELECT, to move between the three rows.
+
+| Row | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| 1 | The main source's four knobs | | | |
+| 2 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | BLEND: how B joins the picture | MIX: how much, 0 to 127 | B HUE: 0 to 15, turns B's colours round the palette |
+| 3 | B's own four knobs | | | |
+
+On row 3, the knobs have the names of B's source with "B " in front, such as B SPEED, so pick B SOURCE first. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
+
+B HUE starts at 8, which sets the two layers' colours apart. MIX starts at 96, and at 0 only the main picture shows.
+
+| BLEND | What B does to the main picture |
+| --- | --- |
+| LIGHTEN | The brighter of the two shows. |
+| ADD | Their brightness is added together. |
+| DIFF | Shows the difference: where the two are equally bright, it goes black. |
+| KEY | The main picture's dark parts show B. More MIX lets B through brighter parts too. |
+| MASK | B's dark parts darken the main picture. |
+| WARP | B's bright parts push the main picture sideways, and B's colour pushes it up or down. B itself isn't seen. |
+| TINT | B's brightness turns the main picture's colours round. B itself isn't seen. |
+
+Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together (see 7. Effects and colour).
+
+Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs and growth).
 
 ---
 
@@ -241,13 +271,13 @@ Hold a white key and turn a knob: that step now has its own value, which applies
 
 | While holding steps | What happens |
 | --- | --- |
-| Turn K1 to K4 | Locks the values on this page. Change page first to reach others. |
-| Turn ALGO | Locks a different picture source. |
+| Turn K1 to K4 | Locks the values on this row. Change page or row first to reach others. |
+| Turn ALGO | Locks a different main picture source. |
 | Press HOME | Clears the held steps' locks. |
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+You can lock anything on HOME, SOURCE, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). SOURCE includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
 
 ### Tempo and sequence
 
@@ -271,7 +301,7 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, EFFECTS, COLOUR or HIT pages, or the source itself. |
+| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, EFFECTS, COLOUR or HIT pages, or the source itself. B's own knobs are listed with "B " in front. |
 | RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
@@ -289,7 +319,7 @@ Press ARP for the GROWTH page. It lets the pattern change by itself.
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
 
-A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks.
+A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 
 | On the GROWTH page | What happens |
 | --- | --- |
@@ -302,7 +332,7 @@ The place you go back to is the pattern as it was before it started changing. If
 
 ## 10. Scenes and AUTO
 
-A scene keeps the steps, the locks and every knob setting. It doesn't keep the tempo, AUTO or ORDER, so those carry on with your music.
+A scene keeps the steps, the locks and every knob setting, layer B's included. It doesn't keep the tempo, AUTO or ORDER, so those carry on with your music.
 
 | To do this | Do this |
 | --- | --- |

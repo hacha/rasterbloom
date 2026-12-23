@@ -37,6 +37,8 @@ enum {
     P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH, P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH,
     P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC,
     P_AUTO, P_ORDER,
+    P_BSRC, P_B1, P_B2, P_B3, P_B4,          /* layer B: its source (0 none), its four (kept per source, as A's) */
+    P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
 };
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
@@ -60,6 +62,8 @@ static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", 
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const AUTO_NAME[6] = {"OFF", "1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
+static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
+static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
 static const pdef_t PDEF[P_N] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0, 1},
@@ -100,11 +104,20 @@ static const pdef_t PDEF[P_N] = {
     [P_ELASTIC] = {"RETURN", 127, 40, PK_NUM, 0, 0, 0},
     [P_AUTO] = {"AUTO", 5, 0, PK_ENUM, AUTO_NAME, 0, 0},
     [P_ORDER] = {"ORDER", 1, 0, PK_ENUM, ORDER_NAME, 0, 0},
+    [P_BSRC] = {"B SOURCE", SRC_N, 0, PK_ENUM, BSRC_NAME, 0, 1},
+    [P_B1] = {"B1", 127, 64, PK_NUM, 0, 0, 1},
+    [P_B2] = {"B2", 127, 64, PK_NUM, 0, 0, 1},
+    [P_B3] = {"B3", 127, 64, PK_NUM, 0, 0, 1},
+    [P_B4] = {"B4", 127, 32, PK_NUM, 0, 0, 1},
+    [P_BLEND] = {"BLEND", BL_N - 1u, BL_LIGHTEN, PK_ENUM, BLEND_NAME, 0, 1},
+    [P_MIX] = {"MIX", 127, 96, PK_NUM, 0, 0, 1},
+    [P_BHUE] = {"B HUE", 15, 8, PK_NUM, 0, 0, 1},
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
 static uint8_t ev[P_N];                      /* this frame's: pv, the playing (or held) step's locks over it */
 static uint8_t sv[SRC_N][4];                 /* each source's own four */
+static uint8_t svb[SRC_N][4];                /* and on layer B (P_B1..P_B4: its current source's, from svb) */
 #define cur_src pv[P_SRC]
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
@@ -121,6 +134,16 @@ static void src_set(uint32_t s)              /* the source, its four knobs with 
         pv[P_S1 + k] = sv[cur_src][k];
 }
 
+static void bsrc_set(uint32_t s)             /* layer B's source (0: none), its four knobs with it */
+{
+    uint32_t k;
+    for (k = 0; k < 4u && pv[P_BSRC]; k++)
+        svb[pv[P_BSRC] - 1u][k] = pv[P_B1 + k];
+    pv[P_BSRC] = (uint8_t)(s % (SRC_N + 1u));
+    for (k = 0; k < 4u && pv[P_BSRC]; k++)
+        pv[P_B1 + k] = svb[pv[P_BSRC] - 1u][k];
+}
+
 static void params_default(void)
 {
     uint32_t i, k;
@@ -128,7 +151,7 @@ static void params_default(void)
         pv[i] = PDEF[i].def;
     for (i = 0; i < SRC_N; i++)
         for (k = 0; k < 4u; k++)
-            sv[i][k] = SRC_DEF[i][k];
+            sv[i][k] = svb[i][k] = SRC_DEF[i][k];
     for (k = 0; k < 4u; k++)
         pv[P_S1 + k] = sv[cur_src][k];
 }
@@ -137,10 +160,10 @@ static void params_default(void)
 enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_GROW, PG_N };
 static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS",
                                             "LFO", "GROWTH"};
-#define PG_ROWS 2u
+#define PG_ROWS 3u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_GLITCH}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_BSRC, P_BLEND, P_MIX, P_BHUE}, {P_B1, P_B2, P_B3, P_B4}},
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -149,7 +172,7 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_NONE, P_NONE, P_NONE, P_NONE}},
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 2, 1, 2, 1};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 3, 2, 1, 1, 2, 1, 2, 1};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP};
 
 static struct {
@@ -253,6 +276,11 @@ static uint32_t step_val(uint32_t s, uint32_t p)   /* parameter p at step s: its
         src = pat.lk[s][P_SRC] != NO_LOCK ? pat.lk[s][P_SRC] : pv[P_SRC];
         if (src != pv[P_SRC])
             return sv[src][p - P_S1];
+    }
+    if (p >= P_B1 && p <= P_B4) {             /* (layer B's the same way) */
+        src = pat.lk[s][P_BSRC] != NO_LOCK ? pat.lk[s][P_BSRC] : pv[P_BSRC];
+        if (src != pv[P_BSRC] && src)
+            return svb[src - 1u][p - P_B1];
     }
     return pv[p];
 }
@@ -378,7 +406,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
         w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
         v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
-    if (PDEF[p].kind == PK_ENUM || p == P_HUE)
+    if (PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE)
         v = ((v % (int32_t)(max + 1u)) + (int32_t)(max + 1u)) % (int32_t)(max + 1u);
     return (uint32_t)clamp(v, 0, (int32_t)max);
 }
@@ -513,7 +541,7 @@ static int grow_loop(void)                   /* the first step: grow, if it is t
 typedef struct {
     uint8_t used;
     uint16_t trig, bpm10;
-    uint8_t pv[P_N], sv[SRC_N][4], lk[NSTEP][P_N];
+    uint8_t pv[P_N], sv[SRC_N][4], svb[SRC_N][4], lk[NSTEP][P_N];
 } scene_t;
 static scene_t scenes[NSCENE] PLAT_POOL;
 static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
@@ -529,14 +557,18 @@ static void scene_take(scene_t *c)           /* what plays now -> c */
     uint32_t i, k;
     for (k = 0; k < 4u; k++)
         sv[pv[P_SRC]][k] = pv[P_S1 + k];
+    for (k = 0; k < 4u && pv[P_BSRC]; k++)
+        svb[pv[P_BSRC] - 1u][k] = pv[P_B1 + k];
     c->used = 1;
     c->trig = pat.trig;
     c->bpm10 = pat.bpm10;
     for (i = 0; i < P_N; i++)
         c->pv[i] = pv[i];
     for (i = 0; i < SRC_N; i++)
-        for (k = 0; k < 4u; k++)
+        for (k = 0; k < 4u; k++) {
             c->sv[i][k] = sv[i][k];
+            c->svb[i][k] = svb[i][k];
+        }
     for (i = 0; i < NSTEP; i++)
         for (k = 0; k < P_N; k++)
             c->lk[i][k] = pat.lk[i][k];
@@ -552,8 +584,10 @@ static void scene_give(const scene_t *c)     /* c -> what plays */
         if (i != P_AUTO && i != P_ORDER)
             pv[i] = c->pv[i] <= PDEF[i].max || PDEF[i].kind == PK_TEMPO ? c->pv[i] : PDEF[i].def;
     for (i = 0; i < SRC_N; i++)
-        for (k = 0; k < 4u; k++)
+        for (k = 0; k < 4u; k++) {
             sv[i][k] = c->sv[i][k];
+            svb[i][k] = c->svb[i][k];
+        }
     for (i = 0; i < NSTEP; i++)
         for (k = 0; k < P_N; k++)
             pat.lk[i][k] = PDEF[k].lock && (c->lk[i][k] <= PDEF[k].max || c->lk[i][k] == NO_LOCK) ? c->lk[i][k]
@@ -568,13 +602,14 @@ static void scenes_load(void)                /* every object into scenes[] (an a
         scenes[i].used = 0;
     for (o = 0; o < NSCENE / SC_PER_OBJ; o++) {
         int n = plat_store_load(OBJ_SC0 + o, sc_io, sizeof sc_io);
-        uint32_t np, ns, nt, sz, at = 8;
+        uint32_t np, ns, nt, nb, sz, at = 8;
         if (n < 8 || (uint32_t)(sc_io[0] | sc_io[1] << 8 | sc_io[2] << 16 | (uint32_t)sc_io[3] << 24) != SC_MAGIC)
             continue;
         np = sc_io[4];
         ns = sc_io[5];
         nt = sc_io[6];
-        sz = 5u + np + ns * 4u + nt * np;
+        nb = sc_io[7];                       /* the knob banks after the sources' (1: layer B's; 0: older) */
+        sz = 5u + np + ns * 4u * (1u + nb) + nt * np;
         for (j = 0; j < SC_PER_OBJ && at + sz <= (uint32_t)n; j++, at += sz) {
             scene_t *c = &scenes[o * SC_PER_OBJ + j];
             const uint8_t *b = sc_io + at;
@@ -588,9 +623,11 @@ static void scenes_load(void)                /* every object into scenes[] (an a
                 c->pv[i] = i < np ? b[i] : PDEF[i].def;
             b += np;
             for (i = 0; i < SRC_N; i++)
-                for (k = 0; k < 4u; k++)
+                for (k = 0; k < 4u; k++) {
                     c->sv[i][k] = i < ns ? b[i * 4u + k] : SRC_DEF[i][k];
-            b += ns * 4u;
+                    c->svb[i][k] = i < ns && nb ? b[(ns + i) * 4u + k] : SRC_DEF[i][k];
+                }
+            b += ns * 4u * (1u + nb);
             for (i = 0; i < NSTEP; i++)
                 for (k = 0; k < P_N; k++)
                     c->lk[i][k] = i < nt && k < np ? b[i * np + k] : NO_LOCK;
@@ -608,7 +645,7 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
     sc_io[4] = P_N;
     sc_io[5] = SRC_N;
     sc_io[6] = NSTEP;
-    sc_io[7] = 0;
+    sc_io[7] = 1;                            /* (one more bank: layer B's) */
     for (j = 0; j < SC_PER_OBJ; j++) {
         const scene_t *c = &scenes[o * SC_PER_OBJ + j];
         sc_io[at++] = c->used;
@@ -621,6 +658,9 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         for (i = 0; i < SRC_N; i++)
             for (k = 0; k < 4u; k++)
                 sc_io[at++] = c->sv[i][k];
+        for (i = 0; i < SRC_N; i++)
+            for (k = 0; k < 4u; k++)
+                sc_io[at++] = c->svb[i][k];
         for (i = 0; i < NSTEP; i++)
             for (k = 0; k < P_N; k++)
                 sc_io[at++] = c->lk[i][k];
@@ -865,6 +905,12 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.mosaic = ev[P_MOSAIC];
     f.glitch = ev[P_GLITCH];
     f.punch = (uint8_t)((float)ev[P_PUNCH] * e);
+    f.src_b = ev[P_BSRC] ? ev[P_BSRC] - 1u : SRC_N;
+    for (k = 0; k < 4u; k++)
+        f.sp_b[k] = ev[P_B1 + k];
+    f.blend = ev[P_BLEND];
+    f.mix = ev[P_MIX];
+    f.hue_b = ev[P_BHUE];
     if (fx_held >> FX_PUNCH & 1u)
         f.punch = 100;
     if (fx_held >> FX_SMEAR & 1u) {
@@ -881,6 +927,10 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         return;                              /* the picture held (the palette still moves) */
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
     split(rb_gen, rb_units(), rb_round());
+    if (rb_layer_b()) {
+        split(rb_gen, rb_units(), rb_round());
+        split(rb_mix, FB_H, 15u);
+    }
     split(rb_post, FB_H, 15u);
     shown ^= 1u;
 }
@@ -1040,9 +1090,21 @@ static uint32_t shown_val(uint32_t p)        /* the panel's value: the held step
     return s < 0 ? pv[p] : step_val((uint32_t)s, p);
 }
 
-static const char *pname(uint32_t p)         /* a knob's name: the (shown) source's own for P_S1..P_S4 */
+static const char *pname(uint32_t p)         /* a knob's name: the (shown) source's own for P_S1..P_S4, B's */
 {
-    return p >= P_S1 && p <= P_S4 ? SRC_KNOB[shown_val(P_SRC)][p - P_S1] : PDEF[p].name;
+    uint32_t b = shown_val(P_BSRC);
+    if (p >= P_S1 && p <= P_S4)
+        return SRC_KNOB[shown_val(P_SRC)][p - P_S1];
+    if (p >= P_B1 && p <= P_B4 && b)
+        return SRC_KNOB[b - 1u][p - P_B1];
+    return PDEF[p].name;
+}
+
+static void put_pname(char **q, uint32_t p)  /* the name, layer B's knobs marked */
+{
+    if (p >= P_B1 && p <= P_B4 && shown_val(P_BSRC))
+        put_str(q, "B ");
+    put_str(q, pname(p));
 }
 
 static void pvalue(char *t, uint32_t p)
@@ -1052,7 +1114,10 @@ static void pvalue(char *t, uint32_t p)
     if (PDEF[p].kind == PK_TEMPO)
         put_tenths(&q, pat.bpm10);
     else if (PDEF[p].kind == PK_DEST)
-        put_str(&q, v ? pname(v - 1u) : "OFF");
+        if (v)
+            put_pname(&q, v - 1u);
+        else
+            put_str(&q, "OFF");
     else if (PDEF[p].kind == PK_ENUM)
         put_str(&q, PDEF[p].names[v]);
     else if (PDEF[p].kind == PK_CENTER)
@@ -1072,6 +1137,7 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
+    int32_t room;
     if (part == UI_HEAD) {                   /* y 135..152: the page; the source, or the rates and the load */
         int32_t st = show_step();
         cv_begin(240, 18, C_BLACK);
@@ -1113,6 +1179,7 @@ static void ui_draw(uint32_t part)
             put_str(&p, " AUTO");
         *p = 0;
         cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
+        room = 236 - 126 - (int32_t)text_w(&FONT_XS, t);   /* (what the right end has, after the scene) */
         p = t;
         if (scn.msg) {
             put_str(&p, scn.msg);
@@ -1145,8 +1212,29 @@ static void ui_draw(uint32_t part)
                         put_str(&p, " ");
                     put_str(&p, FX_NAME[i]);
                 }
-            if (!n)
-                put_str(&p, SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]]);
+            if (!n) {                        /* the source; and B's, if it is drawn */
+                uint32_t b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC], m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX];
+                const char *na = SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]];
+                put_str(&p, na);
+                if (b && m) {
+                    put_str(&p, "+");
+                    put_str(&p, SRC_NAME[b - 1u]);
+                    *p = 0;
+                    if ((int32_t)text_w(&FONT_XS, t) > room) {   /* too long: four letters of each */
+                        const char *nb = SRC_NAME[b - 1u];
+                        uint32_t j;
+                        p = t;
+                        for (j = 0; j < 4u && na[j]; j++)
+                            *p++ = na[j];
+                        *p++ = '+';
+                        for (j = 0; j < 4u && nb[j]; j++)
+                            *p++ = nb[j];
+                        *p = 0;
+                        if ((int32_t)text_w(&FONT_XS, t) > room)   /* (still: a scene waiting, AUTO; left out) */
+                            p = t;
+                    }
+                }
+            }
             *p = 0;
             cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, n ? C_WHITE : C_GRAY);
         }
@@ -1196,7 +1284,10 @@ static void ui_draw(uint32_t part)
                 int32_t st = show_step();
                 int lockable = PDEF[pp].lock, locked = st >= 0 && lockable && pat.lk[st][pp] != NO_LOCK;
                 uint16_t vc = st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
-                cv_text(x, 22, &FONT_XS, pname(pp), locked ? C_HI : C_GRAY);
+                p = t;
+                put_pname(&p, pp);
+                *p = 0;
+                cv_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 pvalue(t, pp);
                 cv_text(x, 40, &FONT_S, t, vc);
                 cv_rect(x, 62, 52, 2, C_LINE);
@@ -1431,6 +1522,11 @@ static void knob_turn(uint32_t k, int32_t d)
     step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : (d > 2 || d < -2) ? 4 : (d > 1 || d < -1) ? 2 : 1;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
+    if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
+        bsrc_set((uint32_t)clamp((int32_t)pv[p] + d, 0, (int32_t)SRC_N));
+        scr.ui_dirty |= UI_KNOBS | UI_HEAD;
+        return;
+    }
     if (PDEF[p].kind == PK_DEST) {           /* the lockable parameters (and OFF), in order */
         v = pv[p];
         do
@@ -1457,7 +1553,7 @@ static void knob_turn(uint32_t k, int32_t d)
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
     if (p == P_LENGTH || p == P_SWING)
         seq_set();
-    scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u);
+    scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u) | (p == P_AUTO ? UI_HEAD : 0u);
 }
 
 static void step_keys(void)                  /* the white keys: tap a step on or off; hold to grab it */
@@ -1648,6 +1744,10 @@ void app_panic(void) {}
 
 void app_init(void)
 {
+    uint32_t i;
+    BSRC_NAME[0] = "OFF";
+    for (i = 0; i < SRC_N; i++)
+        BSRC_NAME[i + 1u] = SRC_NAME[i];
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
     vid.held = -1;
     vid.q = VQ_MAX;
@@ -1691,10 +1791,15 @@ static int cam_on(void)
     return plat_video_on();
 }
 
+static uint32_t head_src(void)               /* what the header names: the sources drawn */
+{
+    return ev[P_SRC] | (ev[P_MIX] ? (uint32_t)ev[P_BSRC] << 8 : 0u);
+}
+
 static void run(void)                        /* every pass of the main loop: the input, the sequencer, the screen; a
                                               * picture every 1/30 s */
 {
-    uint32_t t0, st = seq.step, src = ev[P_SRC], bpm = pat.bpm10, now3;
+    uint32_t t0, st = seq.step, src = head_src(), bpm = pat.bpm10, now3;
     input();
     seq_frame();
     if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
@@ -1736,7 +1841,7 @@ static void run(void)                        /* every pass of the main loop: the
         scr.rnd += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.rnd) / 8;
         scr.fresh = 1;
         pics++;
-        if (ev[P_SRC] != src)
+        if (head_src() != src)
             scr.ui_dirty |= UI_HEAD;
         if (cam_on())
             video_step();

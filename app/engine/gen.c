@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 hacha */
-/* Rasterbloom's sources and the post pass (rb.h). The sources draw into rb_genbuf; the post pass reads it through a
- * column map and a row map (mirror, mosaic and the punch's zoom are each one axis at a time), tears rows sideways
- * (glitch) and lays the result over the last frame, warped and fading (feedback): the brighter of the two wins, so
- * trails stay behind what moves. Float for the frame's set-up (the FPU, single precision: fastmath.h), integers per
+/* Rasterbloom's sources, the layers and the post pass (rb.h). The sources draw into rb_genbuf (layer B into its own
+ * buffer, then the two mixed there); the post pass reads that through a column map and a row map (mirror, mosaic and
+ * the punch's zoom are each one axis at a time), tears rows sideways (glitch) and lays the result over the last frame,
+ * warped and fading (feedback): the brighter of the two wins, so trails stay behind what moves. Float for the frame's set-up (the FPU, single precision: fastmath.h), integers per
  * pixel; no 64-bit products (base/bsp/docs/CPU.md), no libc (the device has none). */
 #include <stdint.h>
 #include "plat.h"
@@ -21,10 +21,18 @@ const char *const SRC_KNOB[SRC_N][4] = {
 };
 
 uint8_t rb_genbuf[FB_N] PLAT_POOL;
+static uint8_t genbuf_b[FB_N] PLAT_POOL;     /* layer B's; then A and B together (rb_mix) */
 
 static rb_frame_t F;                         /* the frame's settings (rb_prepare's copy: both cores read it) */
 static uint8_t *OUT;
 static const uint8_t *PREV;
+/* the layer being drawn (set before its rb_gen, which both cores run): its source's state (each source keeps one a
+ * layer: the same source on both moves on its own), knobs and buffer */
+static uint32_t LY, CUR;
+static const uint8_t *SP;
+static uint8_t *G;
+static const uint8_t *POST_IN;               /* what the post pass reads: A's buffer, or A and B together */
+static float DT;
 static int8_t SINT[256];                     /* sin, 127 a unit, 256 a turn */
 
 #define CX (FB_W / 2u)
@@ -70,10 +78,11 @@ static float atan2_approx(float y, float x)  /* to 1e-3 rad: for the tables */
 /* per pixel, from tables: its angle (256 a turn) and its depth (K / r); a texture of the two, moved along and turned */
 static uint8_t tun_ang[FB_N] PLAT_POOL, tun_dep[FB_N] PLAT_POOL;
 static uint8_t tun_shade[256];
-static struct {
+typedef struct {
     float travel, turn;
     uint32_t u0, v0, um, vm, pat;
-} tu;
+} tun_t;
+static tun_t tu[2];
 
 static void tunnel_init(void)
 {
@@ -92,23 +101,25 @@ static void tunnel_init(void)
 
 static void tunnel_prepare(float dt)
 {
-    tu.travel = wrap(tu.travel + dt * (float)F.sp[0] * 3.0f, 256.0f);
-    tu.turn = wrap(tu.turn + dt * ((float)F.sp[1] - 64.0f) * 2.0f, 256.0f);
-    tu.v0 = (uint32_t)(int32_t)tu.travel & 255u;
-    tu.u0 = (uint32_t)(int32_t)tu.turn & 255u;
-    tu.um = 1u + F.sp[2] / 32u;              /* 1..4 repeats around */
-    tu.vm = 1u + F.sp[2] / 48u;
-    tu.pat = F.sp[3] / 32u;                  /* 0 checks, 1 rings, 2 spokes, 3 weave */
+    tun_t *T = &tu[LY];
+    T->travel = wrap(T->travel + dt * (float)SP[0] * 3.0f, 256.0f);
+    T->turn = wrap(T->turn + dt * ((float)SP[1] - 64.0f) * 2.0f, 256.0f);
+    T->v0 = (uint32_t)(int32_t)T->travel & 255u;
+    T->u0 = (uint32_t)(int32_t)T->turn & 255u;
+    T->um = 1u + SP[2] / 32u;              /* 1..4 repeats around */
+    T->vm = 1u + SP[2] / 48u;
+    T->pat = SP[3] / 32u;                  /* 0 checks, 1 rings, 2 spokes, 3 weave */
 }
 
 static void tunnel_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
+    const tun_t *T = &tu[LY];
     uint32_t y, i;
     for (y = first_unit(a, part, n); y < b; y += n)
         for (i = y * FB_W; i < (y + 1u) * FB_W; i++) {
-            uint32_t d = tun_dep[i], u = (tun_ang[i] * tu.um + tu.u0) & 255u, v = (d * tu.vm + tu.v0) & 255u;
+            uint32_t d = tun_dep[i], u = (tun_ang[i] * T->um + T->u0) & 255u, v = (d * T->vm + T->v0) & 255u;
             uint32_t s = tun_shade[d], h, on;
-            switch (tu.pat) {
+            switch (T->pat) {
             case 0: on = (u ^ v) & 32u; h = (u >> 5) + (v >> 5); break;
             case 1: on = v & 32u; h = v >> 4; break;
             case 2: on = u & 32u; h = u >> 4; break;
@@ -116,53 +127,56 @@ static void tunnel_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             }
             if (!on)
                 s = s > 5u ? s - 5u : 0u;
-            rb_genbuf[i] = (uint8_t)(s << 4 | (h & 15u));
+            G[i] = (uint8_t)(s << 4 | (h & 15u));
         }
 }
 
 /* ---------------------------------------------------------------- plasma --- */
 /* four sines over the picture (across, down, diagonal, rings from the middle), the sum banded into shades */
-static struct {
+typedef struct {
     float ph[4];
     int32_t fx, fy, fz, fr, warp;            /* Q8 index steps */
     uint32_t p[4], bands;
-} pl;
+} pla_t;
+static pla_t pl[2];
 
 static void plasma_prepare(float dt)
 {
-    float sp = (float)F.sp[0] * 0.8f, sc = 0.25f + (float)F.sp[1] * (2.5f / 127.0f);
-    pl.ph[0] = wrap(pl.ph[0] + dt * sp * 1.0f, 256.0f);
-    pl.ph[1] = wrap(pl.ph[1] + dt * sp * 1.37f, 256.0f);
-    pl.ph[2] = wrap(pl.ph[2] - dt * sp * 0.71f, 256.0f);
-    pl.ph[3] = wrap(pl.ph[3] + dt * sp * 1.93f, 256.0f);
-    pl.p[0] = (uint32_t)(int32_t)pl.ph[0] & 255u;
-    pl.p[1] = (uint32_t)(int32_t)pl.ph[1] & 255u;
-    pl.p[2] = (uint32_t)(int32_t)pl.ph[2] & 255u;
-    pl.p[3] = (uint32_t)(int32_t)pl.ph[3] & 255u;
-    pl.fx = (int32_t)(sc * 4.0f * 256.0f);
-    pl.fy = (int32_t)(sc * 5.0f * 256.0f);
-    pl.fz = (int32_t)(sc * 2.5f * 256.0f);
-    pl.fr = (int32_t)(sc * 0.09f * 256.0f);
-    pl.warp = F.sp[2];
-    pl.bands = 1u + F.sp[3] / 16u;           /* 1..8: how many times the shades go round */
+    pla_t *T = &pl[LY];
+    float sp = (float)SP[0] * 0.8f, sc = 0.25f + (float)SP[1] * (2.5f / 127.0f);
+    T->ph[0] = wrap(T->ph[0] + dt * sp * 1.0f, 256.0f);
+    T->ph[1] = wrap(T->ph[1] + dt * sp * 1.37f, 256.0f);
+    T->ph[2] = wrap(T->ph[2] - dt * sp * 0.71f, 256.0f);
+    T->ph[3] = wrap(T->ph[3] + dt * sp * 1.93f, 256.0f);
+    T->p[0] = (uint32_t)(int32_t)T->ph[0] & 255u;
+    T->p[1] = (uint32_t)(int32_t)T->ph[1] & 255u;
+    T->p[2] = (uint32_t)(int32_t)T->ph[2] & 255u;
+    T->p[3] = (uint32_t)(int32_t)T->ph[3] & 255u;
+    T->fx = (int32_t)(sc * 4.0f * 256.0f);
+    T->fy = (int32_t)(sc * 5.0f * 256.0f);
+    T->fz = (int32_t)(sc * 2.5f * 256.0f);
+    T->fr = (int32_t)(sc * 0.09f * 256.0f);
+    T->warp = SP[2];
+    T->bands = 1u + SP[3] / 16u;           /* 1..8: how many times the shades go round */
 }
 
 static void plasma_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
+    const pla_t *T = &pl[LY];
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
-        uint8_t *o = rb_genbuf + y * FB_W;
+        uint8_t *o = G + y * FB_W;
         int32_t dy = (int32_t)y - (int32_t)CY;
-        uint32_t ty = (uint32_t)(((int32_t)y * pl.fy) >> 8) + pl.p[1];
+        uint32_t ty = (uint32_t)(((int32_t)y * T->fy) >> 8) + T->p[1];
         int32_t sy = SINT[ty & 255u];
-        int32_t wx = (SINT[(y * 3u + pl.p[3]) & 255u] * pl.warp) >> 5;   /* the across term pushed per row */
+        int32_t wx = (SINT[(y * 3u + T->p[3]) & 255u] * T->warp) >> 5;   /* the across term pushed per row */
         for (x = 0; x < FB_W; x++) {
             int32_t dx = (int32_t)x - (int32_t)CX;
-            int32_t v = SINT[(uint32_t)((((int32_t)x * pl.fx) >> 8) + wx + (int32_t)pl.p[0]) & 255u] + sy
-                      + SINT[(uint32_t)((((int32_t)(x + y) * pl.fz) >> 8) + (int32_t)pl.p[2]) & 255u]
-                      + SINT[(uint32_t)((((dx * dx + dy * dy) * pl.fr) >> 8) + (int32_t)pl.p[3]) & 255u];
+            int32_t v = SINT[(uint32_t)((((int32_t)x * T->fx) >> 8) + wx + (int32_t)T->p[0]) & 255u] + sy
+                      + SINT[(uint32_t)((((int32_t)(x + y) * T->fz) >> 8) + (int32_t)T->p[2]) & 255u]
+                      + SINT[(uint32_t)((((dx * dx + dy * dy) * T->fr) >> 8) + (int32_t)T->p[3]) & 255u];
             uint32_t u = (uint32_t)(v + 512);                          /* 0..1023 */
-            uint32_t s = (u * pl.bands >> 5) & 31u;
+            uint32_t s = (u * T->bands >> 5) & 31u;
             s = s > 15u ? 31u - s : s;                                 /* up and down: no edge */
             o[x] = (uint8_t)(s << 4 | ((u >> 6) & 15u));
         }
@@ -176,11 +190,12 @@ static void plasma_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 static uint8_t vx_map[128 * 128] PLAT_POOL, vx_col[128 * 128] PLAT_POOL;   /* the heights; their colours (lit from
                                                                            * one side; the hue by height) */
 static int32_t vx_inv[VX_ZMAX + 40];         /* the projection: rows per height unit at distance z, Q8 */
-static struct {
+typedef struct {
     float head, fx, fy, camh;                /* the heading; the camera's place, map units (the map: 128 a side);
                                               * its height, easing after the ground's */
     int32_t px, py, cosa, sina, hs, zmax;
-} vx;
+} ter_t;
+static ter_t vx[2];
 
 static void terrain_init(void)
 {
@@ -206,41 +221,43 @@ static void terrain_init(void)
 
 static void terrain_prepare(float dt)
 {
-    vx.head = wrap(vx.head + dt * ((float)F.sp[2] - 64.0f) * 0.012f, TAU);
-    vx.cosa = (int32_t)(fm_cosf(vx.head) * 4096.0f);
-    vx.sina = (int32_t)(fm_sinf(vx.head) * 4096.0f);
-    vx.fx = wrap(vx.fx + dt * (float)F.sp[0] * 0.25f * fm_cosf(vx.head), 128.0f);
-    vx.fy = wrap(vx.fy + dt * (float)F.sp[0] * 0.25f * fm_sinf(vx.head), 128.0f);
-    vx.px = (int32_t)(vx.fx * 256.0f);
-    vx.py = (int32_t)(vx.fy * 256.0f);
-    vx.hs = 8 + F.sp[1] / 2;                 /* the hills' height, x/64 */
+    ter_t *T = &vx[LY];
+    T->head = wrap(T->head + dt * ((float)SP[2] - 64.0f) * 0.012f, TAU);
+    T->cosa = (int32_t)(fm_cosf(T->head) * 4096.0f);
+    T->sina = (int32_t)(fm_sinf(T->head) * 4096.0f);
+    T->fx = wrap(T->fx + dt * (float)SP[0] * 0.25f * fm_cosf(T->head), 128.0f);
+    T->fy = wrap(T->fy + dt * (float)SP[0] * 0.25f * fm_sinf(T->head), 128.0f);
+    T->px = (int32_t)(T->fx * 256.0f);
+    T->py = (int32_t)(T->fy * 256.0f);
+    T->hs = 8 + SP[1] / 2;                 /* the hills' height, x/64 */
     {                                        /* over the highest ground a little ahead, eased */
         int32_t k, hi = 0;
         for (k = 0; k < 12; k += 3) {
-            uint32_t mx = (uint32_t)(vx.px + vx.cosa * k / 16) >> 8 & 127u, my = (uint32_t)(vx.py + vx.sina * k / 16) >> 8 & 127u;
-            int32_t hh = (vx_map[my * 128u + mx] * vx.hs) >> 6;
+            uint32_t mx = (uint32_t)(T->px + T->cosa * k / 16) >> 8 & 127u, my = (uint32_t)(T->py + T->sina * k / 16) >> 8 & 127u;
+            int32_t hh = (vx_map[my * 128u + mx] * T->hs) >> 6;
             if (hh > hi)
                 hi = hh;
         }
-        vx.camh += ((float)(hi + 24) - vx.camh) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);
-        if (vx.camh < (float)(hi + 6))
-            vx.camh = (float)(hi + 6);
+        T->camh += ((float)(hi + 24) - T->camh) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);
+        if (T->camh < (float)(hi + 6))
+            T->camh = (float)(hi + 6);
     }
-    vx.zmax = 40 + (127 - F.sp[3]) * (VX_ZMAX - 40) / 127;   /* haze: nearer */
+    T->zmax = 40 + (127 - SP[3]) * (VX_ZMAX - 40) / 127;   /* haze: nearer */
 }
 
 static void terrain_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
+    const ter_t *T = &vx[LY];
     uint32_t x;
-    int32_t horizon = (int32_t)FB_H * 2 / 5, zmax = vx.zmax, camh = (int32_t)vx.camh;
+    int32_t horizon = (int32_t)FB_H * 2 / 5, zmax = T->zmax, camh = (int32_t)T->camh;
     for (x = first_unit(a, part, n); x < b; x += n) {
         int32_t k = (int32_t)((2 * x + 1) * 3277u / FB_W) - 3277;   /* -0.8 .. 0.8 in Q12 */
-        int32_t dx = vx.cosa - ((vx.sina * k) >> 12), dy = vx.sina + ((vx.cosa * k) >> 12);
+        int32_t dx = T->cosa - ((T->sina * k) >> 12), dy = T->sina + ((T->cosa * k) >> 12);
         int32_t ybuf = (int32_t)FB_H, z = 1, y;
-        uint8_t *col = rb_genbuf + x;
+        uint8_t *col = G + x;
         while (z < zmax && ybuf > 0) {
-            uint32_t mx = (uint32_t)(vx.px + ((dx * z) >> 4)) >> 8 & 127u, my = (uint32_t)(vx.py + ((dy * z) >> 4)) >> 8 & 127u;
-            int32_t h = (vx_map[my * 128u + mx] * vx.hs) >> 6, c0 = vx_col[my * 128u + mx];
+            uint32_t mx = (uint32_t)(T->px + ((dx * z) >> 4)) >> 8 & 127u, my = (uint32_t)(T->py + ((dy * z) >> 4)) >> 8 & 127u;
+            int32_t h = (vx_map[my * 128u + mx] * T->hs) >> 6, c0 = vx_col[my * 128u + mx];
             int32_t sy = horizon + (((camh - h) * vx_inv[z]) >> 8);
             if (sy < 0)
                 sy = 0;
@@ -269,7 +286,8 @@ static uint16_t mt[NTRI][3];
 typedef struct { int32_t x[3], y[3]; uint8_t c; } tri_t;
 static tri_t vis[NTRI];
 static uint32_t nvis;
-static struct { float ax, ay, wob; } so = {0.7f, 0.3f, 0.0f};   /* (tilted at the start: the ring shows) */
+typedef struct { float ax, ay, wob; } sol_t;
+static sol_t so[2] = {{0.7f, 0.3f, 0.0f}, {0.7f, 0.3f, 0.0f}};   /* (tilted at the start: the ring shows) */
 
 static void solid_init(void)
 {
@@ -296,21 +314,22 @@ static void solid_init(void)
 
 static void solid_prepare(float dt)
 {
+    sol_t *T = &so[LY];
     static float pv[NVERT][3];
     static int32_t sx[NVERT], sy[NVERT];
     static uint16_t order[NTRI], key[NTRI], sorted[NTRI];
     uint16_t bucket[64], start[64];
-    float spin = (float)F.sp[0] * 0.03f, tilt = ((float)F.sp[3] - 64.0f) * 0.02f;
-    float dist = 5.5f - (float)F.sp[1] * (3.2f / 127.0f), focal = (float)FB_H * 1.1f;
-    float wa = (float)F.sp[2] * (0.5f / 127.0f), cx, sxx, cy, syy;
+    float spin = (float)SP[0] * 0.03f, tilt = ((float)SP[3] - 64.0f) * 0.02f;
+    float dist = 5.5f - (float)SP[1] * (3.2f / 127.0f), focal = (float)FB_H * 1.1f;
+    float wa = (float)SP[2] * (0.5f / 127.0f), cx, sxx, cy, syy;
     uint32_t i, n, acc;
     int32_t b;
-    so.ay = wrap(so.ay + dt * spin, TAU);
-    so.ax = wrap(so.ax + dt * (spin * 0.6f + tilt), TAU);
-    so.wob = wrap(so.wob + dt * 3.0f, TAU);
-    cx = fm_cosf(so.ax); sxx = fm_sinf(so.ax); cy = fm_cosf(so.ay); syy = fm_sinf(so.ay);
+    T->ay = wrap(T->ay + dt * spin, TAU);
+    T->ax = wrap(T->ax + dt * (spin * 0.6f + tilt), TAU);
+    T->wob = wrap(T->wob + dt * 3.0f, TAU);
+    cx = fm_cosf(T->ax); sxx = fm_sinf(T->ax); cy = fm_cosf(T->ay); syy = fm_sinf(T->ay);
     for (i = 0; i < NVERT; i++) {
-        float w = wa * fm_sinf(so.wob + (float)(i / TV) * 0.785f + (float)(i % TV) * 1.3f);
+        float w = wa * fm_sinf(T->wob + (float)(i / TV) * 0.785f + (float)(i % TV) * 1.3f);
         float x = mv[i][0] + mnorm[i][0] * w, y = mv[i][1] + mnorm[i][1] * w, z = mv[i][2] + mnorm[i][2] * w;
         float x1 = x * cy + z * syy, z1 = z * cy - x * syy;       /* about y */
         float y2 = y * cx - z1 * sxx, z2 = y * sxx + z1 * cx;      /* about x */
@@ -391,7 +410,7 @@ static void tri_fill(const tri_t *t, int32_t r0, int32_t r1, uint32_t part, uint
             xa = 0;
         if (xb > (int32_t)FB_W)
             xb = (int32_t)FB_W;
-        o = rb_genbuf + (uint32_t)y * FB_W;
+        o = G + (uint32_t)y * FB_W;
         for (; xa < xb; xa++)
             o[xa] = t->c;
     }
@@ -402,7 +421,7 @@ static void solid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     uint32_t i, x, y;
     for (y = first_unit(a, part, n); y < b; y += n)
         for (x = 0; x < FB_W; x++)
-            rb_genbuf[y * FB_W + x] = 0;
+            G[y * FB_W + x] = 0;
     for (i = 0; i < nvis; i++)
         tri_fill(&vis[i], (int32_t)a, (int32_t)b, part, n);
 }
@@ -411,43 +430,46 @@ static void solid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 /* a floor and a ceiling to the horizon, a grid on each, moving towards the eye and turning. Per row (float): where
  * its pixels fall on the plane, in cells (Q16); per pixel, a step. A line is at least as wide as a pixel's step
  * across the cells (none missed between pixels or rows); where the cells get smaller than that, a haze */
-static struct {
+typedef struct {
     float travel, yaw, cosq, sinq, dens, hgt;
-} gr;
+} grd_t;
+static grd_t gr[2];
 
 static void grid_prepare(float dt)
 {
-    gr.travel = wrap(gr.travel + dt * (float)F.sp[0] * 0.05f, 1024.0f);   /* (a whole number of cells) */
-    gr.yaw = wrap(gr.yaw + dt * ((float)F.sp[1] - 64.0f) * 0.01f, TAU);
-    gr.cosq = fm_cosf(gr.yaw);
-    gr.sinq = fm_sinf(gr.yaw);
-    gr.dens = (float)(1 + F.sp[2] / 16);     /* cells a unit (1..8) */
-    gr.hgt = 0.15f + (float)F.sp[3] * (0.6f / 127.0f);   /* the eye's height, units */
+    grd_t *T = &gr[LY];
+    T->travel = wrap(T->travel + dt * (float)SP[0] * 0.05f, 1024.0f);   /* (a whole number of cells) */
+    T->yaw = wrap(T->yaw + dt * ((float)SP[1] - 64.0f) * 0.01f, TAU);
+    T->cosq = fm_cosf(T->yaw);
+    T->sinq = fm_sinf(T->yaw);
+    T->dens = (float)(1 + SP[2] / 16);     /* cells a unit (1..8) */
+    T->hgt = 0.15f + (float)SP[3] * (0.6f / 127.0f);   /* the eye's height, units */
 }
 
 static void grid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
+    const grd_t *T = &gr[LY];
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
-        uint8_t *o = rb_genbuf + y * FB_W;
+        uint8_t *o = G + y * FB_W;
         int32_t dy = (int32_t)y * 2 - (int32_t)FB_H + 1, ady = dy < 0 ? -dy : dy;   /* half rows from the horizon */
         int32_t fade = 2 + ady * 13 / (int32_t)FB_H, U, V, dU, dV, tu, tv;          /* dim towards the horizon */
         uint32_t hue = dy < 0 ? 12u : 6u;
-        float z, dz, pw, k = gr.dens * 65536.0f;
+        float z, dz, pw, k = T->dens * 65536.0f;
         if (ady < 2) {
             for (x = 0; x < FB_W; x++)
                 o[x] = (uint8_t)(10u << 4 | hue);
             continue;
         }
-        z = gr.hgt * (float)FB_H / (float)ady;              /* the row's distance; a 90-degree view across */
-        dz = z - gr.hgt * (float)FB_H / (float)(ady + 2);   /* to the next row's */
+        z = T->hgt * (float)FB_H / (float)ady;              /* the row's distance; a 90-degree view across */
+        dz = z - T->hgt * (float)FB_H / (float)(ady + 2);   /* to the next row's */
         pw = z * 2.0f / (float)FB_W;                        /* a pixel, across */
-        U = (int32_t)((-(float)CX * pw * gr.cosq - z * gr.sinq) * k);
-        V = (int32_t)((-(float)CX * pw * gr.sinq + z * gr.cosq + gr.travel) * k);
-        dU = (int32_t)(pw * gr.cosq * k);
-        dV = (int32_t)(pw * gr.sinq * k);
-        tu = 3072 + (int32_t)((fm_fabsf(pw * gr.cosq) + fm_fabsf(dz * gr.sinq)) * k);
-        tv = 3072 + (int32_t)((fm_fabsf(pw * gr.sinq) + fm_fabsf(dz * gr.cosq)) * k);
+        U = (int32_t)((-(float)CX * pw * T->cosq - z * T->sinq) * k);
+        V = (int32_t)((-(float)CX * pw * T->sinq + z * T->cosq + T->travel) * k);
+        dU = (int32_t)(pw * T->cosq * k);
+        dV = (int32_t)(pw * T->sinq * k);
+        tu = 3072 + (int32_t)((fm_fabsf(pw * T->cosq) + fm_fabsf(dz * T->sinq)) * k);
+        tv = 3072 + (int32_t)((fm_fabsf(pw * T->sinq) + fm_fabsf(dz * T->cosq)) * k);
         if (tu > 26000 || tv > 26000) {
             for (x = 0; x < FB_W; x++)
                 o[x] = (uint8_t)((fade / 3) << 4 | hue);
@@ -465,34 +487,37 @@ static void grid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 /* ----------------------------------------------------------------- waves --- */
 /* the video synthesizer's own picture: an oscillator across and one down, the first's phase pushed by the second
  * (BEND) and by a slow third; their sum banded into shades, their difference into hues */
-static struct {
+typedef struct {
     float ph[3];
     uint32_t sx, sy, p[3], bend;
-} wv;
+} wav_t;
+static wav_t wv[2];
 
 static void waves_prepare(float dt)
 {
-    float sp = (float)F.sp[0] * 1.2f;
-    wv.ph[0] = wrap(wv.ph[0] + dt * sp, 256.0f);
-    wv.ph[1] = wrap(wv.ph[1] - dt * sp * 0.61f, 256.0f);
-    wv.ph[2] = wrap(wv.ph[2] + dt * sp * 0.23f, 256.0f);
-    wv.p[0] = (uint32_t)(int32_t)wv.ph[0] & 255u;
-    wv.p[1] = (uint32_t)(int32_t)wv.ph[1] & 255u;
-    wv.p[2] = (uint32_t)(int32_t)wv.ph[2] & 255u;
-    wv.sx = (1u + F.sp[1] / 8u) * 65536u / FB_W;   /* 1..16 waves across, Q8 index steps a pixel */
-    wv.sy = (1u + F.sp[2] / 8u) * 65536u / FB_H;
-    wv.bend = F.sp[3];
+    wav_t *T = &wv[LY];
+    float sp = (float)SP[0] * 1.2f;
+    T->ph[0] = wrap(T->ph[0] + dt * sp, 256.0f);
+    T->ph[1] = wrap(T->ph[1] - dt * sp * 0.61f, 256.0f);
+    T->ph[2] = wrap(T->ph[2] + dt * sp * 0.23f, 256.0f);
+    T->p[0] = (uint32_t)(int32_t)T->ph[0] & 255u;
+    T->p[1] = (uint32_t)(int32_t)T->ph[1] & 255u;
+    T->p[2] = (uint32_t)(int32_t)T->ph[2] & 255u;
+    T->sx = (1u + SP[1] / 8u) * 65536u / FB_W;   /* 1..16 waves across, Q8 index steps a pixel */
+    T->sy = (1u + SP[2] / 8u) * 65536u / FB_H;
+    T->bend = SP[3];
 }
 
 static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
+    const wav_t *T = &wv[LY];
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
-        uint8_t *o = rb_genbuf + y * FB_W;
-        int32_t oy = SINT[((y * wv.sy) >> 8) + wv.p[1] & 255u];
-        int32_t push = (SINT[(y * 2u + wv.p[2]) & 255u] + oy) * (int32_t)wv.bend >> 6;   /* the row's phase */
-        uint32_t ix = (uint32_t)((int32_t)(wv.p[0] << 8) + push * 256);
-        for (x = 0; x < FB_W; x++, ix += wv.sx) {
+        uint8_t *o = G + y * FB_W;
+        int32_t oy = SINT[((y * T->sy) >> 8) + T->p[1] & 255u];
+        int32_t push = (SINT[(y * 2u + T->p[2]) & 255u] + oy) * (int32_t)T->bend >> 6;   /* the row's phase */
+        uint32_t ix = (uint32_t)((int32_t)(T->p[0] << 8) + push * 256);
+        for (x = 0; x < FB_W; x++, ix += T->sx) {
             int32_t ox = SINT[(ix >> 8) & 255u], v = ox + oy + 256;   /* 2..510 */
             uint32_t s = ((uint32_t)v >> 4) & 31u;
             s = s > 15u ? 31u - s : s;
@@ -502,7 +527,7 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 }
 
 /* ------------------------------------------------------------------- post --- */
-static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> rb_genbuf (colmap twice: a torn row wraps) */
+static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
     uint32_t on, dec_int, dec_frac, hshift, glitch;
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
@@ -522,6 +547,27 @@ static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32
     }
 }
 
+static void src_prepare(float dt)
+{
+    switch (CUR) {
+    case SRC_TUNNEL: tunnel_prepare(dt); break;
+    case SRC_PLASMA: plasma_prepare(dt); break;
+    case SRC_TERRAIN: terrain_prepare(dt); break;
+    case SRC_SOLID: solid_prepare(dt); break;
+    case SRC_GRID: grid_prepare(dt); break;
+    default: waves_prepare(dt); break;
+    }
+}
+
+static void layer(uint32_t ly, uint32_t src, const uint8_t *sp, uint8_t *buf)   /* the next rb_gen's layer */
+{
+    LY = ly;
+    CUR = src;
+    SP = sp;
+    G = buf;
+    src_prepare(DT);
+}
+
 void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
 {
     float dt = f->dt, zf, rf;
@@ -532,14 +578,9 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     F = *f;
     OUT = out;
     PREV = prev;
-    switch (F.src) {
-    case SRC_TUNNEL: tunnel_prepare(dt); break;
-    case SRC_PLASMA: plasma_prepare(dt); break;
-    case SRC_TERRAIN: terrain_prepare(dt); break;
-    case SRC_SOLID: solid_prepare(dt); break;
-    case SRC_GRID: grid_prepare(dt); break;
-    default: waves_prepare(dt); break;
-    }
+    DT = dt;
+    POST_IN = rb_genbuf;
+    layer(0u, F.src, F.sp, rb_genbuf);
     blk = F.mosaic ? 1u + F.mosaic / 16u : 1u;
     zq = 4096 + F.punch * 48;                /* up to 2.5 x */
     axis_map(colmap, FB_W, F.mirror & 1u, blk, zq);
@@ -560,12 +601,21 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     po.ay = (int32_t)(fm_sinf(rf) / zf * 65536.0f);
 }
 
-uint32_t rb_units(void) { return F.src == SRC_TERRAIN ? FB_W : FB_H; }
-uint32_t rb_round(void) { return F.src == SRC_TERRAIN ? 40u : 15u; }
+int rb_layer_b(void)
+{
+    if (F.src_b >= SRC_N || !F.mix)          /* (no amount: A alone, B not drawn) */
+        return 0;
+    layer(1u, F.src_b, F.sp_b, genbuf_b);
+    POST_IN = genbuf_b;
+    return 1;
+}
+
+uint32_t rb_units(void) { return CUR == SRC_TERRAIN ? FB_W : FB_H; }
+uint32_t rb_round(void) { return CUR == SRC_TERRAIN ? 40u : 15u; }
 
 void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
-    switch (F.src) {
+    switch (CUR) {
     case SRC_TUNNEL: tunnel_rows(a, b, part, n); break;
     case SRC_PLASMA: plasma_rows(a, b, part, n); break;
     case SRC_TERRAIN: terrain_cols(a, b, part, n); break;
@@ -575,13 +625,74 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
+/* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe).
+ * The amount scales what B does; black in B leaves A as it is (but for KEY, where A's dark lets B through) */
+void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u;   /* 1..128 */
+    for (y = first_unit(a, part, n); y < b; y += n) {
+        const uint8_t *ra = rb_genbuf + y * FB_W;
+        uint8_t *rv = genbuf_b + y * FB_W;
+        switch (F.blend) {
+        case BL_LIGHTEN:                     /* the brighter wins */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], vb = rv[x], sb = (vb >> 4) * amt >> 7;
+                rv[x] = (uint8_t)(sb > va >> 4 ? sb << 4 | ((vb + hb) & 15u) : va);
+            }
+            break;
+        case BL_ADD:                         /* the shades added; the hue the brighter's */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7, s = sa + sb;
+                rv[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | (sb > sa ? (vb + hb) & 15u : va & 15u));
+            }
+            break;
+        case BL_DIFF:                        /* the shades apart: where they match, black */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7;
+                rv[x] = (uint8_t)((sa > sb ? sa - sb : sb - sa) << 4 | (sb > sa ? (vb + hb) & 15u : va & 15u));
+            }
+            break;
+        case BL_KEY: {                       /* A's dark parts show B: more amount, brighter parts too */
+            uint32_t thr = amt >> 3;         /* 0..16 shades */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], vb = rv[x];
+                rv[x] = (uint8_t)((va >> 4) < thr ? (vb & 0xF0u) | ((vb + hb) & 15u) : va);
+            }
+            break;
+        }
+        case BL_MASK:                        /* B's dark parts darken A */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], m = 15u - ((15u - (rv[x] >> 4)) * amt >> 7);
+                rv[x] = (uint8_t)(((va >> 4) * m * 17u + 128u) >> 8 << 4 | (va & 15u));
+            }
+            break;
+        case BL_WARP:                        /* A pushed by B's brightness: across by it, up or down by B's hue */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t vb = rv[x], d = (vb >> 4) * amt, ax = x + (d >> 6);   /* 0..30 across */
+                int32_t ay = (int32_t)y + (((int32_t)d * ((int32_t)((vb + hb) & 15u) - 8)) >> 10);   /* -15..14 */
+                if (ax >= FB_W)
+                    ax -= FB_W;
+                ay = ay < 0 ? ay + (int32_t)FB_H : ay >= (int32_t)FB_H ? ay - (int32_t)FB_H : ay;
+                rv[x] = rb_genbuf[(uint32_t)ay * FB_W + ax];
+            }
+            break;
+        default:                             /* BL_TINT: A's shades, its hues turned by B's brightness */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x];
+                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * amt >> 6)) & 15u));
+            }
+            break;
+        }
+    }
+}
+
 static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
 
 void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
-        const uint8_t *g = rb_genbuf + rowmap[y] * FB_W, *cm = colmap;
+        const uint8_t *g = POST_IN + rowmap[y] * FB_W, *cm = colmap;
         uint8_t *o = OUT + y * FB_W;
         if (po.glitch) {                     /* torn: this row slid sideways, more rows and further with more */
             uint32_t h = hash32(y / 3u * 977u + F.frame / 2u * 131u);

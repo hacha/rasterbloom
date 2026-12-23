@@ -1,0 +1,112 @@
+# Layer B: SEL's second row (B SOURCE, BLEND, MIX, B HUE), its knobs on the third; each blend, the same source on both,
+# step locks, a scene round trip. p38 B SOURCE (0 OFF, 1 TUNNEL .. 6 WAVES), p39..p42 its knobs, p43 BLEND, p44 MIX
+wait 300
+tap SEL
+wait 50
+expect page 1
+expect row 0
+tap SEL
+wait 50
+expect row 1
+expect p38 0
+# B on: WAVES over TUNNEL, its knobs WAVES's own (40 30 20 40)
+turn K1 6
+wait 50
+expect p38 6
+expect p39 40
+expect p42 40
+wait 600
+shot layer-lighten.png
+turn K2 1
+wait 600
+expect p43 1
+shot layer-add.png
+turn K2 1
+wait 600
+shot layer-diff.png
+turn K2 1
+wait 600
+shot layer-key.png
+turn K2 1
+wait 600
+shot layer-mask.png
+turn K2 1
+wait 600
+shot layer-warp.png
+turn K2 1
+wait 600
+expect p43 6
+shot layer-tint.png
+# the third row: B's knobs (WAVES's ACROSS up), kept for WAVES when B goes to PLASMA and back
+tap SEL
+wait 50
+expect row 2
+turn K2 30
+expect p40 60
+tap SEL
+tap SEL
+wait 50
+expect row 1
+turn K1 -4
+expect p38 2
+expect p40 50
+turn K1 4
+expect p38 6
+expect p40 60
+# the same source on both: TUNNEL and TUNNEL, each moving on its own
+turn K1 -5
+expect p38 1
+turn K2 -3
+wait 600
+shot layer-same.png
+# MIX 0: A alone (B not drawn)
+turn K3 -127
+expect p44 0
+wait 300
+shot layer-mix0.png
+turn K3 96
+# a step: B's source and the mix locked (step 3 held), its knobs that source's own
+key w2 down
+wait 300
+turn K1 1
+turn K3 -40
+key w2 up
+wait 50
+expect lk2_38 2
+expect lk2_44 56
+expect lk2_40 -1
+# stored, changed, back: B's source and its bank kept
+press SAVE
+wait 800
+release SAVE
+wait 50
+turn K1 -1
+expect p38 0
+reboot
+wait 300
+expect p38 1
+expect p44 96
+expect lk2_38 2
+tap HOME
+tap SEL
+wait 50
+expect page 1
+tap SEL
+wait 50
+expect row 1
+turn K1 5
+expect p38 6
+expect p40 60
+# a long pair: the names cut to four letters each with AUTO on; left out while a scene waits too
+turn K1 -3
+turn ALGO 1
+tap SEQ
+tap SEQ
+turn K1 1
+wait 100
+shot layer-head.png
+tap PLAY
+turn PRESET 11
+wait 300
+shot layer-head-wait.png
+tap PLAY

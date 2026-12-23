@@ -4,12 +4,14 @@
  * index = shade << 4 | hue (16 shades from black, 16 hues: the palette, app.c, makes them colours).
  *
  * A frame (app.c drives it, the work split between the two cores by rows or columns):
- *   rb_prepare(f, out, prev)   once, on the first core: the frame's settings; out the buffer to fill, prev the last
- *                              frame (feedback)
- *   rb_gen(a, b, part, n)      the source into rb_genbuf: units a .. b-1 with unit % n == part (a unit is a row, or a
+ *   rb_prepare(f, out, prev)   once, on the first core: the frame's settings, layer A's source; out the buffer to fill,
+ *                              prev the last frame (feedback)
+ *   rb_gen(a, b, part, n)      the source into its buffer: units a .. b-1 with unit % n == part (a unit is a row, or a
  *                              column for the sources that draw by columns: rb_units() of them, rb_round() a round)
- *   rb_post(a, b, part, n)     then rows of out from rb_genbuf and prev: mirror, mosaic, punch, glitch, feedback
- * rb_gen's rounds all done (both cores) before rb_post's start. */
+ *   rb_layer_b()               then, if it gives 1, layer B's source: rb_gen again (rb_units, rb_round: B's), then
+ *                              rb_mix(a, b, part, n) over the rows (A and B together, as f->blend says)
+ *   rb_post(a, b, part, n)     then rows of out from that and prev: mirror, mosaic, punch, glitch, feedback
+ * Each pass's rounds all done (both cores) before the next one's start. */
 #pragma once
 #include <stdint.h>
 
@@ -21,6 +23,10 @@ enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_
                                                                                 * keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
 extern const char *const SRC_KNOB[SRC_N][4];   /* the source's four knobs */
+
+/* how layer B acts on A (its amount: how much; 0, not at all): the brighter wins; added; their difference; A's dark
+ * parts show B; B's dark parts darken A; A pushed about by B's brightness; A's hues turned by it */
+enum { BL_LIGHTEN, BL_ADD, BL_DIFF, BL_KEY, BL_MASK, BL_WARP, BL_TINT, BL_N };   /* (the scenes keep them by number) */
 
 typedef struct {
     uint32_t src;
@@ -34,6 +40,10 @@ typedef struct {
     uint8_t mosaic;              /* 0 off; more, bigger blocks */
     uint8_t glitch;              /* 0 off; more, more rows torn sideways */
     uint8_t punch;               /* 0 off; the picture zoomed in (an envelope's hit) */
+    uint32_t src_b;              /* layer B's source; SRC_N: none */
+    uint8_t sp_b[4];             /* its knobs */
+    uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
+    uint8_t hue_b;               /* B's hues turned, 0..15 */
 } rb_frame_t;
 
 extern uint8_t rb_genbuf[FB_N];
@@ -43,6 +53,8 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev);
 uint32_t rb_units(void);
 uint32_t rb_round(void);
 void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
+int rb_layer_b(void);
+void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
 void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
 
 /* the JPEG (engine/jpeg.c: Synthesthetic's encoder, in rows): the frame doubled to 320 x 180, a restart marker

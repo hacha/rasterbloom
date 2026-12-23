@@ -1,5 +1,5 @@
-# The pages and their knobs: HOME, SEL (the source's), FX (two rows: SELECT, or FX again), EDIT (colour); ALGO the
-# source from any page; the camera gets frames
+# The pages and their knobs: HOME, SEL (the source's), FX (two rows: FX again), EDIT (colour); SELECT along every
+# page; ALGO the source from any page; the camera gets frames
 wait 600
 expect vframes 1
 expect page 0
@@ -40,9 +40,39 @@ expect row 1
 turn K1 1
 wait 50
 expect p13 1
+# SELECT: one road through every page and row (FX 2/2 -> 1/2 -> 2/2 -> COLOUR), stopping at its ends: far left
+# HOME, far right SETTINGS
+turn SELECT -1
+wait 50
+expect page 2
+expect row 0
 turn SELECT 1
 wait 50
+expect row 1
+turn SELECT 1
+wait 50
+expect page 3
 expect row 0
+turn SELECT -40
+wait 50
+expect page 0
+turn SELECT 1
+wait 50
+expect page 1
+turn SELECT 1
+wait 50
+expect page 9
+expect row 0
+turn SELECT 1
+wait 50
+expect page 9
+expect row 1
+turn SELECT 40
+wait 50
+expect page 6
+turn SELECT -1
+wait 50
+expect page 8
 # EDIT: PALETTE HUE CYCLE LIGHT; the palette by ones
 tap EDIT
 wait 50

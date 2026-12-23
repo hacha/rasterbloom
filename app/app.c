@@ -10,9 +10,11 @@
  * is fed: the picture (scaled 1.5 x, 240 x 135, in three bands of 45 rows) and the panel under it (the header, the
  * steps, the four knobs), each part sent when the screen has taken the last one, so neither waits for the other.
  *
- * Pages: HOME, SEL (the source's knobs; ALGO picks the source from any page), FX (two rows: SELECT or FX again), EDIT
- * (colour), ENV (what a step's hit does), SEQ (tempo, length, swing), GLO (settings). K1..K4 the page's knobs; MASTER
- * the picture's brightness.
+ * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (the source's knobs; ALGO picks the source
+ * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (two rows: FX again), EDIT (colour),
+ * ENV (what a step's hit does), SEQ (tempo, length, swing), LFO, ARP (growth), GLO (settings). SELECT goes along every
+ * page and row in turn (WALK; the rule over the knobs shows where); the buttons are short cuts. K1..K4 the page's
+ * knobs; MASTER the picture's brightness.
  *
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters to their own values while they play (ALGO locks the source; HOME
@@ -104,13 +106,13 @@ static const pdef_t PDEF[P_N] = {
     [P_ELASTIC] = {"RETURN", 127, 40, PK_NUM, 0, 0, 0},
     [P_AUTO] = {"AUTO", 5, 0, PK_ENUM, AUTO_NAME, 0, 0},
     [P_ORDER] = {"ORDER", 1, 0, PK_ENUM, ORDER_NAME, 0, 0},
-    [P_BSRC] = {"B SOURCE", SRC_N, 0, PK_ENUM, BSRC_NAME, 0, 1},
-    [P_B1] = {"B1", 127, 64, PK_NUM, 0, 0, 1},
-    [P_B2] = {"B2", 127, 64, PK_NUM, 0, 0, 1},
-    [P_B3] = {"B3", 127, 64, PK_NUM, 0, 0, 1},
-    [P_B4] = {"B4", 127, 32, PK_NUM, 0, 0, 1},
+    [P_BSRC] = {"B SOURCE", SRC_N, SRC_WAVES + 1u, PK_ENUM, BSRC_NAME, 0, 1},   /* (MIX 0: not drawn till MIX) */
+    [P_B1] = {"B1", 127, 40, PK_NUM, 0, 0, 1},   /* (WAVES's own, SRC_DEF) */
+    [P_B2] = {"B2", 127, 30, PK_NUM, 0, 0, 1},
+    [P_B3] = {"B3", 127, 20, PK_NUM, 0, 0, 1},
+    [P_B4] = {"B4", 127, 40, PK_NUM, 0, 0, 1},
     [P_BLEND] = {"BLEND", BL_N - 1u, BL_LIGHTEN, PK_ENUM, BLEND_NAME, 0, 1},
-    [P_MIX] = {"MIX", 127, 96, PK_NUM, 0, 0, 1},
+    [P_MIX] = {"MIX", 127, 0, PK_NUM, 0, 0, 1},
     [P_BHUE] = {"B HUE", 15, 8, PK_NUM, 0, 0, 1},
 };
 
@@ -157,13 +159,13 @@ static void params_default(void)
 }
 
 /* ------------------------------------------------------------------- pages --- */
-enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_GROW, PG_N };
+enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_GROW, PG_LAYER, PG_N };
 static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS",
-                                            "LFO", "GROWTH"};
-#define PG_ROWS 3u
+                                            "LFO", "GROWTH", "LAYER"};
+#define PG_ROWS 2u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
-    [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_GLITCH}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_BSRC, P_BLEND, P_MIX, P_BHUE}, {P_B1, P_B2, P_B3, P_B4}},
+    [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -171,15 +173,30 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 3, 2, 1, 1, 2, 1, 2, 1};
-static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 2, 1, 2, 1, 2};
+static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
+/* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
+static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
+                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_SEQ, 0}, {PG_SEQ, 1}, {PG_LFO, 0}, {PG_LFO, 1},
+                                  {PG_GROW, 0}, {PG_SET, 0}};
+#define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
     uint32_t page, row;
     uint32_t btn;
     uint32_t arp_wait, arp_t;                /* ARP pressed on its page, at */
 } ui;
+
+static uint32_t walk_at(void)                /* where SELECT's road is */
+{
+    uint32_t i;
+    for (i = 0; i < NWALK; i++)
+        if (WALK[i][0] == ui.page && WALK[i][1] == ui.row)
+            return i;
+    return 0;
+}
 
 /* --------------------------------------------------------------- sequencer --- */
 /* 16 steps, a 1/16 each. A step's trig hits (the envelope: ENV); its locks hold parameters at their own values for the
@@ -1134,12 +1151,36 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
     return shown_val(p) * 52u / PDEF[p].max;
 }
 
+/* the rule over the knobs (as HYP-1's, PaperLagoon's): at its left what the page needs saying (LAYER: B not drawn),
+ * at its right the page's name, then a short bar for each stop on SELECT's road, this one lit, the page's other rows
+ * a little brighter */
+static void draw_rule(void)
+{
+    const char *ctx = 0, *name = PAGE_NAME[ui.page];
+    int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
+    uint32_t w = walk_at();
+    if (ui.page == PG_LAYER)
+        ctx = !shown_val(P_BSRC) ? "B SOURCE OFF" : !shown_val(P_MIX) ? "MIX 0: B NOT SHOWN" : 0;
+    if (ctx)
+        xs = cv_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
+    if (xt - 6 > xs)
+        cv_rect(xs, 5, xt - 6 - xs, 1, C_LINE);
+    cv_text(xt, 0, &FONT_XS, name, C_HI);
+    for (i = 0; i < (int32_t)NWALK; i++) {
+        int cur = (uint32_t)i == w, page = WALK[i][0] == ui.page;
+        cv_rect(xd + i * 5, cur ? 2 : 3, 3, cur ? 7 : 5, cur ? C_HI : page ? C_GRAY : C_LINE);
+    }
+    cv_rect(xd + (int32_t)NWALK * 5, 5, 240 - xd - (int32_t)NWALK * 5, 1, C_LINE);
+}
+
 static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
-    int32_t room;
-    if (part == UI_HEAD) {                   /* y 135..152: the page; the source, or the rates and the load */
-        int32_t st = show_step();
+    if (part == UI_HEAD) {                   /* y 135..152: the sources (a held step: its number, its sources); the
+                                              * scene; a word, the rates, or the effects held */
+        int32_t st = show_step(), x = 4;
+        uint32_t a = st >= 0 ? shown_val(P_SRC) : ev[P_SRC], b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC];
+        uint32_t m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX], cut;
         cv_begin(240, 18, C_BLACK);
         if (st >= 0) {                       /* a step held: its number (and how many more) */
             uint32_t n = 0, i;
@@ -1152,22 +1193,24 @@ static void ui_draw(uint32_t part)
                 put_uint(&p, n - 1u);
             }
             *p = 0;
-            cv_text(4, 3, &FONT_XS, t, C_WHITE);
+            x = cv_text(4, 3, &FONT_XS, t, C_WHITE) + 8;
+        }
+        for (cut = 0; cut < 3u; cut++) {     /* the sources: whole; four letters each; A's alone (the scene's room) */
+            const char *na = SRC_NAME[a], *nb = b && m && cut < 2u ? SRC_NAME[b - 1u] : 0;
+            uint32_t j;
             p = t;
-            put_str(&p, PAGE_NAME[ui.page]);
-            *p = 0;
-            cv_text(70, 3, &FONT_XS, t, C_HI);
-        } else {
-            put_str(&p, PAGE_NAME[ui.page]);
-            if (PAGE_NROWS[ui.page] > 1u) {
-                put_str(&p, " ");
-                put_uint(&p, ui.row + 1u);
-                put_str(&p, "/");
-                put_uint(&p, PAGE_NROWS[ui.page]);
+            for (j = 0; na[j] && (!cut || j < 4u); j++)
+                *p++ = na[j];
+            if (nb) {
+                *p++ = '+';
+                for (j = 0; nb[j] && (!cut || j < 4u); j++)
+                    *p++ = nb[j];
             }
             *p = 0;
-            cv_text(4, 3, &FONT_XS, t, C_HI);
+            if (x + (int32_t)text_w(&FONT_XS, t) <= 114)
+                break;
         }
+        cv_text(x, 3, &FONT_XS, t, st >= 0 ? C_HI : C_GRAY);
         p = t;
         put_str(&p, "SC ");
         put_uint(&p, scn.cur + 1u);
@@ -1179,7 +1222,6 @@ static void ui_draw(uint32_t part)
             put_str(&p, " AUTO");
         *p = 0;
         cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
-        room = 236 - 126 - (int32_t)text_w(&FONT_XS, t);   /* (what the right end has, after the scene) */
         p = t;
         if (scn.msg) {
             put_str(&p, scn.msg);
@@ -1212,31 +1254,8 @@ static void ui_draw(uint32_t part)
                         put_str(&p, " ");
                     put_str(&p, FX_NAME[i]);
                 }
-            if (!n) {                        /* the source; and B's, if it is drawn */
-                uint32_t b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC], m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX];
-                const char *na = SRC_NAME[st >= 0 ? shown_val(P_SRC) : ev[P_SRC]];
-                put_str(&p, na);
-                if (b && m) {
-                    put_str(&p, "+");
-                    put_str(&p, SRC_NAME[b - 1u]);
-                    *p = 0;
-                    if ((int32_t)text_w(&FONT_XS, t) > room) {   /* too long: four letters of each */
-                        const char *nb = SRC_NAME[b - 1u];
-                        uint32_t j;
-                        p = t;
-                        for (j = 0; j < 4u && na[j]; j++)
-                            *p++ = na[j];
-                        *p++ = '+';
-                        for (j = 0; j < 4u && nb[j]; j++)
-                            *p++ = nb[j];
-                        *p = 0;
-                        if ((int32_t)text_w(&FONT_XS, t) > room)   /* (still: a scene waiting, AUTO; left out) */
-                            p = t;
-                    }
-                }
-            }
             *p = 0;
-            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, n ? C_WHITE : C_GRAY);
+            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_WHITE);
         }
         cv_blit(0, PIC_H);
     } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps: on filled, off framed; a dot under a
@@ -1260,15 +1279,13 @@ static void ui_draw(uint32_t part)
                 cv_rect(x, 1, 11, 2, C_WHITE);
         }
         cv_blit(0, PIC_H + 18u);
-    } else {                                 /* y 171..239: the four knobs */
+    } else {                                 /* y 171..239: the rule (draw_rule), the four knobs */
         uint32_t k;
         cv_begin(240, 69, C_BLACK);
-        cv_rect(0, 0, 240, 1, C_LINE);
+        draw_rule();
         for (k = 0; k < 4u; k++) {
             int32_t x = (int32_t)k * 60 + 4;
             uint32_t pp = PAGE_P[ui.page][ui.row][k];
-            char lab[3] = {'K', (char)('1' + k), 0};
-            cv_text(x, 6, &FONT_XS, lab, C_DIM);
             if (ui.page == PG_SET) {
                 static const char *const SL[4] = {"FPS", "LOAD", "", ""};
                 uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : 2u;
@@ -1289,7 +1306,7 @@ static void ui_draw(uint32_t part)
                 *p = 0;
                 cv_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 pvalue(t, pp);
-                if (text_w(&FONT_S, t) > 55u)  /* (too wide for its column, e.g. a long TARGET: the small font) */
+                if (text_w(&FONT_S, t) > 55)   /* (too wide for its column, e.g. a long TARGET: the small font) */
                     cv_text(x, 45, &FONT_XS, t, vc);
                 else
                     cv_text(x, 40, &FONT_S, t, vc);
@@ -1482,20 +1499,22 @@ static void draw_settings(void)              /* the whole screen: the knobs at t
 }
 
 /* ------------------------------------------------------------------- input --- */
-static void page_go(uint32_t pg)
+static void page_to(uint32_t pg, uint32_t row)
 {
     if (ui.page == PG_SET && pg != PG_SET)
         settings_save();
-    if (pg == ui.page && PAGE_NROWS[pg] > 1u)
-        ui.row = (ui.row + 1u) % PAGE_NROWS[pg];   /* its button again: the next row */
-    else
-        ui.row = 0;
+    ui.row = row;
     ui.page = pg;
     scr.ui_dirty = UI_ALL;
     if (pg == PG_SET) {
         lcd_sync();
         draw_settings();
     }
+}
+
+static void page_go(uint32_t pg)             /* a page's button: its first row; again, the next one */
+{
+    page_to(pg, pg == ui.page && PAGE_NROWS[pg] > 1u ? (ui.row + 1u) % PAGE_NROWS[pg] : 0u);
 }
 
 static void knob_turn(uint32_t k, int32_t d)
@@ -1710,9 +1729,10 @@ static void input(void)
             page_go(k == PG_SET && ui.page == PG_SET ? PG_HOME : k);
             break;
         }
-    if (e[EN_SELECT] && PAGE_NROWS[ui.page] > 1u) {
-        ui.row = (ui.row + (e[EN_SELECT] > 0 ? 1u : PAGE_NROWS[ui.page] - 1u)) % PAGE_NROWS[ui.page];
-        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    if (e[EN_SELECT]) {                      /* along the road, stopping at its ends (far left: HOME) */
+        int32_t w = clamp((int32_t)walk_at() + e[EN_SELECT], 0, (int32_t)NWALK - 1);
+        if ((uint32_t)w != walk_at())
+            page_to(WALK[w][0], WALK[w][1]);
     }
     if (e[EN_ALGO] && seq.held) {            /* steps held: their source locked */
         for (s = 0; s < NSTEP; s++)

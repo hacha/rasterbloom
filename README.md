@@ -13,7 +13,10 @@ git submodule update --init --recursive
 ./build.sh --host                     # host simulator (a C compiler is enough)
 ./test.sh                             # the host simulator, every script in app/tests
 ./build.sh --web                      # browser emulator (Emscripten)
+./serve.sh                            # the emulator on http://localhost:8000/
 ./build.sh                            # device package (JieLi toolchain + AC79 SDK)
+./install.sh                          # build it and install it on an FM-1 over USB (--no-build: the last build)
+./install.sh --info                   # the connected FM-1's identity only
 ```
 
 ## Licence

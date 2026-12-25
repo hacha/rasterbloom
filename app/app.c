@@ -14,11 +14,12 @@
  * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (two rows: FX again), EDIT (colour),
  * ENV (what a step's hit does), SEQ (tempo, length, swing), LFO, ARP (growth), GLO (settings). SELECT goes along every
  * page and row in turn (WALK; the rule over the knobs shows where); the buttons are short cuts. K1..K4 the page's
- * knobs; MASTER the picture's brightness.
+ * knobs; MASTER the picture's brightness (SETTINGS K4 OFF: none).
  *
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
- * knobs: those steps lock the knobs' parameters to their own values while they play (ALGO locks the source; HOME
- * clears the held steps' locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
+ * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
+ * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
+ * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
  * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one, a long SAVE stores it. ARP (GROWTH): the
  * pattern grows by itself while it plays (EVOLVE), steps happen by chance (CHANCE); ARP again changes it once, a long
  * ARP takes it back to where it grew from. SEQ's second row: AUTO, through the stored scenes by itself.
@@ -189,7 +190,20 @@ static struct {
     uint32_t arp_wait, arp_t;                /* ARP pressed on its page, at */
     uint32_t reset;                          /* SETTINGS K3: 1 SCENE (a long SAVE resets it), 2 just reset, 3 stored
                                               * (SETTINGS has no header: the word on its page) */
+    uint32_t lane, lane_ms;                  /* a lockable knob just turned (not a step's): its parameter + 1, when */
 } ui;
+
+#define LANE_MS 1000u                        /* that long the step keys light the steps that lock it */
+static int lane_p(void)                      /* the parameter whose locks the keys show, or -1: every lock */
+{
+    return ui.lane && plat_ms() - ui.lane_ms < LANE_MS ? (int)ui.lane - 1 : -1;
+}
+
+static void lane_set(uint32_t p)
+{
+    ui.lane = p + 1u;
+    ui.lane_ms = plat_ms();
+}
 
 static uint32_t walk_at(void)                /* where SELECT's road is */
 {
@@ -285,24 +299,73 @@ static int step_locked(uint32_t s)
     return 0;
 }
 
-static uint32_t step_val(uint32_t s, uint32_t p)   /* parameter p at step s: its lock, or the base (a locked source:
-                                                    * that source's own knobs) */
+/* A lock is relative: an offset from the parameter's base (its knob), so a knob turned while the pattern plays takes
+ * the locked steps with it. The step's value stops at the ends, the offset is kept (HUE goes round). A parameter with
+ * names (a source, a palette, a mirror, a blend) is locked to one of them instead. Stored: offset + LK_ZERO (0..254);
+ * an offset of 0 is no lock */
+#define LK_ZERO 127
+static int lk_rel(uint32_t p) { return PDEF[p].kind != PK_ENUM; }
+static int lk_round(uint32_t p) { return p == P_HUE || p == P_BHUE; }
+
+/* p's base at a step whose locks are lk: v[p], or (a step with its own source) that source's own knob; b, bb the
+ * sources' knob banks, A's and B's */
+static uint32_t base_of(const uint8_t *v, const uint8_t (*b)[4], const uint8_t (*bb)[4], const uint8_t *lk, uint32_t p)
 {
     uint32_t src;
-    if (pat.lk[s][p] != NO_LOCK)
-        return pat.lk[s][p];
     if (p >= P_S1 && p <= P_S4) {
-        src = pat.lk[s][P_SRC] != NO_LOCK ? pat.lk[s][P_SRC] : pv[P_SRC];
-        if (src != pv[P_SRC])
-            return sv[src][p - P_S1];
+        src = lk[P_SRC] < SRC_N ? lk[P_SRC] : v[P_SRC];
+        if (src != v[P_SRC])
+            return b[src][p - P_S1];
     }
     if (p >= P_B1 && p <= P_B4) {             /* (layer B's the same way) */
-        src = pat.lk[s][P_BSRC] != NO_LOCK ? pat.lk[s][P_BSRC] : pv[P_BSRC];
-        if (src != pv[P_BSRC] && src)
-            return svb[src - 1u][p - P_B1];
+        src = lk[P_BSRC] <= SRC_N ? lk[P_BSRC] : v[P_BSRC];
+        if (src != v[P_BSRC] && src)
+            return bb[src - 1u][p - P_B1];
     }
-    return pv[p];
+    return v[p];
 }
+
+static uint32_t lk_over(uint32_t p, uint32_t base, uint32_t l)   /* the lock l over its base: the step's value */
+{
+    int32_t v, n = (int32_t)PDEF[p].max + 1;
+    if (l == NO_LOCK)
+        return base;
+    if (!lk_rel(p))
+        return l;
+    v = (int32_t)base + (int32_t)l - LK_ZERO;
+    if (lk_round(p))
+        return (uint32_t)((v % n + n) % n);
+    return (uint32_t)clamp(v, 0, n - 1);
+}
+
+static uint8_t lk_make(uint32_t p, uint32_t base, int32_t v)   /* the lock that gives p the value v over its base */
+{
+    int32_t n = (int32_t)PDEF[p].max + 1, d;
+    v = clamp(v, 0, n - 1);
+    if (!lk_rel(p))
+        return (uint8_t)v;
+    d = v - clamp((int32_t)base, 0, n - 1);
+    if (lk_round(p)) {                       /* the shorter way round */
+        d = (d % n + n) % n;
+        if (d >= n / 2)
+            d -= n;
+    }
+    return d ? (uint8_t)(d + LK_ZERO) : (uint8_t)NO_LOCK;
+}
+
+static int lk_ok(uint32_t p, uint32_t l)     /* a stored lock that can be */
+{
+    uint32_t d = l > LK_ZERO ? l - LK_ZERO : LK_ZERO - l;
+    if (l == NO_LOCK)
+        return 1;
+    if (!PDEF[p].lock)
+        return 0;
+    return lk_rel(p) ? l != LK_ZERO && d <= PDEF[p].max : l <= PDEF[p].max;
+}
+
+static uint32_t step_base(uint32_t s, uint32_t p) { return base_of(pv, sv, svb, pat.lk[s], p); }
+static uint32_t step_val(uint32_t s, uint32_t p) { return lk_over(p, step_base(s, p), pat.lk[s][p]); }
+static void step_lock(uint32_t s, uint32_t p, int32_t v) { pat.lk[s][p] = lk_make(p, step_base(s, p), v); }
 
 #define GRAB_MS 200u                         /* a step key held this long (or a knob turned) shows the step's picture */
 static int32_t show_step(void)               /* the step the panel and the picture show: the first held, or -1 */
@@ -458,18 +521,19 @@ typedef struct {
     uint32_t magic;
     uint8_t show_fps, show_load;             /* in the panel's header */
     uint8_t scene;                           /* the last one stored (the start loads it) */
-    uint8_t pad;
+    uint8_t no_master;                       /* 1: MASTER leaves the picture as it is (K4 OFF) */
 } settings_t;
 static settings_t set;
 static uint8_t set_dirty;
+static uint32_t master_used;                 /* the picture's brightness from MASTER (4096: full) */
 
 static void settings_load(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.show_fps > 1u || set.show_load > 1u) {
+        || set.show_fps > 1u || set.show_load > 1u || set.no_master > 1u) {
         set.magic = SET_MAGIC;
         set.show_fps = set.show_load = 0;
-        set.scene = set.pad = 0;
+        set.scene = set.no_master = 0;
     }
     if (set.scene >= 16u)
         set.scene = 0;
@@ -519,7 +583,7 @@ static void grow_change(uint32_t n)          /* n changes now */
                 v = (int32_t)(rnd() % (max + 1u));
             else
                 v += (int32_t)(rnd() % (uint32_t)(2 * w + 1)) - w;
-            pat.lk[s][p] = (uint8_t)clamp(v, 0, (int32_t)max);
+            step_lock(s, p, v);
         }
     }
 }
@@ -563,6 +627,9 @@ typedef struct {
     uint8_t pv[P_N], sv[SRC_N][4], svb[SRC_N][4], lk[NSTEP][P_N];
 } scene_t;
 static scene_t scenes[NSCENE] PLAT_POOL;
+#ifdef PLAT_HOST
+static uint8_t sim_oldfmt;                   /* `oldscenes 1`: scenes stored as an earlier version did (a test) */
+#endif
 static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
 static struct {
     uint32_t cur, next, pending;             /* the scene; the one picked, waiting for the first step */
@@ -609,9 +676,20 @@ static void scene_give(const scene_t *c)     /* c -> what plays */
         }
     for (i = 0; i < NSTEP; i++)
         for (k = 0; k < P_N; k++)
-            pat.lk[i][k] = PDEF[k].lock && (c->lk[i][k] <= PDEF[k].max || c->lk[i][k] == NO_LOCK) ? c->lk[i][k]
-                                                                                                    : NO_LOCK;
+            pat.lk[i][k] = lk_ok(k, c->lk[i][k]) ? c->lk[i][k] : NO_LOCK;
     seq_set();
+}
+
+static void scene_offsets(scene_t *c)        /* an earlier version's scene, its locks values: offsets now, the same
+                                              * picture */
+{
+    uint32_t i, k;
+    for (i = 0; i < NSTEP; i++)
+        for (k = 0; k < P_N; k++)
+            if (lk_rel(k) && c->lk[i][k] != NO_LOCK)
+                c->lk[i][k] = PDEF[k].lock && c->lk[i][k] <= PDEF[k].max
+                                  ? lk_make(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k])
+                                  : (uint8_t)NO_LOCK;
 }
 
 static void scenes_load(void)                /* every object into scenes[] (an absent or foreign one: empty) */
@@ -621,13 +699,14 @@ static void scenes_load(void)                /* every object into scenes[] (an a
         scenes[i].used = 0;
     for (o = 0; o < NSCENE / SC_PER_OBJ; o++) {
         int n = plat_store_load(OBJ_SC0 + o, sc_io, sizeof sc_io);
-        uint32_t np, ns, nt, nb, sz, at = 8;
+        uint32_t np, ns, nt, nb, rel, sz, at = 8;
         if (n < 8 || (uint32_t)(sc_io[0] | sc_io[1] << 8 | sc_io[2] << 16 | (uint32_t)sc_io[3] << 24) != SC_MAGIC)
             continue;
         np = sc_io[4];
         ns = sc_io[5];
         nt = sc_io[6];
-        nb = sc_io[7];                       /* the knob banks after the sources' (1: layer B's; 0: older) */
+        nb = sc_io[7] & 0x7Fu;               /* the knob banks after the sources' (1: layer B's; 0: older) */
+        rel = sc_io[7] >> 7;                 /* the locks offsets (0: values, older) */
         sz = 5u + np + ns * 4u * (1u + nb) + nt * np;
         for (j = 0; j < SC_PER_OBJ && at + sz <= (uint32_t)n; j++, at += sz) {
             scene_t *c = &scenes[o * SC_PER_OBJ + j];
@@ -650,6 +729,8 @@ static void scenes_load(void)                /* every object into scenes[] (an a
             for (i = 0; i < NSTEP; i++)
                 for (k = 0; k < P_N; k++)
                     c->lk[i][k] = i < nt && k < np ? b[i * np + k] : NO_LOCK;
+            if (!rel)
+                scene_offsets(c);
         }
     }
 }
@@ -664,7 +745,11 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
     sc_io[4] = P_N;
     sc_io[5] = SRC_N;
     sc_io[6] = NSTEP;
-    sc_io[7] = 1;                            /* (one more bank: layer B's) */
+    sc_io[7] = 0x81u;                        /* (one more bank: layer B's; the locks offsets) */
+#ifdef PLAT_HOST
+    if (sim_oldfmt)                          /* (`oldscenes`: as an earlier version stored them, the locks values) */
+        sc_io[7] = 1;
+#endif
     for (j = 0; j < SC_PER_OBJ; j++) {
         const scene_t *c = &scenes[o * SC_PER_OBJ + j];
         sc_io[at++] = c->used;
@@ -681,8 +766,13 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
             for (k = 0; k < 4u; k++)
                 sc_io[at++] = c->svb[i][k];
         for (i = 0; i < NSTEP; i++)
-            for (k = 0; k < P_N; k++)
+            for (k = 0; k < P_N; k++) {
                 sc_io[at++] = c->lk[i][k];
+#ifdef PLAT_HOST
+                if (sim_oldfmt && lk_rel(k) && c->lk[i][k] != NO_LOCK)
+                    sc_io[at - 1u] = (uint8_t)lk_over(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k]);
+#endif
+            }
     }
     return plat_store_save(OBJ_SC0 + o, sc_io, at);
 }
@@ -936,8 +1026,9 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
             fl = 32u;
         if ((fx >> FX_STROBE & 1u) && !sq.playing)
             fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
+        master_used = set.no_master ? 4096u : plat_master();
         palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc + shift) & 15u,
-                      fx >> FX_BLACK & 1u ? 0u : plat_master(), fl, fx >> FX_INVERT & 1u, fx >> FX_MONO & 1u);
+                      fx >> FX_BLACK & 1u ? 0u : master_used, fl, fx >> FX_INVERT & 1u, fx >> FX_MONO & 1u);
     }
     f.src = ev[P_SRC];
     f.frame = frame_no++;
@@ -1317,8 +1408,8 @@ static void ui_draw(uint32_t part)
             int32_t x = (int32_t)k * 60 + 4;
             uint32_t pp = PAGE_P[ui.page][ui.row][k];
             if (ui.page == PG_SET) {
-                static const char *const SL[4] = {"FPS", "LOAD", "RESET", ""};
-                uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : k == 2u ? ui.reset == 1u : 2u;
+                static const char *const SL[4] = {"FPS", "LOAD", "RESET", "MASTER"};
+                uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : k == 2u ? ui.reset == 1u : !set.no_master;
                 cv_text(x, 22, &FONT_XS, SL[k], C_GRAY);
                 cv_text(x, 40, &FONT_S, v == 2u ? "-" : !v ? "OFF" : k == 2u ? "SCENE" : "ON",
                         v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
@@ -1328,21 +1419,33 @@ static void ui_draw(uint32_t part)
                 cv_text(x, 40, &FONT_S, "-", C_DIM);
                 continue;
             }
-            {                                /* a held step: its locked values bright, the rest as the base, dim */
+            {                                /* a held step: its locks bright (an offset: +24, its bar the step's
+                                              * value, a tick at the base), the rest as the base, dim */
                 int32_t st = show_step();
                 int lockable = PDEF[pp].lock, locked = st >= 0 && lockable && pat.lk[st][pp] != NO_LOCK;
+                int ofs = locked && lk_rel(pp);
                 uint16_t vc = st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
                 p = t;
                 put_pname(&p, pp);
                 *p = 0;
                 cv_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
-                pvalue(t, pp);
+                if (ofs) {
+                    int32_t o = (int32_t)pat.lk[st][pp] - LK_ZERO;
+                    p = t;
+                    if (o > 0)
+                        *p++ = '+';
+                    put_int(&p, o);
+                    *p = 0;
+                } else
+                    pvalue(t, pp);
                 if (text_w(&FONT_S, t) > 55)   /* (too wide for its column, e.g. a long TARGET: the small font) */
                     cv_text(x, 45, &FONT_XS, t, vc);
                 else
                     cv_text(x, 40, &FONT_S, t, vc);
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
+                if (ofs)
+                    cv_rect(x + (int32_t)(step_base((uint32_t)st, pp) * 51u / PDEF[pp].max), 58, 1, 8, C_GRAY);
             }
         }
         cv_blit(0, PIC_H + 36u);
@@ -1574,7 +1677,7 @@ static void knob_turn(uint32_t k, int32_t d)
             draw_settings();
             return;
         } else
-            return;
+            set.no_master = d < 0;           /* MASTER: ON (the picture's brightness), OFF (left alone) */
         set_dirty = 1;
         lcd_sync();
         ui_draw(UI_KNOBS);
@@ -1593,6 +1696,7 @@ static void knob_turn(uint32_t k, int32_t d)
         d = d > 0 ? 1 : -1;
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
         bsrc_set((uint32_t)clamp((int32_t)pv[p] + d, 0, (int32_t)SRC_N));
+        lane_set(p);
         scr.ui_dirty |= UI_KNOBS | UI_HEAD;
         return;
     }
@@ -1606,13 +1710,12 @@ static void knob_turn(uint32_t k, int32_t d)
         scr.ui_dirty |= UI_KNOBS;
         return;
     }
-    if (seq.held && PDEF[p].lock) {           /* steps held: their locks, from each one's own value */
+    if (seq.held && PDEF[p].lock) {           /* steps held: their locks, from each one's own value (back to the
+                                              * base: no lock) */
         uint32_t s;
         for (s = 0; s < NSTEP; s++)
-            if (seq.held >> s & 1u) {
-                v = (int32_t)step_val(s, p) + d * step;
-                pat.lk[s][p] = (uint8_t)clamp(v, 0, PDEF[p].max);
-            }
+            if (seq.held >> s & 1u)
+                step_lock(s, p, (int32_t)step_val(s, p) + d * step);
         seq.turned |= seq.held;
         grow.on = 0;
         scr.ui_dirty |= UI_KNOBS | UI_STEPS;
@@ -1620,6 +1723,8 @@ static void knob_turn(uint32_t k, int32_t d)
     }
     v = (int32_t)pv[p] + d * step;
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
+    if (PDEF[p].lock)
+        lane_set(p);
     if (p == P_LENGTH || p == P_SWING)
         seq_set();
     scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u) | (p == P_AUTO ? UI_HEAD : 0u);
@@ -1649,15 +1754,20 @@ static void step_keys(void)                  /* the white keys: tap a step on or
     }
 }
 
+static uint32_t mids;                        /* the steps lit half (their locks): a test's */
 static void lights(void)
 {
     uint32_t i, lit = 1u << PAGE_BTN[ui.page], dim, klit = 0, kdim = 0, kmid = 0, len = pv[P_LENGTH] + 1u;
+    int lane = lane_p();
+    mids = 0;
     for (i = 0; i < NSTEP && i < len; i++) {
         uint32_t m = 1u << WK[i];
         if (pat.trig >> i & 1u)
             klit |= m;
-        else if (step_locked(i))
+        else if (lane < 0 ? step_locked(i) : pat.lk[i][lane] != NO_LOCK) {
             kmid |= m;
+            mids |= 1u << i;
+        }
         else
             kdim |= m;
         if (sq.playing && i == seq.step) {   /* the playing step: the other way round */
@@ -1804,6 +1914,7 @@ static void input(void)
         scr.ui_dirty |= UI_ALL;
     } else if (e[EN_ALGO]) {                 /* the source, from any page */
         src_set((cur_src + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)) % SRC_N);
+        lane_set(P_SRC);
         scr.ui_dirty |= UI_HEAD | UI_KNOBS;
     }
     for (k = 0; k < 4u; k++)
@@ -1945,6 +2056,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         sim.lcd_ms = (uint32_t)atoi(a);
     else if (!strcmp(cmd, "cam"))
         sim.nocam = !atoi(a);
+    else if (!strcmp(cmd, "oldscenes"))
+        sim_oldfmt = (uint8_t)atoi(a);
     else
         return 0;
     return 1;
@@ -2004,10 +2117,24 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "held"))
         *got = (int)seq.held;
-    else if (!strncmp(what, "lk", 2) && strchr(what, '_')) {   /* lkS_P: step S's lock of parameter P, -1 none */
+    else if (!strncmp(what, "lk", 2) && strchr(what, '_')) {   /* lkS_P: step S's value of parameter P, locked; -1
+                                                                * none */
         uint32_t st = (uint32_t)atoi(what + 2) % NSTEP, pp = (uint32_t)atoi(strchr(what, '_') + 1) % P_N;
-        *got = pat.lk[st][pp] == NO_LOCK ? -1 : pat.lk[st][pp];
-    } else
+        *got = pat.lk[st][pp] == NO_LOCK ? -1 : (int)step_val(st, pp);
+    } else if (!strncmp(what, "ofs", 3) && strchr(what, '_')) {   /* ofsS_P: the lock itself: its offset (0 none),
+                                                                  * or a name's number (-1 none) */
+        uint32_t st = (uint32_t)atoi(what + 3) % NSTEP, pp = (uint32_t)atoi(strchr(what, '_') + 1) % P_N;
+        uint32_t l = pat.lk[st][pp];
+        *got = !lk_rel(pp) ? (l == NO_LOCK ? -1 : (int)l) : l == NO_LOCK ? 0 : (int)l - LK_ZERO;
+    } else if (!strcmp(what, "lane"))        /* the parameter whose locked steps the keys show (-1: every lock) */
+        *got = lane_p();
+    else if (!strcmp(what, "master"))        /* the brightness the picture got from MASTER (4096 full) */
+        *got = (int)master_used;
+    else if (!strcmp(what, "midsteps"))      /* the steps whose keys are lit half (locks) */
+        *got = (int)mids;
+    else if (!strcmp(what, "nomaster"))
+        *got = set.no_master;
+    else
         return 0;
     return 1;
 }

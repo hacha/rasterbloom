@@ -1,0 +1,139 @@
+# Relative locks: a step's lock is an offset from its knob (the base), so the knob turned while the pattern plays
+# takes the locked steps with it. The step's value stops at the ends (the offset kept); HUE goes round; a parameter
+# with names (MIRROR, the source) is locked to one of them. Turned back to the base: no lock. A step with its own
+# source: offsets on that source's knobs. Scenes stored as an earlier version did (values) come in as offsets
+wait 300
+expect page 0
+expect p0 64
+# step 3: SPEED +20
+key w2 down
+wait 50
+turn K1 20
+key w2 up
+wait 50
+expect ofs2_0 20
+expect lk2_0 84
+expect p0 64
+expect trig 0
+# the base turned: the step with it; a moment, the keys show the steps that lock SPEED
+turn K1 10
+wait 20
+expect p0 74
+expect lk2_0 94
+expect lane 0
+expect midsteps 4
+wait 1100
+expect lane -1
+# at the end: the step stops at 127, its offset kept
+turn K1 60
+expect p0 127
+expect lk2_0 127
+expect ofs2_0 20
+turn K1 -60
+expect p0 67
+expect lk2_0 87
+# held again and turned back to the base: no lock
+key w2 down
+wait 50
+turn K1 -20
+key w2 up
+wait 50
+expect ofs2_0 0
+expect lk2_0 -1
+expect midsteps 0
+# HUE goes round: base 12, the step +3 (15); the base at 14, the step at 1
+turn K2 12
+expect p2 12
+key w2 down
+wait 50
+turn K2 3
+key w2 up
+wait 50
+expect ofs2_2 3
+expect lk2_2 15
+turn K2 2
+expect p2 14
+expect lk2_2 1
+# held and turned down to 0: the shorter way round, +2
+key w2 down
+wait 50
+turn K2 -1
+key w2 up
+wait 50
+expect lk2_2 0
+expect ofs2_2 2
+# a name (MIRROR, EFFECTS' second row): locked to it, the base's turn leaves it
+tap FX
+tap FX
+wait 50
+expect page 2
+expect row 1
+key w2 down
+wait 50
+turn K1 1
+key w2 up
+wait 50
+expect ofs2_13 1
+expect lk2_13 1
+turn K1 2
+expect p13 2
+expect lk2_13 1
+# a step with its own source (PLASMA): its S1 an offset on PLASMA's own (40), not on A's (TUNNEL's 48)
+tap SEL
+wait 50
+expect page 1
+expect p5 48
+key w5 down
+wait 50
+turn ALGO 1
+turn K1 10
+key w5 up
+wait 50
+expect lk5_16 1
+expect lk5_5 50
+expect ofs5_5 10
+turn K1 5
+expect p5 53
+expect lk5_5 50
+# PLASMA picked for A: the step follows its knob now
+turn ALGO 1
+expect p16 1
+expect p5 40
+expect lk5_5 50
+turn K1 4
+expect p5 44
+expect lk5_5 54
+# stored, restarted: the offsets kept
+press SAVE
+wait 800
+release SAVE
+wait 50
+reboot
+wait 300
+expect p5 44
+expect lk5_5 54
+expect ofs5_5 10
+expect lk2_2 0
+expect ofs2_2 2
+expect lk2_13 1
+# stored as an earlier version did (the locks values), restarted: offsets again, the same picture
+oldscenes 1
+press SAVE
+wait 800
+release SAVE
+wait 50
+oldscenes 0
+reboot
+wait 300
+expect p2 14
+expect lk2_2 0
+expect ofs2_2 2
+expect lk5_5 54
+expect ofs5_5 10
+expect lk5_16 1
+expect lk2_13 1
+expect ofs2_13 1
+tap SEL
+turn K1 -4
+expect p5 40
+expect lk5_5 50

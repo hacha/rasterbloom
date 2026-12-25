@@ -1,5 +1,5 @@
-# GLO: the settings page; K1 the frame rate in the header, K2 the load; kept across a restart. GLO again or HOME
-# leaves
+# GLO: the settings page; K1 the frame rate in the header, K2 the load, K4 MASTER on or off; kept across a
+# restart. GLO again or HOME leaves
 wait 600
 expect page 0
 tap GLO
@@ -24,3 +24,28 @@ wait 300
 expect page 0
 expect showload 0
 expect showfps 1
+# K4 MASTER: ON, MASTER sets the picture's brightness; OFF, the picture left full whatever MASTER is. Kept across a
+# restart
+master 0
+wait 100
+expect nomaster 0
+expect master 0
+tap GLO
+wait 100
+turn K4 -1
+wait 100
+expect nomaster 1
+expect master 4096
+tap GLO
+wait 300
+reboot
+wait 300
+expect nomaster 1
+expect master 4096
+tap GLO
+wait 100
+turn K4 1
+tap HOME
+wait 100
+expect nomaster 0
+expect master 0

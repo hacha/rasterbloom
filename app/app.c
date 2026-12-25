@@ -14,7 +14,8 @@
  * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (two rows: FX again), EDIT (colour),
  * ENV (what a step's hit does), SEQ (tempo, length, swing), LFO, ARP (growth), GLO (settings). SELECT goes along every
  * page and row in turn (WALK; the rule over the knobs shows where); the buttons are short cuts. K1..K4 the page's
- * knobs; MASTER the picture's brightness (SETTINGS K4 OFF: none).
+ * knobs (a wide value further a detent as they are spun: knob_pace); MASTER the picture's brightness (SETTINGS K4
+ * OFF: none).
  *
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
@@ -1681,10 +1682,39 @@ static void page_go(uint32_t pg)             /* a page's button: its first row; 
     page_to(pg, pg == ui.page && PAGE_NROWS[pg] > 1u ? (ui.row + 1u) % PAGE_NROWS[pg] : 0u);
 }
 
+/* a knob's pace, by the time between its detents (Walzwerk's): slow, one a detent, so a value is met exactly; faster,
+ * 2, 4, 8, 16 a detent (each value takes no more than its own top). A turn begun (after a quarter second's rest) or
+ * turned back starts slow; a pace that slows is taken at once, one that quickens halfway */
+static struct {
+    uint32_t at;                             /* (the last detent) */
+    float ms;                                /* (the time between detents) */
+    int32_t dir;
+} pace_st[4];
+
+static int32_t knob_pace(uint32_t k, int32_t d)
+{
+    uint32_t now = plat_ms(), gap = now - pace_st[k].at;
+    int32_t dir = d < 0 ? -1 : 1;
+    float each = (float)gap / (float)(d < 0 ? -d : d), ms = pace_st[k].ms;
+    if (dir != pace_st[k].dir || gap > 250u)
+        ms = 100.0f;
+    else
+        ms = each >= ms ? each : 0.5f * (ms + each);
+    pace_st[k].at = now, pace_st[k].ms = ms, pace_st[k].dir = dir;
+#ifdef PLAT_HOST
+    if (plat_host_exact)                     /* (a script's spin: exactly as given) */
+        return 1;
+#endif
+    return ms > 50.0f ? 1 : ms > 33.0f ? 2 : ms > 20.0f ? 4 : ms > 12.5f ? 8 : 16;
+}
+
+#define PACE_TOP 8                           /* a 0..127 value's (and an offset's): 16 detents end to end at the fastest */
+#define PACE_TEMPO 4                         /* TEMPO's, in BPM */
+
 static void knob_turn(uint32_t k, int32_t d)
 {
     uint32_t p = PAGE_P[ui.page][ui.row][k];
-    int32_t v, step;
+    int32_t v, step, pace = knob_pace(k, d);
     if (ui.page == PG_SET) {
         if (k == 0u)
             set.show_fps = d > 0;
@@ -1704,13 +1734,15 @@ static void knob_turn(uint32_t k, int32_t d)
     }
     if (p == P_NONE)
         return;
-    if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent */
-        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10, 400, 2400);
+    if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent, more when spun */
+        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO),
+                                    400, 2400);
         seq_set();
         scr.ui_dirty |= UI_KNOBS;
         return;
     }
-    step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : (d > 2 || d < -2) ? 4 : (d > 1 || d < -1) ? 2 : 1;
+    /* the wide values one a detent, more when spun; the names and the narrow ones (HUE, LENGTH, SWING) always one */
+    step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */

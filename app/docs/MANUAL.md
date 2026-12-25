@@ -111,7 +111,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 4 | ALGO | Picks the main picture source, from any page. |
 | 5 | OCT− | Tap it in time to set the tempo. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
-| 7 | K1 to K4 | Turn the four values at the bottom of the screen. |
+| 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time. |
 | 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
 | 8 | SEL | SOURCE page: the current source's four knobs. |
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
@@ -324,7 +324,7 @@ Say SPEED is at 64 and you set a step to +20: that step plays 84. Turn SPEED to 
 
 A step's value stops at the minimum and maximum, but the difference is kept, so when the knob comes back, the step is the base plus the difference again. HUE and B HUE go round: HUE at 14 with +3 plays 1.
 
-Turning a knob while you hold a step changes the difference shown on the panel, one for one. When the step's value is stopped at an end, only the number may change, not the picture. Bring the difference back to 0 to remove that lock.
+Turning a knob while you hold a step changes the difference shown on the panel. When the step's value is stopped at an end, only the number may change, not the picture. Bring the difference back to 0 to remove that lock.
 
 | While holding steps | What happens |
 | --- | --- |
@@ -348,7 +348,7 @@ Press SEQ for the SEQUENCE page. AUTO and ORDER, on its second row, are explaine
 
 | Parameter | What it does |
 | --- | --- |
-| TEMPO | 40 to 240 BPM, one BPM per click. |
+| TEMPO | 40 to 240 BPM: one BPM per click turned slowly, up to 4 turned fast. |
 | LENGTH | 1 to 16 steps. |
 | SWING | 50 (straight) to 75. |
 

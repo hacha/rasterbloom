@@ -1,0 +1,54 @@
+# Knobs spun: a wide value (0..127) moves one a detent turned slowly, more (up to 8) turned fast; a turn begun or
+# turned back starts slow. The names and the narrow values (HUE) always one a detent. TEMPO up to 4 BPM a detent.
+# A held step's offset goes the same way. (turn's third number: the time between detents, 80 ms if left out)
+wait 300
+expect page 0
+expect p0 64
+# slowly: exactly one a detent
+turn K1 20
+expect p0 84
+turn K1 -20
+expect p0 64
+# fast (10 ms a detent): 1, 1, 4, 4, 8, 8 (quickening halfway each detent); at the top it stops
+turn K1 6 10
+expect p0 90
+turn K1 20 10
+expect p0 127
+# turned back: slow again, one
+turn K1 -1 10
+expect p0 126
+# a script's spin: exactly as given
+spin K1 -50
+expect p0 76
+# HUE (0..15): one a detent, however fast
+turn K2 5 10
+expect p2 5
+# a name (PALETTE): one a detent, however fast
+tap EDIT
+expect page 3
+turn K1 3 10
+expect p1 3
+# TEMPO: one BPM slowly, up to 4 fast
+tap SEQ
+expect page 5
+expect bpm 1200
+turn K1 5
+expect bpm 1250
+turn K1 10 10
+expect bpm 1600
+turn K1 -1
+expect bpm 1590
+# a step held, FEEDBACK spun: its offset fast, as far as it goes; slowly back to 0: no lock
+tap HOME
+expect p11 0
+key w0 down
+wait 50
+turn K3 30 10
+expect ofs0_11 127
+turn K3 -127
+key w0 up
+wait 50
+expect ofs0_11 0
+expect lk0_11 -1
+expect trig 0
+expect p11 0

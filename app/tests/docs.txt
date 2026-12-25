@@ -1,5 +1,6 @@
 # The manual's screenshots (app/docs/img):
 #   ./build.sh --host, then app/build/host/rasterbloom_host app/tests/docs.txt app/docs/img
+#   then python3 tools/manual_figs.py (img/panel.svg, the panel with screen-playing.png in it)
 master 4096
 wait 300
 # the solid, in NEON, with turning trails

@@ -601,8 +601,8 @@ static void grow_change(uint32_t n)          /* n changes now */
             int32_t w = (int32_t)(max / 5u + 1u);
             if (PDEF[p].kind == PK_ENUM)
                 step_lock(s, p, (int32_t)(rnd() % (max + 1u)));
-            else
-                step_nudge(s, p, (int32_t)(rnd() % (uint32_t)(2 * w + 1)) - w);
+            else                             /* (from the value seen: no change past an end, hidden until later) */
+                step_lock(s, p, (int32_t)step_val(s, p) + (int32_t)(rnd() % (uint32_t)(2 * w + 1)) - w);
         }
     }
 }

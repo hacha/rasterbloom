@@ -101,29 +101,31 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 
 ## 5. Controls and lights
 
-| Control | What it does |
-| --- | --- |
-| HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
-| SEL | SOURCE page: the current source's four knobs. |
-| REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
-| FX | EFFECTS page, two rows. |
-| EDIT | COLOUR page. |
-| ENV | HIT page: what a step does to the picture. |
-| SEQ | SEQUENCE page, two rows. |
-| LFO | LFO page, two rows. |
-| ARP | GROWTH page. Once there, it also changes the pattern or takes it back. |
-| GLO | SETTINGS. |
-| K1 to K4 | Turn the four values at the bottom of the screen. |
-| ALGO | Picks the main picture source, from any page. |
-| SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
-| PRESET | Picks a scene (1 to 16). |
-| MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
-| PLAY | Starts and stops the sequencer. |
-| OCT− | Tap it in time to set the tempo. |
-| OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
-| SAVE | Hold it to store the scene. |
-| White keys | The 16 steps, left to right. |
-| Black keys | Effects, for as long as you hold them. |
+![The FM-1's panel with its parts numbered 1 to 12: 1 MASTER, 2 SELECT, 3 PRESETS, 4 ALGORITHM, 5 OCT− and OCT+, 6 the screen, 7 K1 to K4, 8 the page buttons (FX, SEL, ENV, LFO, EDIT, GLO, HOME, ARP, SEQ, REC; coloured), 9 SAVE, 10 PLAY, 11 the black keys, 12 the white keys](img/panel.svg "The panel. The coloured buttons are short cuts to pages")
+
+| No. | Control | What it does |
+| --- | --- | --- |
+| 1 | MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
+| 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
+| 3 | PRESET | Picks a scene (1 to 16). |
+| 4 | ALGO | Picks the main picture source, from any page. |
+| 5 | OCT− | Tap it in time to set the tempo. |
+| 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
+| 7 | K1 to K4 | Turn the four values at the bottom of the screen. |
+| 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
+| 8 | SEL | SOURCE page: the current source's four knobs. |
+| 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
+| 8 | FX | EFFECTS page, two rows. |
+| 8 | EDIT | COLOUR page. |
+| 8 | ENV | HIT page: what a step does to the picture. |
+| 8 | SEQ | SEQUENCE page, two rows. |
+| 8 | LFO | LFO page, two rows. |
+| 8 | ARP | GROWTH page. Once there, it also changes the pattern or takes it back. |
+| 8 | GLO | SETTINGS. |
+| 9 | SAVE | Hold it to store the scene. |
+| 10 | PLAY | Starts and stops the sequencer. |
+| 11 | Black keys | Effects, for as long as you hold them. |
+| 12 | White keys | The 16 steps, left to right. |
 
 SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT, SEQUENCE 1/2, LFO 1/2, GROWTH, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
@@ -149,9 +151,9 @@ The pages are listed in the order SELECT visits them.
 | Page (button) | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
 | HOME (HOME) | 1 | SPEED | HUE | FEEDBACK | MIX |
-| SOURCE (SEL) | 1 | The current source's four knobs (the names change with the source; see 6. Picture sources) | | | |
+| SOURCE (SEL) | 1 | Per source | Per source | Per source | Per source |
 | LAYER (REC) | 1 | B SOURCE | B HUE | BLEND | MIX |
-| LAYER (REC) | 2 | The four knobs of layer B's source | | | |
+| LAYER (REC) | 2 | Per B's source | Per B's source | Per B's source | Per B's source |
 | EFFECTS (FX) | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
 | EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
@@ -163,7 +165,7 @@ The pages are listed in the order SELECT visits them.
 | GROWTH (ARP) | 1 | CHANCE | EVOLVE | EVERY | RETURN |
 | SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
 
-What changes while you hold a white key is in the table in 8. Steps and hits.
+The knobs on SOURCE and on LAYER's second row change their names and jobs with the source (see 6. Picture sources). What changes while you hold a white key is in the table in 8. Steps and hits.
 
 ### Lights
 

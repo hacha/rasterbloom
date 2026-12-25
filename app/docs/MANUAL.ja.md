@@ -101,29 +101,31 @@ FM-1 の画面の上側には映像が表示されます。下側はパネルで
 
 ## 5. 操作とランプ
 
-| 操作子 | 働き |
-| --- | --- |
-| HOME | よく使う SPEED、HUE、FEEDBACK、MIX |
-| SEL | SOURCE ページ。今のソースの 4 つのノブ |
-| REC | LAYER ページ（2 段）。レイヤー B（電源を入れるときの使い方は 12. 困ったとき） |
-| FX | EFFECTS ページ（2 段） |
-| EDIT | COLOUR ページ |
-| ENV | HIT ページ。ステップで映像がどう反応するか |
-| SEQ | SEQUENCE ページ（2 段） |
-| LFO | LFO ページ（2 段） |
-| ARP | GROWTH ページ。このページにいるときは、パターンを変える・戻す操作にもなる |
-| GLO | SETTINGS |
-| K1〜K4 | 画面下の 4 つの値を回して変える |
-| ALGO | どのページからでもメインの映像ソースを選ぶ |
-| SELECT | すべてのページと段を順に巡る。SEL ボタンとは別のノブ |
-| PRESET | シーンを選ぶ（1〜16） |
-| MASTER | 映像の明るさ。SETTINGS で OFF にできる（11. 設定） |
-| PLAY | シーケンサーの開始と停止 |
-| OCT− | 拍に合わせて叩くとテンポになる |
-| OCT+ | 再生中に最初のステップへ戻る。待っているシーンもこのとき切り替わる |
-| SAVE | 長押しでシーンを保存 |
-| 白鍵 | 左から順に 16 ステップ |
-| 黒鍵 | 押さえている間だけかかるエフェクト |
+![FM-1 のパネルの各部分に 1 から 12 の番号。1 MASTER、2 SELECT、3 PRESETS、4 ALGORITHM、5 OCT− と OCT+、6 画面、7 K1〜K4、8 ページのボタン（FX、SEL、ENV、LFO、EDIT、GLO、HOME、ARP、SEQ、REC。色つき）、9 SAVE、10 PLAY、11 黒鍵、12 白鍵](img/panel.svg "パネル。色つきのボタンはページへの近道")
+
+| 番号 | 操作子 | 働き |
+| --- | --- | --- |
+| 1 | MASTER | 映像の明るさ。SETTINGS で OFF にできる（11. 設定） |
+| 2 | SELECT | すべてのページと段を順に巡る。SEL ボタンとは別のノブ |
+| 3 | PRESET | シーンを選ぶ（1〜16） |
+| 4 | ALGO | どのページからでもメインの映像ソースを選ぶ |
+| 5 | OCT− | 拍に合わせて叩くとテンポになる |
+| 5 | OCT+ | 再生中に最初のステップへ戻る。待っているシーンもこのとき切り替わる |
+| 7 | K1〜K4 | 画面下の 4 つの値を回して変える |
+| 8 | HOME | よく使う SPEED、HUE、FEEDBACK、MIX |
+| 8 | SEL | SOURCE ページ。今のソースの 4 つのノブ |
+| 8 | REC | LAYER ページ（2 段）。レイヤー B（電源を入れるときの使い方は 12. 困ったとき） |
+| 8 | FX | EFFECTS ページ（2 段） |
+| 8 | EDIT | COLOUR ページ |
+| 8 | ENV | HIT ページ。ステップで映像がどう反応するか |
+| 8 | SEQ | SEQUENCE ページ（2 段） |
+| 8 | LFO | LFO ページ（2 段） |
+| 8 | ARP | GROWTH ページ。このページにいるときは、パターンを変える・戻す操作にもなる |
+| 8 | GLO | SETTINGS |
+| 9 | SAVE | 長押しでシーンを保存 |
+| 10 | PLAY | シーケンサーの開始と停止 |
+| 11 | 黒鍵 | 押さえている間だけかかるエフェクト |
+| 12 | 白鍵 | 左から順に 16 ステップ |
 
 SELECT は、HOME、SOURCE、LAYER 1/2、EFFECTS 1/2、COLOUR、HIT、SEQUENCE 1/2、LFO 1/2、GROWTH、SETTINGS の順にページを巡ります。1/2 は、そのページの 2 つの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。
 
@@ -149,9 +151,9 @@ SELECT で巡る順に並べています。
 | ページ（ボタン） | 段 | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
 | HOME（HOME） | 1 | SPEED | HUE | FEEDBACK | MIX |
-| SOURCE（SEL） | 1 | 今のソースの 4 つのノブ（名前はソースで変わる。6. 映像のソース） | | | |
+| SOURCE（SEL） | 1 | ソースごと | ソースごと | ソースごと | ソースごと |
 | LAYER（REC） | 1 | B SOURCE | B HUE | BLEND | MIX |
-| LAYER（REC） | 2 | レイヤー B のソースの 4 つのノブ | | | |
+| LAYER（REC） | 2 | B のソースごと | B のソースごと | B のソースごと | B のソースごと |
 | EFFECTS（FX） | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
 | EFFECTS（FX） | 2 | MIRROR | MOSAIC | – | GLITCH |
 | COLOUR（EDIT） | 1 | PALETTE | HUE | CYCLE | LIGHT |
@@ -163,7 +165,7 @@ SELECT で巡る順に並べています。
 | GROWTH（ARP） | 1 | CHANCE | EVOLVE | EVERY | RETURN |
 | SETTINGS（GLO） | 1 | FPS | LOAD | RESET | MASTER |
 
-白鍵を押さえている間に変わる操作は、8. ステップとヒットの表にまとめています。
+SOURCE と LAYER の 2 段目のノブは、ソースごとに名前と働きが変わります（6. 映像のソース）。白鍵を押さえている間に変わる操作は、8. ステップとヒットの表にまとめています。
 
 ### ランプ
 

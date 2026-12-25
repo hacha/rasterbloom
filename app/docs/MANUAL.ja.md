@@ -426,6 +426,8 @@ AUTO は空のシーンを飛ばします。残したい変更は、切り替わ
 
 GLO を押すと SETTINGS になります。GLO をもう一度押すか、ほかのページのボタンを押すか、SELECT を左に回すと抜けます。ノブの上の線はほかのページと同じで、SETTINGS はバーの列の最後にあたります。
 
+SETTINGS の間も映像は止まらず、文字の後ろに暗く、色を落として映ります。ヘッダーとステップの列も、ほかのページと同じように出ます。
+
 | ノブ | 項目 | 働き |
 | --- | --- | --- |
 | K1 | FPS | ヘッダーにコマ数を表示 |
@@ -441,7 +443,7 @@ K1、K2、K4 は右に回すと ON、左で OFF です。K3 は右で SCENE、�
 
 保存してあるシーンは、もう一度 SAVE を長押しするまで変わりません。長押しすると、リセットしたシーンが保存されます。RESET はリセット後、SETTINGS を抜けたとき、別のシーンに切り替わったときに OFF へ戻り、SAVE の長押しで何が起きるか、何が起きたかはこのページに表示されます。
 
-![SETTINGS ページ。USB CAMERA: SENDING と表示され、FPS、LOAD、RESET は OFF、MASTER は ON](img/screen-settings.png "SETTINGS")
+![SETTINGS ページ。暗くした映像の上に USB CAMERA: SENDING と表示され、FPS、LOAD、RESET は OFF、MASTER は ON](img/screen-settings.png "SETTINGS")
 
 ---
 

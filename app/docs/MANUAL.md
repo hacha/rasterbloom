@@ -426,6 +426,8 @@ AUTO skips empty scenes. Store any changes you want to keep before it moves on.
 
 Press GLO for SETTINGS. Press GLO again, press any page button or turn SELECT back to leave. The line above the knobs is the same as on the other pages, with SETTINGS at the end of the row of bars.
 
+The picture keeps going behind the page's words, darker and with less colour. The header and the row of steps show as on the other pages.
+
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | K1 | FPS | Shows the frame rates in the header. |
@@ -441,7 +443,7 @@ To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sourc
 
 The stored scene doesn't change until you hold SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in, and the page tells you each time what a long SAVE will do or has done.
 
-![The SETTINGS page: USB CAMERA: SENDING, with FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
+![The SETTINGS page: USB CAMERA: SENDING over the darkened picture, with FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
 
 ---
 

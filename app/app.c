@@ -1101,7 +1101,6 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
 static uint16_t band_px[240u * BAND] PLAT_POOL;
 enum { UI_HEAD = 1u, UI_STEPS = 2u, UI_KNOBS = 4u, UI_ALL = 7u };
 static struct {
-    uint8_t on;                              /* the picture and the panel on the screen (not the settings page) */
     uint8_t fresh;                           /* a picture made since the screen's last started */
     uint32_t band, left;                     /* the next band; bands of the picture still to send */
     uint32_t parts, ui_run;                  /* panel rows sent; in a row */
@@ -1112,15 +1111,39 @@ static struct {
     int32_t rnd, enc, bytes;                 /* smoothed: render and encode (us), the JPEG's size */
 } scr;
 
-static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to the screen */
+#define SET_DIM 88u                          /* SETTINGS: the picture behind its words, this much of 256 as bright */
+static uint16_t dpal[256];                   /* (and half as coloured) */
+static void dim_palette(void)
+{
+    uint32_t i;
+    for (i = 0; i < 256u; i++) {
+        uint32_t c = (uint32_t)(bpal[i] >> 8 | (bpal[i] & 0xFFu) << 8), r = (c >> 11) << 3, g = (c >> 5 & 63u) << 2,
+                 b = (c & 31u) << 3, y = (r * 77u + g * 150u + b * 29u) >> 8;
+        r = (r + y) * SET_DIM >> 9, g = (g + y) * SET_DIM >> 9, b = (b + y) * SET_DIM >> 9;
+        dpal[i] = swap16((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+    }
+}
+
+static void settings_text(void);
+
+static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to the screen (SETTINGS: darker, its
+                                              * words over it) */
 {
     const uint8_t *src = frm[shown] + b * 30u * FB_W;
-    uint32_t r, x;
+    const uint16_t *pl = bpal;
+    uint16_t *out = band_px;
+    uint32_t r, x, set_pg = ui.page == PG_SET;
+    if (set_pg) {
+        dim_palette();
+        pl = dpal;
+        cv_begin(240, BAND, C_BLACK);
+        out = cv_px;
+    }
     for (r = 0; r < 30u; r += 2u) {
-        uint16_t *o0 = band_px + (r / 2u * 3u) * 240u, *o1 = o0 + 240u, *o2 = o1 + 240u;
+        uint16_t *o0 = out + (r / 2u * 3u) * 240u, *o1 = o0 + 240u, *o2 = o1 + 240u;
         const uint8_t *s0 = src + r * FB_W, *s1 = s0 + FB_W;
         for (x = 0; x < FB_W; x += 2u) {     /* 2 pixels -> 3, 2 rows -> 3 */
-            uint16_t a = bpal[s0[x]], c = bpal[s0[x + 1u]], d = bpal[s1[x]], e = bpal[s1[x + 1u]];
+            uint16_t a = pl[s0[x]], c = pl[s0[x + 1u]], d = pl[s1[x]], e = pl[s1[x + 1u]];
             uint32_t ox = x / 2u * 3u;
             o0[ox] = o0[ox + 1u] = o1[ox] = o1[ox + 1u] = a;
             o0[ox + 2u] = o1[ox + 2u] = c;
@@ -1128,7 +1151,13 @@ static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to
             o2[ox + 2u] = e;
         }
     }
-    lcd_blit(0, b * BAND, 240, BAND, band_px);
+    if (set_pg) {
+        cv_oy = -(int32_t)(b * BAND);
+        settings_text();
+        cv_oy = 0;
+        cv_blit(0, b * BAND);
+    } else
+        lcd_blit(0, b * BAND, 240, BAND, band_px);
 }
 
 static void ui_draw(uint32_t part);
@@ -1148,7 +1177,7 @@ static void scr_feed(void)                   /* one part to the screen, if it ha
                                               * picture, else a panel row that changed, else a new picture's first band */
 {
     uint32_t p;
-    if (!scr.on || !lcd_free())
+    if (!lcd_free())
         return;
     if (!scr.left && scr.fresh && (!(scr.ui_dirty & UI_ALL) || scr.ui_run >= 3u)) {
         scr.fresh = 0;
@@ -1637,29 +1666,29 @@ static void scr_second(void)                 /* once a second: the rates, the lo
 }
 
 /* ------------------------------------------------------------- settings page --- */
-static void draw_settings(void)              /* the whole screen: the knobs at the foot as on the other pages */
+static void settings_text(void)              /* SETTINGS' words, over the picture (pic_band: a band of them) */
 {
-    uint32_t band;
-    for (band = 0; band < 3u; band++) {      /* the top 171 rows */
-        cv_begin(240, 57, C_BLACK);
-        cv_oy = -(int32_t)(band * 57u);
-        cv_text(8, 10, &FONT_M, "SETTINGS", C_WHITE);
-        cv_text(8, 46, &FONT_XS, plat_video_on() ? "USB CAMERA: SENDING" : "USB CAMERA: NOT TAKEN", C_GRAY);
-        cv_text(8, 64, &FONT_XS, "FPS AND LOAD: IN THE HEADER", C_DIM);
-        if (ui.reset) {                      /* K3 SCENE: what a long SAVE does; done: what was done */
-            char t[40], *p = t;
-            put_str(&p, "SCENE ");
-            put_uint(&p, scn.cur + 1u);
-            put_str(&p, ui.reset == 1u ? ": HOLD SAVE TO RESET" : ui.reset == 2u ? " RESET, NOT STORED" : " STORED");
-            *p = 0;
-            cv_text(8, 100, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
-            if (ui.reset == 2u)
-                cv_text(8, 118, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
-        }
-        cv_blit(0, band * 57u);
-        cv_oy = 0;
+    cv_text(8, 10, &FONT_M, "SETTINGS", C_WHITE);
+    cv_text(8, 46, &FONT_XS, plat_video_on() ? "USB CAMERA: SENDING" : "USB CAMERA: NOT TAKEN", C_GRAY);
+    cv_text(8, 64, &FONT_XS, "FPS AND LOAD: IN THE HEADER", C_GRAY);
+    if (ui.reset) {                          /* K3 SCENE: what a long SAVE does; done: what was done */
+        char t[40], *p = t;
+        put_str(&p, "SCENE ");
+        put_uint(&p, scn.cur + 1u);
+        put_str(&p, ui.reset == 1u ? ": HOLD SAVE TO RESET" : ui.reset == 2u ? " RESET, NOT STORED" : " STORED");
+        *p = 0;
+        cv_text(8, 100, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
+        if (ui.reset == 2u)
+            cv_text(8, 118, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
     }
+}
+
+static void draw_settings(void)              /* the picture goes on under the words (pic_band), the header and the
+                                              * steps as on the other pages; the knobs at once, the words with the
+                                              * picture's next pass */
+{
     ui_draw(UI_KNOBS);
+    scr.fresh = 1;
 }
 
 /* ------------------------------------------------------------------- input --- */
@@ -1730,6 +1759,7 @@ static void knob_turn(uint32_t k, int32_t d)
         set_dirty = 1;
         lcd_sync();
         ui_draw(UI_KNOBS);
+        scr.ui_dirty |= UI_HEAD;             /* (FPS, LOAD: in the header, under the page's words) */
         return;
     }
     if (p == P_NONE)
@@ -2080,7 +2110,6 @@ static void run(void)                        /* every pass of the main loop: the
         scn.msg = 0;
         scr.ui_dirty |= UI_HEAD;
     }
-    scr.on = ui.page != PG_SET;
     if (seq.step != st)
         scr.ui_dirty |= UI_STEPS;
     now3 = plat_ms() * 3u;                   /* (thirds of a millisecond: 100 a picture) */

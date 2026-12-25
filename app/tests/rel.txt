@@ -21,7 +21,7 @@ wait 20
 expect p0 74
 expect lk2_0 94
 expect lane 0
-expect midsteps 4
+expect locksteps 4
 wait 1100
 expect lane -1
 # at the end: the step stops at 127, its offset kept
@@ -29,18 +29,28 @@ turn K1 60
 expect p0 127
 expect lk2_0 127
 expect ofs2_0 20
+# held there and turned: the offset moves as the panel shows it (+21, then +19), the lock kept
+key w2 down
+wait 50
+turn K1 1
+expect ofs2_0 21
+turn K1 -2
+key w2 up
+wait 50
+expect ofs2_0 19
+expect lk2_0 127
 turn K1 -60
 expect p0 67
-expect lk2_0 87
+expect lk2_0 86
 # held again and turned back to the base: no lock
 key w2 down
 wait 50
-turn K1 -20
+turn K1 -19
 key w2 up
 wait 50
 expect ofs2_0 0
 expect lk2_0 -1
-expect midsteps 0
+expect locksteps 0
 # HUE goes round: base 12, the step +3 (15); the base at 14, the step at 1
 turn K2 12
 expect p2 12

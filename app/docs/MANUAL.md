@@ -61,7 +61,7 @@ Connect the FM-1 to your computer with a USB cable. It shows up as a camera name
 
 Choose that camera in any app that takes a webcam, such as OBS, a web browser or video software. The picture is 16:9, 320 × 180, at about 30 frames a second.
 
-The camera gets the picture only, without the panel. MASTER sets how bright the picture is, on the camera and on the FM-1's screen, all the way down to black.
+The camera gets the picture only, without the panel. MASTER sets how bright the picture is, on the camera and on the FM-1's screen, all the way down to black. If you don't want MASTER to do that, turn it off in SETTINGS (see 11. Settings).
 
 ---
 
@@ -91,9 +91,11 @@ The header can show these.
 
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
-While you hold a step, the values that step has of its own are bright, and the others are dim.
+While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
-![A held step: the header reads STEP 11 SOLID, HUE 5 and FEEDBACK 92 are bright while SPEED and MIX are dim](img/screen-step.png "Holding a step shows its own values")
+The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
+
+![A held step: the header reads STEP 11 SOLID, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ---
 
@@ -115,7 +117,7 @@ While you hold a step, the values that step has of its own are bright, and the o
 | ALGO | Picks the main picture source, from any page. |
 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
 | PRESET | Picks a scene (1 to 16). |
-| MASTER | The picture's brightness. |
+| MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
 | PLAY | Starts and stops the sequencer. |
 | OCT− | Tap it in time to set the tempo. |
 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
@@ -127,12 +129,51 @@ SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFEC
 
 The page buttons are shortcuts to places along the way. On a page with two rows, press its button again to move to the other row.
 
+### What each hand does while playing
+
+While you play, you watch the projector more than the FM-1. The white keys, the left-hand controls and the black keys work the same on every page, and your right hand stays on HOME's knobs.
+
+| Where | Takes care of | What it does |
+| --- | --- | --- |
+| White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock (see 8. Steps and hits). |
+| Left hand: PRESET, ALGO, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
+| Right hand: K1 to K4 on HOME (SPEED, HUE, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
+| Black keys | The moment | Effects for as long as you hold them (see 7. Effects and colour). |
+
+From any other page, press HOME while you're not holding a step, or turn SELECT all the way left, to get back to HOME.
+
+### Every page's knobs
+
+The pages are listed in the order SELECT visits them.
+
+| Page (button) | Row | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- | --- |
+| HOME (HOME) | 1 | SPEED | HUE | FEEDBACK | MIX |
+| SOURCE (SEL) | 1 | The current source's four knobs (the names change with the source; see 6. Picture sources) | | | |
+| LAYER (REC) | 1 | B SOURCE | B HUE | BLEND | MIX |
+| LAYER (REC) | 2 | The four knobs of layer B's source | | | |
+| EFFECTS (FX) | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
+| EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
+| COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
+| HIT (ENV) | 1 | PUNCH | FLASH | SHIFT | DECAY |
+| SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | – |
+| SEQUENCE (SEQ) | 2 | AUTO | ORDER | – | – |
+| LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
+| LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
+| GROWTH (ARP) | 1 | CHANCE | EVOLVE | EVERY | RETURN |
+| SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
+
+What changes while you hold a white key is in the table in 8. Steps and hits.
+
+### Lights
+
 | Light | Meaning |
 | --- | --- |
 | Page button | Lit for the page you're on, however you got there. The other buttons glow dimly. |
 | PLAY | Green while the sequencer plays. |
 | OCT− | Flashes on each beat while playing. |
-| White keys | Lit: the step is on. Dim: off. Half lit: off, but with its own settings. |
+| White keys | Lit: the step is on. Dim: off. Half lit: off, but with locks. |
+| White keys just after a knob turn | For about a second after you turn a knob without holding a step, only the steps that lock that knob's setting are lit, and the others are dim: you see which steps move with the knob. Then the keys go back to normal. |
 | Playing step | Its key swaps: a lit key goes dark, and others light up. |
 | Black keys | Dim, and lit while held. |
 
@@ -273,17 +314,31 @@ Press ENV to choose what a hit does.
 
 ### A step's own settings
 
-Hold a white key and turn a knob: that step now has its own value, which applies while it plays. This is called a **lock**, and you can hold several keys at once. While you hold a key, the picture shows that step, even when stopped.
+Hold a white key and turn a knob: that step now has its own value. This is called a **lock**, and you can hold several keys at once. While you hold a key, the picture shows that step, even when stopped.
+
+A lock remembers how far the step is from the knob's own value (the base), and the panel shows it as +5 or −20. Turn a knob without holding a step, and the locked steps move with it, each keeping its difference.
+
+Say SPEED is at 64 and you set a step to +20: that step plays 84. Turn SPEED to 74, and the step plays 94. Your hand on the knob and the pattern add up, so the locked steps don't fall out of your hand's movement.
+
+A step's value stops at the minimum and maximum, but the difference is kept, so when the knob comes back, the step is the base plus the difference again. HUE and B HUE go round: HUE at 14 with +3 plays 1.
+
+Turning a knob while you hold a step changes the difference shown on the panel, one for one. When the step's value is stopped at an end, only the number may change, not the picture. Bring the difference back to 0 to remove that lock.
 
 | While holding steps | What happens |
 | --- | --- |
-| Turn K1 to K4 | Locks the values on this row. Change page or row first to reach others. |
+| Turn K1 to K4 | Locks the values on this row, as differences from the base (or the chosen one, for settings picked by name). Change page or row first to reach others. |
 | Turn ALGO | Locks a different main picture source. |
 | Press HOME | Clears the held steps' locks. |
+
+Settings you pick by name, such as ALGO (the main source), B SOURCE, PALETTE, MIRROR and BLEND, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and HOME is the way to remove such a lock.
+
+On a step with its own source, locked with ALGO, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
 You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+
+Scenes saved by earlier versions load with exactly the same picture. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
@@ -307,7 +362,7 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, or a setting from the HOME, SOURCE, LAYER, EFFECTS, COLOUR or HIT pages, or the source itself. B's own knobs are listed with "B " in front. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS, COLOUR or HIT pages, the source itself, or CHANCE. B's own knobs are listed with "B " in front. |
 | RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
@@ -374,14 +429,17 @@ Press GLO for SETTINGS. Press GLO again, press any page button or turn SELECT ba
 | K1 | FPS | Shows the frame rates in the header. |
 | K2 | LOAD | Shows how busy the FM-1 is in the header. |
 | K3 | RESET | OFF, or SCENE to start the current scene over with a long press of SAVE. |
+| K4 | MASTER | ON (the default): MASTER sets the picture's brightness. OFF: MASTER does nothing, and the picture stays at full brightness. |
 
-Turn K1 or K2 right for ON and left for OFF, and K3 right for SCENE and left for OFF. The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
+Turn K1, K2 or K4 right for ON and left for OFF, and K3 right for SCENE and left for OFF. FPS, LOAD and MASTER are saved when you leave SETTINGS, and stay that way after power off.
+
+The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
 
 To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sources, layer B, the steps and their locks go back to how they were when Rasterbloom was first installed, while the tempo, AUTO and ORDER stay as they are.
 
 The stored scene doesn't change until you hold SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in, and the page tells you each time what a long SAVE will do or has done.
 
-![The SETTINGS page: USB CAMERA: SENDING, with FPS, LOAD and RESET all OFF](img/screen-settings.png "SETTINGS")
+![The SETTINGS page: USB CAMERA: SENDING, with FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
 
 ---
 
@@ -390,6 +448,7 @@ The stored scene doesn't change until you hold SAVE again, which stores the rese
 | Problem | What to try |
 | --- | --- |
 | The picture is black | Turn MASTER up, and check that you're not holding the BLACK key. |
+| Turning MASTER doesn't change the brightness | Check that MASTER in SETTINGS isn't OFF (see 11. Settings). |
 | Layer B doesn't show | Raise MIX on HOME, and check that B SOURCE on the LAYER page isn't OFF. |
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |

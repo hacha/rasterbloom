@@ -193,7 +193,7 @@ static struct {
     uint32_t lane, lane_ms;                  /* a lockable knob just turned (not a step's): its parameter + 1, when */
 } ui;
 
-#define LANE_MS 1000u                        /* that long the step keys light the steps that lock it */
+#define LANE_MS 1000u                        /* that long the step keys light only the steps that lock it */
 static int lane_p(void)                      /* the parameter whose locks the keys show, or -1: every lock */
 {
     return ui.lane && plat_ms() - ui.lane_ms < LANE_MS ? (int)ui.lane - 1 : -1;
@@ -366,6 +366,26 @@ static int lk_ok(uint32_t p, uint32_t l)     /* a stored lock that can be */
 static uint32_t step_base(uint32_t s, uint32_t p) { return base_of(pv, sv, svb, pat.lk[s], p); }
 static uint32_t step_val(uint32_t s, uint32_t p) { return lk_over(p, step_base(s, p), pat.lk[s][p]); }
 static void step_lock(uint32_t s, uint32_t p, int32_t v) { pat.lk[s][p] = lk_make(p, step_base(s, p), v); }
+
+static void step_nudge(uint32_t s, uint32_t p, int32_t d)   /* step s's lock of p moved by d: its offset, as the panel
+                                                              * shows it (beyond an end too; 0: no lock); a name's:
+                                                              * the next ones */
+{
+    int32_t n = (int32_t)PDEF[p].max + 1, o;
+    uint32_t l = pat.lk[s][p];
+    if (!lk_rel(p)) {
+        step_lock(s, p, (int32_t)step_val(s, p) + d);
+        return;
+    }
+    o = (l == NO_LOCK ? 0 : (int32_t)l - LK_ZERO) + d;
+    if (lk_round(p)) {
+        o = (o % n + n) % n;
+        if (o >= n / 2)
+            o -= n;
+    } else
+        o = clamp(o, 1 - n, n - 1);
+    pat.lk[s][p] = o ? (uint8_t)(o + LK_ZERO) : (uint8_t)NO_LOCK;
+}
 
 #define GRAB_MS 200u                         /* a step key held this long (or a knob turned) shows the step's picture */
 static int32_t show_step(void)               /* the step the panel and the picture show: the first held, or -1 */
@@ -578,12 +598,11 @@ static void grow_change(uint32_t n)          /* n changes now */
             pat.trig ^= (uint16_t)m;
         } else {
             uint32_t p = GROW_P[rnd() % NGROW], max = PDEF[p].max;
-            int32_t v = (int32_t)step_val(s, p), w = (int32_t)(max / 5u + 1u);
+            int32_t w = (int32_t)(max / 5u + 1u);
             if (PDEF[p].kind == PK_ENUM)
-                v = (int32_t)(rnd() % (max + 1u));
+                step_lock(s, p, (int32_t)(rnd() % (max + 1u)));
             else
-                v += (int32_t)(rnd() % (uint32_t)(2 * w + 1)) - w;
-            step_lock(s, p, v);
+                step_nudge(s, p, (int32_t)(rnd() % (uint32_t)(2 * w + 1)) - w);
         }
     }
 }
@@ -1710,12 +1729,12 @@ static void knob_turn(uint32_t k, int32_t d)
         scr.ui_dirty |= UI_KNOBS;
         return;
     }
-    if (seq.held && PDEF[p].lock) {           /* steps held: their locks, from each one's own value (back to the
-                                              * base: no lock) */
+    if (seq.held && PDEF[p].lock) {           /* steps held: their locks, each one's own offset (back to 0: no
+                                              * lock) */
         uint32_t s;
         for (s = 0; s < NSTEP; s++)
             if (seq.held >> s & 1u)
-                step_lock(s, p, (int32_t)step_val(s, p) + d * step);
+                step_nudge(s, p, d * step);
         seq.turned |= seq.held;
         grow.on = 0;
         scr.ui_dirty |= UI_KNOBS | UI_STEPS;
@@ -1754,7 +1773,8 @@ static void step_keys(void)                  /* the white keys: tap a step on or
     }
 }
 
-static uint32_t mids;                        /* the steps lit half (their locks): a test's */
+static uint32_t mids;                        /* the steps lit for their locks (half; a knob just turned: its, lit):
+                                              * a test's */
 static void lights(void)
 {
     uint32_t i, lit = 1u << PAGE_BTN[ui.page], dim, klit = 0, kdim = 0, kmid = 0, len = pv[P_LENGTH] + 1u;
@@ -1762,13 +1782,18 @@ static void lights(void)
     mids = 0;
     for (i = 0; i < NSTEP && i < len; i++) {
         uint32_t m = 1u << WK[i];
-        if (pat.trig >> i & 1u)
+        if (lane >= 0) {                     /* a knob just turned: only the steps that lock it, lit */
+            if (pat.lk[i][lane] != NO_LOCK) {
+                klit |= m;
+                mids |= 1u << i;
+            } else
+                kdim |= m;
+        } else if (pat.trig >> i & 1u)
             klit |= m;
-        else if (lane < 0 ? step_locked(i) : pat.lk[i][lane] != NO_LOCK) {
+        else if (step_locked(i)) {
             kmid |= m;
             mids |= 1u << i;
-        }
-        else
+        } else
             kdim |= m;
         if (sq.playing && i == seq.step) {   /* the playing step: the other way round */
             if (klit & m)
@@ -2130,7 +2155,7 @@ int app_expect(const char *what, int *got)
         *got = lane_p();
     else if (!strcmp(what, "master"))        /* the brightness the picture got from MASTER (4096 full) */
         *got = (int)master_used;
-    else if (!strcmp(what, "midsteps"))      /* the steps whose keys are lit half (locks) */
+    else if (!strcmp(what, "locksteps"))     /* the steps whose keys are lit for their locks */
         *got = (int)mids;
     else if (!strcmp(what, "nomaster"))
         *got = set.no_master;

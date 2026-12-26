@@ -71,9 +71,9 @@ static const char *const HSHAPE_NAME[3] = {"DROP", "SWELL", "GATE"};   /* a hit:
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const AUTO_NAME[6] = {"OFF", "1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
-#define NSRATE 4u
-static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4"};
-static const uint8_t SRATE_SPB[NSRATE] = {8, 4, 2, 1};   /* (steps a beat) */
+#define NSRATE 6u
+static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4", "1/2", "1/1"};
+static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 1/32s) */
 static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
@@ -252,9 +252,10 @@ static struct {                              /* the tick's; the main loop sets p
     volatile uint32_t playing, start, restarts;
     volatile uint32_t step, count, t_ms;     /* the step it is on, the steps started, when the last one started */
     volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a 1/16), the length, the swing (0..25 %) */
-    volatile uint32_t spb, spb_want, spb_now; /* steps a beat (RATE), asked for (from the next beat; spb_now: at once,
-                                              * a scene come in), */
-    volatile uint32_t sub, firsts;           /* the step's place in its beat, first steps begun */
+    volatile uint32_t l32, l32_want, l32_now;   /* a step in 1/32s (RATE), asked for (from the next beat; l32_now: at
+                                                 * once, a scene come in) */
+    volatile uint32_t pos, firsts;           /* the next step's place (1/32s since a beat it took over on), first
+                                              * steps begun */
     volatile uint32_t s16, ph16;             /* the beat's clock, straight (no swing, no RATE): 1/16s since a start,
                                               * the phase in this one (STEP_Q) */
     volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
@@ -284,19 +285,18 @@ void app_tick(void)
         sq.restarts++;
         sq.acc = 0;
         sq.step = 0;
-        sq.spb = sq.spb_want;
-        sq.spb_now = sq.sub = sq.s16 = sq.ph16 = 0;
+        sq.l32 = sq.l32_want;
+        sq.l32_now = sq.pos = sq.s16 = sq.ph16 = 0;
         sq.firsts++;
         sq.t_ms = now;
         sq.count++;
         return;
     }
-    if (sq.spb_now) {                        /* a scene's RATE, from its first step: the step's time gone kept */
-        sq.spb_now = 0;
-        if (sq.spb_want != sq.spb) {
-            sq.acc = sq.acc * sq.spb_want / sq.spb;
-            sq.spb = sq.spb_want;
-            sq.sub = 0;
+    if (sq.l32_now) {                        /* a scene's RATE, from its first step (the step's time gone kept) */
+        sq.l32_now = 0;
+        if (sq.l32_want != sq.l32) {
+            sq.l32 = sq.l32_want;
+            sq.pos = 0;
         }
     }
     sq.ph16 += sq.inc;
@@ -304,15 +304,17 @@ void app_tick(void)
         sq.ph16 -= STEP_Q;
         sq.s16++;
     }
-    sq.acc += sq.inc * sq.spb / 4u;
-    len = sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing);
+    sq.acc += sq.inc;
+    len = (sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing)) * sq.l32 / 2u;
     if (sq.acc >= len) {
         uint32_t next = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
         sq.acc -= len;
-        if (++sq.sub >= sq.spb && (sq.spb > 1u || !(next & 1u))) {   /* a beat (at 1/4, a swung pair's end): a RATE
-                                                                     * turned to takes over, the steps on the beat */
-            sq.sub = 0;
-            sq.spb = sq.spb_want;
+        sq.pos = (sq.pos + sq.l32) & 31u;
+        if (!(sq.pos & 7u) && (sq.l32 < 8u || !sq.swing || !(next & 1u))) {   /* a beat (a step a beat or longer,
+                                                                             * swung: a pair's end): a RATE turned
+                                                                             * to takes over, the steps on the beat */
+            sq.pos = 0;
+            sq.l32 = sq.l32_want;
         }
         sq.step = next;
         if (!sq.step)
@@ -327,9 +329,9 @@ static void seq_set(void)                    /* the tick's tempo, length, swing,
     sq.inc = (uint32_t)((float)pat.bpm10 * ((float)STEP_Q * 4.0f / 600000.0f));
     sq.len = pv[P_LENGTH] + 1u;
     sq.swing = pv[P_SWING];
-    sq.spb_want = SRATE_SPB[pv[P_RATE] % NSRATE];
-    if (!sq.spb)                             /* (before the first start) */
-        sq.spb = sq.spb_want;
+    sq.l32_want = SRATE_L32[pv[P_RATE] % NSRATE];
+    if (!sq.l32)                             /* (before the first start) */
+        sq.l32 = sq.l32_want;
 }
 
 static void seq_clear(void)
@@ -735,6 +737,20 @@ static void grow_change(uint32_t n, int hand)   /* n changes now (by hand, CHANG
     }
 }
 
+static uint32_t grow_steps(void)             /* the steps not as they were where the growth began (0: none) */
+{
+    uint32_t i, k, n = 0;
+    if (!grow.on)
+        return 0;
+    for (i = 0; i < NSTEP; i++) {
+        uint32_t d = (pat.trig ^ grow.trig) >> i & 1u;
+        for (k = 0; k < P_N && !d; k++)
+            d = pat.lk[i][k] != grow.lk[i][k];
+        n += d;
+    }
+    return n;
+}
+
 static void grow_back(void)                  /* where it grew from */
 {
     uint32_t i, k;
@@ -1099,7 +1115,7 @@ static void scene_go(uint32_t n)             /* scene n now (empty: what plays s
     scn.pending = 0;
     if (scenes[n].used) {
         scene_give(&scenes[n]);
-        sq.spb_now = 1;                      /* (its RATE at once: it comes in on a first step) */
+        sq.l32_now = 1;                      /* (its RATE at once: it comes in on a first step) */
         grow.on = 0;
         hit_stop();                          /* (the old scene's hits gone: run fires the new one's) */
     }
@@ -1803,9 +1819,21 @@ static void ui_draw(uint32_t part)
                         v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
                 continue;
             }
-            if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE (knob_turn): whether it has grown */
+            if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE (knob_turn): how many steps have
+                                                                  * grown (from where it began), its bar of 16 */
+                uint32_t n = grow_steps();
                 cv_text(x, 22, &FONT_XS, "CHANGE", C_GRAY);
-                cv_text(x, 40, &FONT_S, grow.on ? "GROWN" : "-", grow.on ? C_HI : C_DIM);
+                p = t;
+                if (n) {
+                    put_uint(&p, n);
+                    put_str(&p, n == 1u ? " STEP" : " STEPS");
+                } else {
+                    put_str(&p, "-");
+                }
+                *p = 0;
+                cv_text(x, 40, &FONT_S, t, n ? C_WHITE : C_DIM);
+                cv_rect(x, 62, 52, 2, C_LINE);
+                cv_rect(x, 62, (int32_t)(n * 52u / NSTEP), 2, C_HI);
                 continue;
             }
             if (pp == P_NONE) {
@@ -2609,6 +2637,8 @@ int app_expect(const char *what, int *got)
         *got = (int)fx_held;
     else if (!strcmp(what, "grown"))
         *got = (int)grow.on;
+    else if (!strcmp(what, "grownsteps"))    /* the steps not as they were where the growth began (CHANGE) */
+        *got = (int)grow_steps();
     else if (!strcmp(what, "scene"))
         *got = (int)scn.cur;
     else if (!strcmp(what, "next"))

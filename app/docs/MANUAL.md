@@ -380,11 +380,13 @@ Press SEQ for the SEQUENCE page.
 | TEMPO | 40 to 240 BPM: one BPM per click turned slowly, up to 4 turned fast. |
 | LENGTH | 1 to 16 steps. |
 | SWING | 50 (straight) to 75. |
-| RATE | How long a step is: 1/32, 1/16 (the default), 1/8 or 1/4. |
+| RATE | How long a step is: 1/32, 1/16 (the default), 1/8, 1/4, 1/2 or 1/1. |
 
 ![The SEQUENCE page: a grid, the last four of the 16 steps dimmed, and the knobs TEMPO 120.0, LENGTH 12, SWING 58 and RATE 1/16](img/screen-sequence.png "LENGTH at 12, with some swing")
 
-RATE sets the speed of the whole pattern. Every step is the same length, so 16 steps take one bar at 1/16, two at 1/8, four at 1/4 and half a bar at 1/32. Turned while playing, it changes on the next beat, so the steps stay on the beat. RATE is stored with the scene. It doesn't change the speed of the LFOs.
+RATE sets the speed of the whole pattern. Every step is the same length, so 16 steps take one bar at 1/16, two at 1/8, four at 1/4, eight at 1/2, sixteen at 1/1 and half a bar at 1/32. Turned while playing, it changes on the next beat, so the steps stay on the beat.
+
+At 1/2 and 1/1 the pattern is long, so a stored scene waits longer for the first step, and AUTO's 1 LOOP is longer too. Press OCT+ to switch at once. RATE is stored with the scene. It doesn't change the speed of the LFOs.
 
 You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
 
@@ -460,7 +462,7 @@ A step that doesn't happen has no hit and no locks that time round. A change can
 | Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. The header says CHANGED. |
 | Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK. With nothing to take back, holding ARP says NOTHING GREW. |
 
-While growth has changed the pattern, CHANGE shows GROWN. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
+While growth has changed the pattern, CHANGE shows how many steps differ from before it started changing, such as 4 STEPS, and its bar grows with them. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
 
 ### AUTO
 

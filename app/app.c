@@ -1171,17 +1171,21 @@ static void dim_palette(void)
 }
 
 static void settings_text(void);
+static void rates_text(void);
 
 static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to the screen (SETTINGS: darker, its
-                                              * words over it) */
+                                              * words over it; the rates on: over the top band). The screen's
+                                              * alone: the camera gets frm[] as drawn */
 {
     const uint8_t *src = frm[shown] + b * 30u * FB_W;
     const uint16_t *pl = bpal;
     uint16_t *out = band_px;
-    uint32_t r, x, set_pg = ui.page == PG_SET;
+    uint32_t r, x, set_pg = ui.page == PG_SET, rates = b == 0u && (set.show_fps || set.show_load);
     if (set_pg) {
         dim_palette();
         pl = dpal;
+    }
+    if (set_pg || rates) {
         cv_begin(240, BAND, C_BLACK);
         out = cv_px;
     }
@@ -1197,9 +1201,12 @@ static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to
             o2[ox + 2u] = e;
         }
     }
-    if (set_pg) {
+    if (set_pg || rates) {
         cv_oy = -(int32_t)(b * BAND);
-        settings_text();
+        if (set_pg)
+            settings_text();
+        if (rates)
+            rates_text();
         cv_oy = 0;
         cv_blit(0, b * BAND);
     } else
@@ -1440,34 +1447,15 @@ static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
     if (part == UI_HEAD) {                   /* y 135..152: the layers (a held step: its number, its sources); the
-                                              * scene; at the right a word, the rates, or the effects held (first:
+                                              * scene; at the right a word, or the effects held (first:
                                               * the rest keeps left of it, the layers' names shorter, AUTO, SC gone) */
         int32_t st = show_step(), x = 4, cx[2], ce[2], xr = 240, xl;
         uint32_t a, b, q, lit = head_layers(&a, &b, &q), cut, ly, lim = 99u;
         char r[96], *pr = r;
-        uint16_t rc = C_WHITE;
         head_drawn = head_key();
         cv_begin(240, 18, C_BLACK);
         if (scn.msg) {
             put_str(&pr, scn.msg);
-        } else if (set.show_fps || set.show_load) {
-            if (set.show_fps) {
-                if (plat_video_on()) {
-                    put_str(&pr, "USB ");
-                    put_tenths(&pr, scr.usb10);
-                    put_str(&pr, "  ");
-                }
-                put_str(&pr, "LCD ");
-                put_tenths(&pr, scr.lcd10);
-                put_str(&pr, "  ");
-            }
-            if (set.show_load) {
-                put_uint(&pr, scr.c0);
-                put_str(&pr, "% ");
-                put_uint(&pr, scr.c1);
-                put_str(&pr, "%");
-            }
-            rc = C_AMB;
         } else {
             uint32_t i, n = 0;
             for (i = 0; i < FX_N; i++)
@@ -1480,7 +1468,7 @@ static void ui_draw(uint32_t part)
         *pr = 0;
         if (r[0]) {
             xr = 236 - (int32_t)text_w(&FONT_XS, r);
-            cv_text(xr, 3, &FONT_XS, r, rc);
+            cv_text(xr, 3, &FONT_XS, r, C_WHITE);
             xr -= 6;
         }
         xl = xr < 116 ? xr : 116;
@@ -1772,8 +1760,6 @@ static void scr_second(void)                 /* once a second: the rates, the lo
     scr.c1_sec = c1;
     scr.c0_acc = 0;
     scr.t_sec = now;
-    if (set.show_fps || set.show_load)
-        scr.ui_dirty |= UI_HEAD;
     {
         char t[160], *p = t;
         put_str(&p, "VIDEO ");
@@ -1804,20 +1790,51 @@ static void scr_second(void)                 /* once a second: the rates, the lo
 }
 
 /* ------------------------------------------------------------- settings page --- */
-static void settings_text(void)              /* SETTINGS' words, over the picture (pic_band: a band of them) */
+static void rates_text(void)                 /* the rates over the picture's top: the frames at the left, the load at
+                                              * the right, each on a black plate (pic_band) */
 {
-    cv_text(8, 10, &FONT_M, "SETTINGS", C_WHITE);
-    cv_text(8, 46, &FONT_XS, plat_video_on() ? "USB CAMERA: SENDING" : "USB CAMERA: NOT TAKEN", C_GRAY);
-    cv_text(8, 64, &FONT_XS, "FPS AND LOAD: IN THE HEADER", C_GRAY);
+    char t[40], *p = t;
+    int32_t w;
+    if (set.show_fps) {
+        if (plat_video_on()) {
+            put_str(&p, "USB ");
+            put_tenths(&p, scr.usb10);
+            put_str(&p, "  ");
+        }
+        put_str(&p, "LCD ");
+        put_tenths(&p, scr.lcd10);
+        *p = 0;
+        w = (int32_t)text_w(&FONT_XS, t);
+        cv_rect(2, 2, w + 7, 15, C_BLACK);
+        cv_text(5, 4, &FONT_XS, t, C_AMB);
+    }
+    if (set.show_load) {
+        p = t;
+        put_uint(&p, scr.c0);
+        put_str(&p, "% ");
+        put_uint(&p, scr.c1);
+        put_str(&p, "%");
+        *p = 0;
+        w = (int32_t)text_w(&FONT_XS, t);
+        cv_rect(231 - w, 2, w + 7, 15, C_BLACK);
+        cv_text(234 - w, 4, &FONT_XS, t, C_AMB);
+    }
+}
+
+static void settings_text(void)              /* SETTINGS' words, over the picture (pic_band: a band of them; under
+                                              * the rates' row) */
+{
+    cv_text(8, 26, &FONT_M, "SETTINGS", C_WHITE);
+    cv_text(8, 62, &FONT_XS, plat_video_on() ? "USB CAMERA: SENDING" : "USB CAMERA: NOT TAKEN", C_GRAY);
     if (ui.reset) {                          /* K3 SCENE: what a long SAVE does; done: what was done */
         char t[40], *p = t;
         put_str(&p, "SCENE ");
         put_uint(&p, scn.cur + 1u);
         put_str(&p, ui.reset == 1u ? ": HOLD SAVE TO RESET" : ui.reset == 2u ? " RESET, NOT STORED" : " STORED");
         *p = 0;
-        cv_text(8, 100, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
+        cv_text(8, 92, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
         if (ui.reset == 2u)
-            cv_text(8, 118, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
+            cv_text(8, 110, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
     }
 }
 
@@ -2306,7 +2323,6 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                                               * %; till the next second's) */
         scr.usb10 = (uint32_t)atoi(a), scr.lcd10 = (uint32_t)atoi(b), scr.c0 = (uint32_t)atoi(c);
         scr.c1 = (uint32_t)atoi(d);
-        scr.ui_dirty |= UI_HEAD;
     } else
         return 0;
     return 1;

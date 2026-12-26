@@ -220,6 +220,8 @@ Turn ALGO to pick a source. Each source remembers its own four knobs, which are 
 | GRID | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
 | WAVES | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
 
+![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
+
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
 
 ### Layer B
@@ -232,6 +234,8 @@ Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to 
 | --- | --- | --- | --- | --- |
 | 1 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | B HUE: 0 to 15, turns B's colours round the palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
 | 2 | B's own four knobs | | | |
+
+![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs B SOURCE GRID, B HUE 8, BLEND ADD and MIX 100](img/screen-layer.png "GRID added over SOLID")
 
 On row 2, the knobs have the names of B's source with "B " in front, such as B SPEED. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
 
@@ -286,6 +290,8 @@ Press EDIT for the COLOUR page.
 | CYCLE | Keeps the colours moving, either way. 0 holds them still. |
 | LIGHT | High values turn bright parts white sooner. Low values keep colours deeper. |
 
+![The COLOUR page: flowing waves in red, orange and yellow, with the knobs PALETTE EMBER, HUE 0, CYCLE 0 and LIGHT 38](img/screen-colour.png "PALETTE set to EMBER")
+
 ### Black keys
 
 Hold a black key to add an effect, and let go to take it away. You can hold several at once, and the header names them.
@@ -328,6 +334,8 @@ Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
 | SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. It reaches as far as an LFO's DEPTH (see 9. LFOs). |
+
+![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
 PUNCH and FLASH have no knob of their own and rest at 0, so they only show through a hit or an LFO. The HITs' own knobs and CHANCE can't be a HIT's TARGET.
 
@@ -374,6 +382,8 @@ Press SEQ for the SEQUENCE page.
 | SWING | 50 (straight) to 75. |
 | RATE | How long a step is: 1/32, 1/16 (the default), 1/8 or 1/4. |
 
+![The SEQUENCE page: a grid, the last four of the 16 steps dimmed, and the knobs TEMPO 120.0, LENGTH 12, SWING 58 and RATE 1/16](img/screen-sequence.png "LENGTH at 12, with some swing")
+
 RATE sets the speed of the whole pattern. Every step is the same length, so 16 steps take one bar at 1/16, two at 1/8, four at 1/4 and half a bar at 1/32. Turned while playing, it changes on the next beat, so the steps stay on the beat. RATE is stored with the scene. It doesn't change the speed of the LFOs.
 
 You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
@@ -393,6 +403,8 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
 
+![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
+
 The LFOs follow the tempo and line up with the first step when you press PLAY or OCT+.
 
 ---
@@ -408,6 +420,8 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 | Store | Press SAVE. It stores at once, and the header says STORED. |
 | Make a variation | Change the current scene as you like, turn PRESET to an empty scene, and press SAVE. |
 | Start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
+
+![The HOME page while playing: a ring on black, and in the header 1 is underlined in white while the picked 2 blinks amber](img/screen-scene-waiting.png "Scene 2 waiting to come in")
 
 An empty scene doesn't change the picture, so its number moves after about 0.3 seconds even while playing. Your changes come with you, and storing them there makes a variation. When a stored scene comes in, it replaces what's playing, and any changes you haven't stored are lost (the dot in the header shows them; see 4. The screen).
 
@@ -436,6 +450,8 @@ When AUTO moves to the next scene, whatever growth changed is dropped, and the n
 | EVOLVE | How much the pattern changes by itself while playing. 0 is off. |
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
+
+![The GROWTH page while playing: bands of waves, lock dots under a few steps, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
 
 A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 
@@ -473,6 +489,8 @@ The picture keeps going behind the page's words, darker and with less colour. Th
 | K4 | MASTER | ON (the default): MASTER sets the picture's brightness. OFF: MASTER does nothing, and the picture stays at full brightness. |
 
 The FPS and LOAD numbers sit on small black plates, on the FM-1's own screen only. The camera picture sent to your computer never has them.
+
+![The HOME page with FPS and LOAD on: over a tunnel, USB 29.5 and LCD 29.8 at the top left and 62% and 48% at the top right, each on a black plate](img/screen-rates.png "FPS and LOAD shown")
 
 Turn K1, K2 or K4 right for ON and left for OFF, and K3 right for SCENE and left for OFF. FPS, LOAD and MASTER are saved when you leave SETTINGS, and stay that way after power off.
 

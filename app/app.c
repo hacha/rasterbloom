@@ -1524,9 +1524,11 @@ static void pvalue(char *t, uint32_t p)
     if (PDEF[p].kind == PK_TEMPO)
         put_tenths(&q, pat.bpm10);
     else if (PDEF[p].kind == PK_DEST)
-        if (v)
+        if (v) {
+            if (v - 1u >= P_H1DEST && v - 1u <= P_H2DEPTH)   /* (an LFO on a HIT's knob: which HIT) */
+                put_str(&q, v - 1u < P_H2DEST ? "H1 " : "H2 ");
             put_pname(&q, v - 1u);
-        else
+        } else
             put_str(&q, "OFF");
     else if (PDEF[p].kind == PK_ENUM)
         put_str(&q, PDEF[p].names[v]);

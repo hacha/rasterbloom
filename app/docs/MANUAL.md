@@ -2,7 +2,7 @@
 
 Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera, and you play that picture with the knobs, the keys and a 16-step sequencer. It makes no sound yet.
 
-![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the HOME page, the 16 steps and the four knobs](img/screen-playing.png "The HOME page while the sequencer plays")
+![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the header (A SOLID and B WAVES, then SCENE and 1 to 8, with 1 underlined in white and a small dot beside it), the 16 steps and the HOME page's four knobs](img/screen-playing.png "The HOME page while the sequencer plays")
 
 ---
 
@@ -84,12 +84,20 @@ The header can show these.
 | A line under the names (left) | The layer the current page, or the knob you just turned, works on. Its name turns white. |
 | A grey line under B | Layer B's MIX. When B isn't in the picture (MIX 0, or B SOURCE OFF), there's no line and B is dim. |
 | A framed 11 (left) | The white key you're holding, followed by that step's sources. +2 means you hold two more. |
-| SC 1 (middle) | The scene (see 10. Scenes, growth and AUTO). It's dimmer while the scene is empty. |
-| SC 1>2 | Scene 2 is waiting for the first step. |
-| AUTO | The scenes are moving on by themselves. |
+| SCENE and 1 to 8 (middle) | The scene numbers (see 10. Scenes, growth and AUTO). The table below says how they look. |
+| AUTO (middle, amber) | While AUTO is on, this word takes the place of SCENE. |
 | STORED and other words (right) | A short message. |
-| Numbers (right) | The frame rates and how busy the FM-1 is, when turned on (see 11. Settings). When space is tight, the names at the left get shorter and SC is hidden. |
 | FLASH, MONO, ... (right) | The black-key effects you're holding. |
+
+| Scene number | Meaning |
+| --- | --- |
+| White, underlined | The current scene. |
+| Grey | A stored scene. |
+| Dim | An empty scene. |
+| Blinking | The scene you picked, waiting to come in. |
+| A small dot by the current number | Changed since it was stored, or empty with nothing stored. Tempo, AUTO and ORDER don't count as changes. |
+
+When a message or effect names at the right leave no room, the word SCENE goes first, then the numbers.
 
 The layers at the left show that the picture is made of two layers, and which one you're working on. SOURCE underlines A and LAYER underlines B. HOME, EFFECTS, COLOUR and HIT work on the picture the two make together, so one line runs under both.
 
@@ -101,7 +109,7 @@ While you hold a step, the values it has locked are bright and show how far they
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
-![A held step: the header shows a framed 11 and A SOLID, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+![A held step: the header shows a framed 11, A SOLID and B WAVES, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ---
 
@@ -113,7 +121,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | --- | --- | --- |
 | 1 | MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
-| 3 | PRESET | Picks a scene (1 to 8). |
+| 3 | PRESET | Picks a scene (1 to 8). When stopped, it comes in once you stop turning; while playing, at the next first step (see 10. Scenes, growth and AUTO). |
 | 4 | ALGO | Picks the main picture source, from any page. |
 | 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo one BPM at a time. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
@@ -123,7 +131,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
 | 8 | FX | EFFECTS page, two rows. |
 | 8 | EDIT | COLOUR page. |
-| 8 | ENV | HIT page: what a step does to the picture. |
+| 8 | ENV | HIT page, two rows: what a step does to the picture (see 8. Steps and hits). |
 | 8 | SEQ | SEQUENCE page. |
 | 8 | LFO | LFO page, two rows. |
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
@@ -133,7 +141,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 11 | Black keys | Effects, for as long as you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT 1/2, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
 The page buttons are shortcuts to places along the way. On a page with two rows, press its button again to move to the other row.
 
@@ -163,7 +171,8 @@ The pages are listed in the order SELECT visits them.
 | EFFECTS (FX) | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
 | EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
-| HIT (ENV) | 1 | PUNCH | FLASH | SHIFT | DECAY |
+| HIT (ENV) | 1 (HIT 1) | TARGET | DECAY | SHAPE | DEPTH |
+| HIT (ENV) | 2 (HIT 2) | TARGET | DECAY | SHAPE | DEPTH |
 | SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
@@ -264,7 +273,7 @@ Press FX for the EFFECTS page. FEEDBACK is also on HOME.
 
 ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first.
 
-![The EFFECTS page, row 2, with MIRROR at QUAD: the ring and its trails mirrored four ways](img/screen-effects.png "MIRROR set to QUAD")
+![The EFFECTS page, row 2, with MIRROR at QUAD: the ring and its trails mirrored four ways, with SCENE and 1 to 8 in the header](img/screen-effects.png "MIRROR set to QUAD")
 
 ### Colour
 
@@ -281,7 +290,7 @@ Press EDIT for the COLOUR page.
 
 Hold a black key to add an effect, and let go to take it away. You can hold several at once, and the header names them.
 
-> **Flashing light:** STROBE and FLASH make the picture flash fast. Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
+> **Flashing light:** The STROBE and FLASH black keys make the picture flash fast. So does a HIT or LFO with FLASH as its TARGET. HIT 2 starts that way (see 8. Steps and hits). Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
 
 | Black key | Effect | What it does |
 | --- | --- | --- |
@@ -311,14 +320,20 @@ Steps past LENGTH are dimmer and don't play.
 
 ### Hits
 
-Press ENV to choose what a hit does.
+Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and row 2 is HIT 2. Press ENV again, or turn SELECT, to move between the rows.
 
 | Parameter | What it does |
 | --- | --- |
-| PUNCH | Zooms in. |
-| FLASH | Flashes toward white (see the flashing light note in 7. Effects and colour). |
-| SHIFT | Jumps the colours, either way. |
-| DECAY | How long the hit lasts, from very short to about 1.5 seconds. |
+| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages, the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with "B " in front. |
+| DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
+| SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). |
+| DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. It reaches as far as an LFO's DEPTH (see 9. LFOs). |
+
+PUNCH and FLASH have no knob of their own and rest at 0, so they only show through a hit or an LFO. The HITs' own knobs and CHANCE can't be a HIT's TARGET.
+
+At the start, HIT 1 is PUNCH (DEPTH 20) and HIT 2 is FLASH (DEPTH 12), both DROP with DECAY 50. To jump the colours, choose HUE as a TARGET. With LIGHT as the TARGET and a negative DEPTH, the picture dips dark on each hit.
+
+A hit keeps its step's TARGET, DECAY, SHAPE and DEPTH to the end. Moving on to the next step doesn't change it, until another hit comes.
 
 ### A step's own settings
 
@@ -338,15 +353,15 @@ Turning a knob while you hold a step changes the difference shown on the panel. 
 | Turn ALGO | Locks a different main picture source. |
 | Press HOME | Clears the held steps' locks. |
 
-Settings you pick by name, such as ALGO (the main source), B SOURCE, PALETTE, MIRROR and BLEND, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and HOME is the way to remove such a lock.
+Settings you pick by name, such as ALGO (the main source), B SOURCE, PALETTE, MIRROR, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and HOME is the way to remove such a lock.
 
 On a step with its own source, locked with ALGO, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs and the other growth settings can't be locked, so every step is the same length.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX, and all eight values of HIT 1 and 2. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs and the other growth settings can't be locked, so every step is the same length.
 
-Scenes saved by earlier versions load with exactly the same picture. From then on, their locks behave as differences.
+Scenes saved by earlier versions load with the same picture, except that their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
@@ -373,7 +388,7 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS, COLOUR or HIT pages, the source itself, or CHANCE. B's own knobs are listed with "B " in front. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages, the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with "B " in front. A HIT's are listed with its number, such as H1 DECAY or H2 DEPTH. |
 | RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
@@ -388,13 +403,15 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 
 | To do this | Do this |
 | --- | --- |
-| Pick a scene | Turn PRESET. While playing, it comes in at the next first step. |
+| Pick a scene | Turn PRESET and stop on the number you want. It comes in after about 0.3 seconds. While playing, a stored scene comes in at the next first step. |
 | Cut to a scene at once | While playing, turn PRESET, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
 | Store | Hold SAVE until the header says STORED. A short press only reminds you. |
-| Make a variation | Pick an empty scene, change what you like, and store it. |
+| Make a variation | Change the current scene as you like, turn PRESET to an empty scene, and hold SAVE. |
 | Start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 
-Picking an empty scene keeps what's playing. Picking a stored scene replaces it, and any changes you haven't stored are lost.
+An empty scene doesn't change the picture, so its number moves after about 0.3 seconds even while playing. Your changes come with you, and storing them there makes a variation. When a stored scene comes in, it replaces what's playing, and any changes you haven't stored are lost (the dot in the header shows them; see 4. The screen).
+
+Scenes you only pass while turning PRESET aren't loaded, just the one you stop on. To take your changes with you, don't pause on a stored scene on the way.
 
 When you stop with PLAY, a waiting scene comes in at once. At power-on, the last scene you stored comes back, at 120 BPM with AUTO off.
 
@@ -427,7 +444,7 @@ A step that doesn't happen has no hit and no locks that time round. A change can
 | Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. The header says CHANGED. |
 | Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK. With nothing to take back, holding ARP says NOTHING GREW. |
 
-While growth has changed the pattern, CHANGE shows GROWN. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or change scene, growth starts again from there.
+While growth has changed the pattern, CHANGE shows GROWN. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
 
 ### AUTO
 
@@ -450,10 +467,12 @@ The picture keeps going behind the page's words, darker and with less colour. Th
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| K1 | FPS | Shows the frame rates in the header. |
-| K2 | LOAD | Shows how busy the FM-1 is in the header. |
+| K1 | FPS | Shows the frame rates (USB and LCD) at the top left of the picture. |
+| K2 | LOAD | Shows how busy the FM-1 is (a percentage for each of its two cores) at the top right of the picture. |
 | K3 | RESET | OFF, or SCENE to start the current scene over with a long press of SAVE. |
 | K4 | MASTER | ON (the default): MASTER sets the picture's brightness. OFF: MASTER does nothing, and the picture stays at full brightness. |
+
+The FPS and LOAD numbers sit on small black plates, on the FM-1's own screen only. The camera picture sent to your computer never has them.
 
 Turn K1, K2 or K4 right for ON and left for OFF, and K3 right for SCENE and left for OFF. FPS, LOAD and MASTER are saved when you leave SETTINGS, and stay that way after power off.
 
@@ -463,7 +482,7 @@ To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sourc
 
 The stored scene doesn't change until you hold SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in, and the page tells you each time what a long SAVE will do or has done.
 
-![The SETTINGS page: USB CAMERA: SENDING over the darkened picture, with FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
+![The SETTINGS page: SETTINGS and USB CAMERA: SENDING over the darkened picture, the header with SCENE and 1 to 8 and the row of steps below, FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
 
 ---
 

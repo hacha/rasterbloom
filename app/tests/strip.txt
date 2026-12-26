@@ -38,6 +38,13 @@ expect headok 1
 wait 1100
 expect lit 3
 expect headok 1
+# MIX, then another page within the second: that page's (SOURCE: A)
+turn K4 1
+expect lit 2
+tap SEL
+expect lit 1
+tap HOME
+wait 1100
 # SPEED: both (it moves both layers)
 turn K1 1
 expect lit 3

@@ -243,13 +243,14 @@ static struct {                              /* the tick's; the main loop sets p
     volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a 1/16), the length, the swing (0..25 %) */
     volatile uint32_t spb, spb_want, spb_now; /* steps a beat (RATE), asked for (from the next beat; spb_now: at once,
                                               * a scene come in), */
-    volatile uint32_t sub, q32, firsts;      /* the step's place in its beat, 1/32s at its start, first steps begun */
+    volatile uint32_t sub, firsts;           /* the step's place in its beat, first steps begun */
+    volatile uint32_t s16, ph16;             /* the beat's clock, straight (no swing, no RATE): 1/16s since a start,
+                                              * the phase in this one (STEP_Q) */
     volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
     uint32_t acc, btn;
 } sq;
 static struct {                              /* the main loop's */
     uint32_t step, count, restarts, firsts;  /* the step shown, the count, restarts and first steps seen */
-    uint32_t q32, spb;                       /* the step's start (1/32s since a start), its steps a beat */
     float beat;                              /* the LFOs' time, in beats: from the steps while playing */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
@@ -274,7 +275,7 @@ void app_tick(void)
         sq.acc = 0;
         sq.step = 0;
         sq.spb = sq.spb_want;
-        sq.spb_now = sq.sub = sq.q32 = 0;
+        sq.spb_now = sq.sub = sq.s16 = sq.ph16 = 0;
         sq.firsts++;
         sq.t_ms = now;
         sq.count++;
@@ -288,16 +289,22 @@ void app_tick(void)
             sq.sub = 0;
         }
     }
+    sq.ph16 += sq.inc;
+    if (sq.ph16 >= STEP_Q) {
+        sq.ph16 -= STEP_Q;
+        sq.s16++;
+    }
     sq.acc += sq.inc * sq.spb / 4u;
     len = sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing);
     if (sq.acc >= len) {
+        uint32_t next = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
         sq.acc -= len;
-        sq.q32 += 8u / sq.spb;
-        if (++sq.sub >= sq.spb) {            /* a beat: a RATE turned to takes over (the steps stay on the beat) */
+        if (++sq.sub >= sq.spb && (sq.spb > 1u || !(next & 1u))) {   /* a beat (at 1/4, a swung pair's end): a RATE
+                                                                     * turned to takes over, the steps on the beat */
             sq.sub = 0;
             sq.spb = sq.spb_want;
         }
-        sq.step = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
+        sq.step = next;
         if (!sq.step)
             sq.firsts++;
         sq.t_ms = now;
@@ -475,8 +482,6 @@ static void seq_frame(void)                  /* the main loop's side, each frame
             seq.restarts = sq.restarts;
         seq.count = c;
         seq.step = sq.step;
-        seq.q32 = sq.q32;
-        seq.spb = sq.spb;
         seq.first = f1 != seq.firsts;        /* (counted by the tick: at 1/32 a step can pass within a frame) */
         seq.firsts = f1;
         seq.wrap = seq.first && !restart;
@@ -490,10 +495,13 @@ static void seq_frame(void)                  /* the main loop's side, each frame
 
 static void beat_advance(float dt)           /* the LFOs' beat: the sequencer's while it plays, else free at the tempo */
 {
-    if (sq.playing) {                        /* (the steps' 1/32s, whatever RATE each had) */
-        uint32_t spb = seq.spb ? seq.spb : 4u;
-        float f = (float)(plat_ms() - sq.t_ms) * (float)(sq.inc * spb / 4u) * (1.0f / (float)STEP_Q);
-        seq.beat = ((float)seq.q32 + (f > 1.0f ? 1.0f : f) * (float)(8u / spb)) * 0.125f;
+    if (sq.playing) {                        /* (the tick's straight 1/16s: no swing, no RATE) */
+        uint32_t n, ph;
+        do {
+            n = sq.s16;
+            ph = sq.ph16;
+        } while (n != sq.s16);
+        seq.beat = ((float)n + (float)ph * (1.0f / (float)STEP_Q)) * 0.25f;
     } else {
         seq.beat += dt * (float)pat.bpm10 * (1.0f / 600.0f);
         if (seq.beat > 4096.0f)
@@ -614,7 +622,7 @@ static struct {
     uint8_t lk[NSTEP][P_N];
 } grow;
 
-static void grow_change(uint32_t n)          /* n changes now */
+static void grow_change(uint32_t n, int hand)   /* n changes now (by hand, CHANGE: never a step put back) */
 {
     uint32_t i, k, len = pv[P_LENGTH] + 1u;
     if (!grow.on) {
@@ -626,7 +634,7 @@ static void grow_change(uint32_t n)          /* n changes now */
     }
     for (i = 0; i < n; i++) {
         uint32_t s = rnd() % len, r = rnd() % 128u, m = 1u << s;
-        if (r < pv[P_ELASTIC]) {             /* this step as it was */
+        if (!hand && r < pv[P_ELASTIC]) {    /* this step as it was */
             pat.trig = (uint16_t)((pat.trig & ~m) | (grow.trig & m));
             for (k = 0; k < P_N; k++)
                 pat.lk[s][k] = grow.lk[s][k];
@@ -663,7 +671,7 @@ static int grow_loop(void)                   /* the first step: grow, if it is t
     grow.loops = 0;
     n = e / 32u + (rnd() % 32u < e % 32u);
     if (n)
-        grow_change(n);
+        grow_change(n, 0);
     return n != 0;
 }
 
@@ -1431,12 +1439,51 @@ static uint32_t head_key(void)
 static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
-    if (part == UI_HEAD) {                   /* y 135..152: the sources (a held step: its number, its sources); the
-                                              * scene; a word, the rates, or the effects held */
-        int32_t st = show_step(), x = 4, cx[2], ce[2];
+    if (part == UI_HEAD) {                   /* y 135..152: the layers (a held step: its number, its sources); the
+                                              * scene; at the right a word, the rates, or the effects held (first:
+                                              * the rest keeps left of it, the layers' names shorter, AUTO, SC gone) */
+        int32_t st = show_step(), x = 4, cx[2], ce[2], xr = 240, xl;
         uint32_t a, b, q, lit = head_layers(&a, &b, &q), cut, ly, lim = 99u;
+        char r[96], *pr = r;
+        uint16_t rc = C_WHITE;
         head_drawn = head_key();
         cv_begin(240, 18, C_BLACK);
+        if (scn.msg) {
+            put_str(&pr, scn.msg);
+        } else if (set.show_fps || set.show_load) {
+            if (set.show_fps) {
+                if (plat_video_on()) {
+                    put_str(&pr, "USB ");
+                    put_tenths(&pr, scr.usb10);
+                    put_str(&pr, "  ");
+                }
+                put_str(&pr, "LCD ");
+                put_tenths(&pr, scr.lcd10);
+                put_str(&pr, "  ");
+            }
+            if (set.show_load) {
+                put_uint(&pr, scr.c0);
+                put_str(&pr, "% ");
+                put_uint(&pr, scr.c1);
+                put_str(&pr, "%");
+            }
+            rc = C_AMB;
+        } else {
+            uint32_t i, n = 0;
+            for (i = 0; i < FX_N; i++)
+                if (fx_held >> i & 1u) {
+                    if (n++)
+                        put_str(&pr, " ");
+                    put_str(&pr, FX_NAME[i]);
+                }
+        }
+        *pr = 0;
+        if (r[0]) {
+            xr = 236 - (int32_t)text_w(&FONT_XS, r);
+            cv_text(xr, 3, &FONT_XS, r, rc);
+            xr -= 6;
+        }
+        xl = xr < 116 ? xr : 116;
         if (st >= 0) {                       /* a step held: its number, framed as its key (and how many more) */
             uint32_t n = 0, i;
             int32_t w;
@@ -1459,9 +1506,9 @@ static void ui_draw(uint32_t part)
             }
             x += 5;
         }
-        for (cut = 0; cut < 4u; cut++) {     /* the names whole; four letters, three, two (the scene's room) */
+        for (cut = 0; cut < 5u; cut++) {     /* the names whole; four letters, three, two; the letters alone */
             int32_t w = 0;
-            lim = cut == 0u ? 99u : 5u - cut;
+            lim = cut == 0u ? 99u : cut == 4u ? 0u : 5u - cut;
             for (ly = 0; ly < 2u; ly++) {
                 const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
                 uint32_t j;
@@ -1473,7 +1520,7 @@ static void ui_draw(uint32_t part)
                 *p = 0;
                 w += (int32_t)text_w(&FONT_XS, t) + (ly ? 0 : 7);
             }
-            if (x + w <= 116)
+            if (x + w <= xl)
                 break;
         }
         for (ly = 0; ly < 2u; ly++) {
@@ -1481,7 +1528,8 @@ static void ui_draw(uint32_t part)
             uint32_t j, hl = lit >> ly & 1u;
             p = t;
             *p++ = ly ? 'B' : 'A';
-            *p++ = ' ';
+            if (lim)
+                *p++ = ' ';
             for (j = 0; nm[j] && j < lim; j++)
                 *p++ = nm[j];
             *p = 0;
@@ -1496,51 +1544,21 @@ static void ui_draw(uint32_t part)
         }
         if (q)                               /* B's MIX: a grey level under it */
             cv_rect(cx[1], 17, (ce[1] - cx[1]) * (int32_t)q / 8, 1, C_GRAY);
-        p = t;
-        put_str(&p, "SC ");
-        put_uint(&p, scn.cur + 1u);
-        if (scn.pending) {
-            put_str(&p, ">");
-            put_uint(&p, scn.next + 1u);
-        }
-        if (pv[P_AUTO])
-            put_str(&p, " AUTO");
-        *p = 0;
-        cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
-        p = t;
-        if (scn.msg) {
-            put_str(&p, scn.msg);
-            *p = 0;
-            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_WHITE);
-        } else if (set.show_fps || set.show_load) {
-            if (set.show_fps) {
-                if (plat_video_on()) {
-                    put_str(&p, "USB ");
-                    put_tenths(&p, scr.usb10);
-                    put_str(&p, "  ");
-                }
-                put_str(&p, "LCD ");
-                put_tenths(&p, scr.lcd10);
-                put_str(&p, "  ");
+        for (cut = 0; cut < 2u; cut++) {     /* the scene (and AUTO), if there is room */
+            p = t;
+            put_str(&p, "SC ");
+            put_uint(&p, scn.cur + 1u);
+            if (scn.pending) {
+                put_str(&p, ">");
+                put_uint(&p, scn.next + 1u);
             }
-            if (set.show_load) {
-                put_uint(&p, scr.c0);
-                put_str(&p, "% ");
-                put_uint(&p, scr.c1);
-                put_str(&p, "%");
+            if (pv[P_AUTO] && !cut)
+                put_str(&p, " AUTO");
+            *p = 0;
+            if (120 + (int32_t)text_w(&FONT_XS, t) <= xr) {
+                cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
+                break;
             }
-            *p = 0;
-            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_AMB);
-        } else {
-            uint32_t i, n = 0;
-            for (i = 0; i < FX_N; i++)
-                if (fx_held >> i & 1u) {
-                    if (n++)
-                        put_str(&p, " ");
-                    put_str(&p, FX_NAME[i]);
-                }
-            *p = 0;
-            cv_text(236 - text_w(&FONT_XS, t), 3, &FONT_XS, t, C_WHITE);
         }
         cv_blit(0, PIC_H);
     } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps: on filled, off framed; a dot under a
@@ -1817,6 +1835,7 @@ static void page_to(uint32_t pg, uint32_t row)
     if (ui.page == PG_SET && pg != PG_SET)
         settings_save();
     ui.reset = 0;
+    ui.touch = 0;                            /* (the header's layers: the new page's) */
     ui.row = row;
     ui.page = pg;
     scr.ui_dirty = UI_ALL;
@@ -1886,10 +1905,10 @@ static void knob_turn(uint32_t k, int32_t d)
     if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE: right, the pattern changed now (one a
                                                          * detent); left, back to where it grew from */
         if (d > 0) {
-            grow_change((uint32_t)d);
+            grow_change((uint32_t)d, 1);
             say("CHANGED");
-        } else {
-            say(grow.on ? "BACK" : "NOTHING GREW");
+        } else if (grow.on) {                /* (nothing grown: nothing to say) */
+            say("BACK");
             grow_back();
         }
         scr.ui_dirty |= UI_ALL;
@@ -2268,14 +2287,18 @@ static void run(void)                        /* every pass of the main loop: the
 #ifdef PLAT_HOST
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
-    (void)b, (void)c, (void)d;
     if (!strcmp(cmd, "slowlcd"))
         sim.lcd_ms = (uint32_t)atoi(a);
     else if (!strcmp(cmd, "cam"))
         sim.nocam = !atoi(a);
     else if (!strcmp(cmd, "oldscenes"))
         sim_oldfmt = (uint8_t)atoi(a);
-    else
+    else if (!strcmp(cmd, "rates")) {        /* `rates USB LCD CPU0 CPU1`: the header's, as a device shows them (tenths,
+                                              * %; till the next second's) */
+        scr.usb10 = (uint32_t)atoi(a), scr.lcd10 = (uint32_t)atoi(b), scr.c0 = (uint32_t)atoi(c);
+        scr.c1 = (uint32_t)atoi(d);
+        scr.ui_dirty |= UI_HEAD;
+    } else
         return 0;
     return 1;
 }

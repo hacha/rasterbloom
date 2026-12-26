@@ -45,6 +45,36 @@ expect step 4
 wait 150
 expect step 5
 tap PLAY
+# full SWING (75: the even steps 1.5 x, the odd 0.5 x): the LFOs' beat straight all the same, at 1/16 and at 1/4
+turn K3 25
+expect p23 25
+tap PLAY
+wait 835
+expect beat32 14
+tap PLAY
+turn K4 1
+expect p46 3
+tap PLAY
+wait 835
+expect beat32 14
+tap PLAY
+# at 1/4 swung (step 0 750 ms, step 1 250), 1/8 turned to at 140 ms takes over on the beat after the pair, at 1000
+# (step 2 375 ms: step 3 at 1375), not at step 1
+turn K4 -1
+expect p46 2
+turn K4 1
+expect p46 3
+tap PLAY
+wait 60
+turn K4 -1
+expect p46 2
+wait 1080
+expect step 2
+wait 150
+expect step 3
+tap PLAY
+turn K3 -25
+expect p23 0
 # a scene: RATE in it (1/8 stored in scene 1, 1/16 in 2)
 expect scene 0
 press SAVE

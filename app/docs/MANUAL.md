@@ -88,7 +88,7 @@ The header can show these.
 | SC 1>2 | Scene 2 is waiting for the first step. |
 | AUTO | The scenes are moving on by themselves. |
 | STORED and other words (right) | A short message. |
-| Numbers (right) | The frame rates and how busy the FM-1 is, when turned on (see 11. Settings). |
+| Numbers (right) | The frame rates and how busy the FM-1 is, when turned on (see 11. Settings). When space is tight, the names at the left get shorter and SC is hidden. |
 | FLASH, MONO, ... (right) | The black-key effects you're holding. |
 
 The layers at the left show that the picture is made of two layers, and which one you're working on. SOURCE underlines A and LAYER underlines B. HOME, EFFECTS, COLOUR and HIT work on the picture the two make together, so one line runs under both.
@@ -344,7 +344,7 @@ On a step with its own source, locked with ALGO, the differences on the four SOU
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs and the other growth settings can't be locked, so every step is the same length.
 
 Scenes saved by earlier versions load with exactly the same picture. From then on, their locks behave as differences.
 
@@ -423,7 +423,7 @@ A step that doesn't happen has no hit and no locks that time round. A change can
 | On the GROWTH page | What happens |
 | --- | --- |
 | Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. The header says CHANGED. |
-| Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK, or NOTHING GREW. |
+| Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK. With nothing to take back, holding ARP says NOTHING GREW. |
 
 While growth has changed the pattern, CHANGE shows GROWN. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or change scene, growth starts again from there.
 

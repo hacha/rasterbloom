@@ -693,8 +693,11 @@ static scene_t scenes[NSCENE] PLAT_POOL;
 static uint8_t sim_oldfmt;                   /* `oldscenes 1`: scenes stored as an earlier version did (a test) */
 #endif
 static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
+#define SCENE_REST_MS 300u                   /* PRESET still this long: the scene picked comes in, stopped (or empty) */
 static struct {
-    uint32_t cur, next, pending;             /* the scene; the one picked, waiting for the first step */
+    uint32_t cur, next, pending;             /* the scene; the one picked, waiting (for the first step, or a rest) */
+    uint32_t turn_ms, chk_ms, changed;       /* PRESET last turned; changed (from the stored scene) checked at, and
+                                              * so (or the scene empty) */
     uint32_t save_t, save_wait;              /* SAVE pressed at, and not yet taken */
     uint32_t msg_until;                      /* a word in the header until then (ms) */
     const char *msg;
@@ -740,6 +743,33 @@ static void scene_give(const scene_t *c)     /* c -> what plays */
         for (k = 0; k < P_N; k++)
             pat.lk[i][k] = lk_ok(k, c->lk[i][k]) ? c->lk[i][k] : NO_LOCK;
     seq_set();
+}
+
+static int scene_same(const scene_t *c)      /* what plays is c as stored (the tempo, AUTO and ORDER aside: they
+                                              * follow the music); as scene_take would take it */
+{
+    uint32_t i, k, sa = pv[P_SRC], sb = pv[P_BSRC];
+    if (!c->used || c->trig != pat.trig)
+        return 0;
+    for (i = 0; i < P_N; i++)
+        if (i != P_TEMPO && i != P_AUTO && i != P_ORDER && c->pv[i] != pv[i])
+            return 0;
+    for (i = 0; i < SRC_N; i++)
+        for (k = 0; k < 4u; k++)
+            if (c->sv[i][k] != (i == sa ? pv[P_S1 + k] : sv[i][k])
+                || c->svb[i][k] != (sb && i == sb - 1u ? pv[P_B1 + k] : svb[i][k]))
+                return 0;
+    for (i = 0; i < NSTEP; i++)
+        for (k = 0; k < P_N; k++)
+            if (c->lk[i][k] != pat.lk[i][k])
+                return 0;
+    return 1;
+}
+
+static void scene_check(void)                /* changed since stored? (a few times a second, and when it may be) */
+{
+    scn.changed = !scene_same(&scenes[scn.cur]);
+    scn.chk_ms = plat_ms();
 }
 
 static void scene_offsets(scene_t *c)        /* an earlier version's scene, its locks values: offsets now, the same
@@ -895,15 +925,18 @@ static void reset_off(void)                  /* another scene picked or come in:
     }
 }
 
-static void scene_go(uint32_t n)             /* scene n now (empty: what plays stays, under its number) */
+static void scene_go(uint32_t n)             /* scene n now (empty: what plays stays, under its number, its growth
+                                              * too) */
 {
     reset_off();
     scn.cur = n;
     scn.pending = 0;
-    if (scenes[n].used)
+    if (scenes[n].used) {
         scene_give(&scenes[n]);
-    sq.spb_now = 1;                          /* (its RATE at once: it comes in on a first step) */
-    grow.on = 0;
+        sq.spb_now = 1;                      /* (its RATE at once: it comes in on a first step) */
+        grow.on = 0;
+    }
+    scene_check();
 }
 
 /* ----------------------------------------------------------------- palette --- */
@@ -1436,11 +1469,17 @@ static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the
     return layers_lit();
 }
 
-static uint32_t head_drawn = ~0u;            /* the strip the header last drew (head_key) */
-static uint32_t head_key(void)
+static uint64_t head_drawn = ~0ull;          /* what the header last drew (head_key) */
+static uint64_t head_key(void)                /* what the header shows that may change by itself: the strip; the
+                                              * scenes, stored, picked (blinking), changed */
 {
-    uint32_t a, b, q, lit = head_layers(&a, &b, &q);
-    return lit | a << 2 | b << 6 | q << 10 | (uint32_t)(show_step() >= 0) << 14;
+    uint32_t a, b, q, lit = head_layers(&a, &b, &q), i, used = 0;
+    for (i = 0; i < NSCENE; i++)
+        used |= (uint32_t)scenes[i].used << i;
+    return (uint64_t)(lit | a << 2 | b << 6 | q << 10 | (uint32_t)(show_step() >= 0) << 14 | scn.cur << 15
+                      | scn.next << 19 | scn.pending << 23 | (scn.pending && (plat_ms() / 200u & 1u)) << 24
+                      | scn.changed << 25 | (pv[P_AUTO] != 0) << 26)
+           | (uint64_t)used << 32;
 }
 
 static void ui_draw(uint32_t part)
@@ -1532,21 +1571,33 @@ static void ui_draw(uint32_t part)
         }
         if (q)                               /* B's MIX: a grey level under it */
             cv_rect(cx[1], 17, (ce[1] - cx[1]) * (int32_t)q / 8, 1, C_GRAY);
-        for (cut = 0; cut < 2u; cut++) {     /* the scene (and AUTO), if there is room */
-            p = t;
-            put_str(&p, "SC ");
-            put_uint(&p, scn.cur + 1u);
-            if (scn.pending) {
-                put_str(&p, ">");
-                put_uint(&p, scn.next + 1u);
+        {                                    /* the scenes: SCENE (AUTO on: AUTO) and their numbers; this one
+                                              * white, underlined (a dot: changed since stored, or empty); stored
+                                              * grey, empty dim; the one picked blinking. No room: the word gone,
+                                              * then all */
+            const char *lb = pv[P_AUTO] ? "AUTO" : "SCENE";
+            int32_t dw = (int32_t)text_w(&FONT_XS, "8"), step = dw + 5, wl = (int32_t)text_w(&FONT_XS, lb) + 6;
+            int32_t xs = 120, wn = step * (int32_t)NSCENE - 5;
+            uint32_t i, blink = plat_ms() / 200u & 1u;
+            if (xs + wl + wn <= xr) {
+                cv_text(xs, 3, &FONT_XS, lb, pv[P_AUTO] ? C_HI : C_GRAY);
+                xs += wl;
             }
-            if (pv[P_AUTO] && !cut)
-                put_str(&p, " AUTO");
-            *p = 0;
-            if (120 + (int32_t)text_w(&FONT_XS, t) <= xr) {
-                cv_text(120, 3, &FONT_XS, t, scenes[scn.cur].used ? C_GRAY : C_DIM);
-                break;
-            }
+            if (xs + wn <= xr)
+                for (i = 0; i < NSCENE; i++) {
+                    uint16_t c = i == scn.cur ? C_WHITE : scenes[i].used ? C_GRAY : C_DIM;
+                    int32_t xd = xs + (int32_t)i * step;
+                    if (scn.pending && i == scn.next)
+                        c = blink ? C_HI : c;
+                    t[0] = (char)('1' + i);
+                    t[1] = 0;
+                    cv_text(xd, 3, &FONT_XS, t, c);
+                    if (i == scn.cur) {
+                        cv_rect(xd, 15, dw, 1, C_WHITE);
+                        if (scn.changed)
+                            cv_rect(xd + dw + 1, 3, 2, 2, C_WHITE);
+                    }
+                }
         }
         cv_blit(0, PIC_H);
     } else if (part == UI_STEPS) {           /* y 153..170: the sixteen steps: on filled, off framed; a dot under a
@@ -2078,16 +2129,14 @@ static void input(void)
         scr.ui_dirty |= UI_ALL;
         down &= ~(1u << B_HOME);
     }
-    if (e[EN_PRESET]) {                      /* a scene: at the next first step while playing, else now */
+    if (e[EN_PRESET]) {                      /* a scene picked: stored, playing, at the next first step; stopped,
+                                              * or empty (the picture stays), once PRESET rests (run): the ones
+                                              * passed on the way not loaded. Back where it is: nothing waits */
         reset_off();
         scn.next = (uint32_t)clamp((int32_t)(scn.pending ? scn.next : scn.cur) + e[EN_PRESET], 0, NSCENE - 1);
-        if (scn.next == scn.cur)             /* back where it is (or at an end): nothing waits, nothing reloads */
-            scn.pending = 0;
-        else if (sq.playing)
-            scn.pending = 1;
-        else
-            scene_go(scn.next);
-        scr.ui_dirty |= UI_ALL;
+        scn.pending = scn.next != scn.cur;
+        scn.turn_ms = plat_ms();
+        scr.ui_dirty |= UI_HEAD;
     }
     if (down >> B_SAVE & 1u) {
         scn.save_wait = 1;
@@ -2109,6 +2158,7 @@ static void input(void)
     if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {   /* held: stored now */
         scn.save_wait = 0;
         scene_take(&scenes[scn.cur]);
+        scene_check();
         if (scene_store(scn.cur) == 0) {
             set.scene = (uint8_t)scn.cur;
             plat_store_save(OBJ_SETTINGS, &set, sizeof set);
@@ -2260,8 +2310,10 @@ static void run(void)                        /* every pass of the main loop: the
     uint32_t t0, st = seq.step, bpm = pat.bpm10, now3;
     input();
     seq_frame();
-    if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
-        scene_go(scn.next);
+    if (scn.pending && (seq.first || ((!sq.playing || !scenes[scn.next].used)
+                                       && plat_ms() - scn.turn_ms >= SCENE_REST_MS))) {
+        scene_go(scn.next);                  /* a scene picked: in on the first step (stopped, or empty: PRESET
+                                              * at rest) */
         scr.ui_dirty |= UI_ALL;
     } else if (seq.wrap && sq.playing) {     /* a loop played: AUTO, or growth */
         int a = scene_auto();
@@ -2288,7 +2340,9 @@ static void run(void)                        /* every pass of the main loop: the
     }
     if (seq.step != st)
         scr.ui_dirty |= UI_STEPS;
-    if (head_key() != head_drawn)            /* the layers' strip: a source, B's MIX, what is lit (a touch run out) */
+    if (plat_ms() - scn.chk_ms >= 250u)
+        scene_check();
+    if (head_key() != head_drawn)            /* the strip (a touch run out), the scenes (a blink, a change) */
         scr.ui_dirty |= UI_HEAD;
     now3 = plat_ms() * 3u;                   /* (thirds of a millisecond: 100 a picture) */
     if (now3 - pic_t3 >= 100u) {
@@ -2380,6 +2434,8 @@ int app_expect(const char *what, int *got)
         *got = (int)scn.cur;
     else if (!strcmp(what, "next"))
         *got = scn.pending ? (int)scn.next : -1;
+    else if (!strcmp(what, "changed"))       /* the scene changed since stored (or empty) */
+        *got = (int)scn.changed;
     else if (!strcmp(what, "used")) {
         uint32_t i, m = 0;
         for (i = 0; i < NSCENE; i++)

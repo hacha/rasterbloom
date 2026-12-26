@@ -1,0 +1,79 @@
+# The scene changed since stored (a dot by its number; an empty one too): not on loading or storing, a turn marks it,
+# turning back clears it; the tempo and AUTO are not the scene's. PRESET passes scenes without loading them: an edited
+# scene taken on to an empty one keeps its edits there, to store. An empty one comes in at rest while playing too
+wait 300
+expect scene 0
+expect changed 1
+press SAVE
+wait 800
+release SAVE
+wait 300
+expect changed 0
+turn K3 6
+wait 300
+expect changed 1
+turn K3 -6
+wait 300
+expect changed 0
+# the tempo: set (OCT- held, SELECT) and tapped
+press OCT-
+wait 50
+turn SELECT 5
+release OCT-
+wait 300
+tap OCT-
+wait 400
+tap OCT-
+wait 300
+expect changed 0
+# AUTO on and off
+tap ARP
+tap ARP
+turn K1 1
+expect p36 1
+wait 300
+expect changed 0
+turn K1 -1
+tap HOME
+# scene 2: FEEDBACK 20, stored
+turn PRESET 1
+wait 350
+expect scene 1
+expect changed 1
+turn K3 20
+press SAVE
+wait 800
+release SAVE
+wait 300
+expect used 3
+expect changed 0
+# scene 1 again (FEEDBACK 0), edited (6), then on to 5 in one turn: past 2 (not loaded), 5 with the 6, to store
+turn PRESET -1
+wait 350
+expect scene 0
+expect p11 0
+turn K3 6
+wait 300
+expect changed 1
+turn PRESET 4
+wait 50
+expect scene 0
+expect next 4
+wait 300
+expect scene 4
+expect p11 6
+expect changed 1
+press SAVE
+wait 800
+release SAVE
+wait 300
+expect used 19
+expect changed 0
+# playing: an empty one (6) at rest, before the first step (2 s)
+tap PLAY
+wait 200
+turn PRESET 1
+wait 350
+expect scene 5
+expect p11 6
+tap PLAY

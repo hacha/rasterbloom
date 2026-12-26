@@ -81,14 +81,17 @@ press SAVE
 wait 1100
 release SAVE
 turn PRESET 1
+wait 350
 turn K4 -1
 expect p46 1
 press SAVE
 wait 1100
 release SAVE
 turn PRESET -1
+wait 350
 expect p46 2
 turn PRESET 1
+wait 350
 expect p46 1
 # at 1/32 (a loop 1 s), scene 1 waiting comes in on the first step all the same, its 1/8 at once (step 1 at 1250)
 turn K4 -1
@@ -104,6 +107,7 @@ expect step 2
 tap PLAY
 # stored as the version before RATE (both scenes of the pair): back at 1/16
 turn PRESET 1
+wait 350
 expect scene 1
 expect p46 1
 turn K4 2

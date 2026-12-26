@@ -1,0 +1,89 @@
+# RATE (SEQUENCE K4): the steps' length for the whole pattern, 1/32 1/16 1/8 1/4 (1/16 at first). The LFOs keep to
+# the beat whatever it is; turned while playing, it takes over on the next beat; a scene's comes in with it. A scene
+# stored before RATE was there plays at 1/16. (120 BPM: a beat 500 ms, a 1/16 125; tap PLAY: 80 ms from the start.
+# The beat read at 915 ms: 14 1/32s, whichever frame it was read in)
+wait 300
+tap SEQ
+wait 50
+expect page 5
+expect p46 1
+# 1/8: a step 250 ms
+turn K4 1
+expect p46 2
+tap PLAY
+wait 375
+expect step 1
+wait 460
+expect step 3
+expect beat32 14
+tap PLAY
+# 1/4: a step 500 ms; the LFOs' beat the same
+turn K4 1
+expect p46 3
+tap PLAY
+wait 835
+expect step 1
+expect beat32 14
+tap PLAY
+# 1/32: a step 62.5 ms; the first steps counted, however short
+turn K4 -3
+expect p46 0
+tap PLAY
+wait 835
+expect step 14
+expect beat32 14
+tap PLAY
+# turned while playing (at 140 ms): 1/16 on until the beat (step 4 at 500), then 1/8 (step 5 at 750)
+turn K4 1
+expect p46 1
+tap PLAY
+wait 60
+turn K4 1
+expect p46 2
+wait 450
+expect step 4
+wait 150
+expect step 5
+tap PLAY
+# a scene: RATE in it (1/8 stored in scene 1, 1/16 in 2)
+expect scene 0
+press SAVE
+wait 1100
+release SAVE
+turn PRESET 1
+turn K4 -1
+expect p46 1
+press SAVE
+wait 1100
+release SAVE
+turn PRESET -1
+expect p46 2
+turn PRESET 1
+expect p46 1
+# at 1/32 (a loop 1 s), scene 1 waiting comes in on the first step all the same, its 1/8 at once (step 1 at 1250)
+turn K4 -1
+expect p46 0
+tap PLAY
+wait 300
+turn PRESET -1
+expect scene 1
+wait 1100
+expect scene 0
+expect p46 2
+expect step 2
+tap PLAY
+# stored as the version before RATE (both scenes of the pair): back at 1/16
+turn PRESET 1
+expect scene 1
+expect p46 1
+turn K4 2
+expect p46 3
+oldscenes 2
+press SAVE
+wait 1100
+release SAVE
+oldscenes 0
+reboot
+wait 300
+expect scene 1
+expect p46 1

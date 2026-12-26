@@ -158,7 +158,7 @@ SELECT で巡る順に並べています。
 | EFFECTS（FX） | 2 | MIRROR | MOSAIC | – | GLITCH |
 | COLOUR（EDIT） | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | HIT（ENV） | 1 | PUNCH | FLASH | SHIFT | DECAY |
-| SEQUENCE（SEQ） | 1 | TEMPO | LENGTH | SWING | – |
+| SEQUENCE（SEQ） | 1 | TEMPO | LENGTH | SWING | RATE |
 | SEQUENCE（SEQ） | 2 | AUTO | ORDER | – | – |
 | LFO（LFO） | 1（LFO 1） | TARGET | RATE | SHAPE | DEPTH |
 | LFO（LFO） | 2（LFO 2） | TARGET | RATE | SHAPE | DEPTH |
@@ -281,7 +281,7 @@ EDIT を押すと COLOUR ページになります。
 | --- | --- | --- |
 | 1 番目（左端） | FLASH | 映像が白くなる |
 | 2 番目 | BLACK | 映像が消えて黒くなる |
-| 3 番目 | STROBE | ステップに合わせて白く点滅。停止中は独自の速さで点滅 |
+| 3 番目 | STROBE | 16 分音符ごとに白く点滅（RATE によらない）。停止中は独自の速さで点滅 |
 | 4 番目 | INVERT | 色が反転する |
 | 5 番目 | MONO | 白黒になる（MONO パレットと違い、押さえている間だけ） |
 | 6 番目 | PUNCH | ズームインする |
@@ -297,7 +297,7 @@ EDIT を押すと COLOUR ページになります。
 
 ### ステップ
 
-16 本の白鍵が 16 個のステップで、1 ステップは 16 分音符です。鍵を軽く叩いてステップをオン・オフし、PLAY を押します。
+16 本の白鍵が 16 個のステップで、1 ステップは 16 分音符です（SEQUENCE ページの RATE で変えられます）。鍵を軽く叩いてステップをオン・オフし、PLAY を押します。
 
 オンのステップに来ると**ヒット**が起き、映像が一瞬反応します。画面のステップ列では、オンは塗りつぶし、オフは枠だけで、再生中のステップには上にバーが出ます。
 
@@ -351,6 +351,9 @@ SEQ を押すと SEQUENCE ページになります。2 段目の AUTO と ORDER 
 | TEMPO | 40〜240 BPM。ゆっくり回すと 1 クリックで 1 BPM、速く回すと最大 4 BPM |
 | LENGTH | 1〜16 ステップ |
 | SWING | 50（ハネなし）〜75 |
+| RATE | 1 ステップの長さ。1/32、1/16（初期値）、1/8、1/4 |
+
+RATE はパターン全体の速さです。どのステップも同じ長さで進み、16 ステップは 1/16 で 1 小節、1/8 で 2 小節、1/4 で 4 小節、1/32 で半小節です。再生中に回すと、次の拍から切り替わるので、拍からずれません。RATE はシーンに保存されます。LFO の速さは RATE では変わりません。
 
 OCT− を拍に合わせて叩いてもテンポを決められます。直近 4 回の間隔を使い、2 秒以上あくと数え直します。
 

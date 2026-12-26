@@ -43,6 +43,7 @@ enum {
     P_AUTO, P_ORDER,
     P_BSRC, P_B1, P_B2, P_B3, P_B4,          /* layer B: its source (0 none), its four (kept per source, as A's) */
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
+    P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
 };
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
@@ -66,6 +67,9 @@ static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", 
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const AUTO_NAME[6] = {"OFF", "1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
+#define NSRATE 4u
+static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4"};
+static const uint8_t SRATE_SPB[NSRATE] = {8, 4, 2, 1};   /* (steps a beat) */
 static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
@@ -116,6 +120,7 @@ static const pdef_t PDEF[P_N] = {
     [P_BLEND] = {"BLEND", BL_N - 1u, BL_LIGHTEN, PK_ENUM, BLEND_NAME, 0, 1},
     [P_MIX] = {"MIX", 127, 0, PK_NUM, 0, 0, 1},
     [P_BHUE] = {"B HUE", 15, 8, PK_NUM, 0, 0, 1},
+    [P_RATE] = {"RATE", NSRATE - 1u, 1, PK_ENUM, SRATE_NAME, 0, 0},   /* (1/16: as before it was there) */
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
@@ -171,7 +176,7 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_NONE}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},
+    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -216,7 +221,7 @@ static uint32_t walk_at(void)                /* where SELECT's road is */
 }
 
 /* --------------------------------------------------------------- sequencer --- */
-/* 16 steps, a 1/16 each. A step's trig hits (the envelope: ENV); its locks hold parameters at their own values for the
+/* 16 steps, a 1/16 each (RATE: 1/32 to 1/4, the whole pattern's). A step's trig hits (the envelope: ENV); its locks hold parameters at their own values for the
  * step's length. The clock runs in the 1 kHz tick (app_tick): the frames read the step it is on and a count of the
  * steps it has started; it also keeps the times of OCT- presses (tap tempo) */
 #define NSTEP 16u
@@ -231,12 +236,16 @@ static struct {
 static struct {                              /* the tick's; the main loop sets playing, start, inc, len, swing */
     volatile uint32_t playing, start, restarts;
     volatile uint32_t step, count, t_ms;     /* the step it is on, the steps started, when the last one started */
-    volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a step), the length, the swing (0..25 %) */
+    volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a 1/16), the length, the swing (0..25 %) */
+    volatile uint32_t spb, spb_want, spb_now; /* steps a beat (RATE), asked for (from the next beat; spb_now: at once,
+                                              * a scene come in), */
+    volatile uint32_t sub, q32, firsts;      /* the step's place in its beat, 1/32s at its start, first steps begun */
     volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
     uint32_t acc, btn;
 } sq;
 static struct {                              /* the main loop's */
-    uint32_t step, count, restarts, total;   /* the step shown, the count and restarts seen, steps since a start */
+    uint32_t step, count, restarts, firsts;  /* the step shown, the count, restarts and first steps seen */
+    uint32_t q32, spb;                       /* the step's start (1/32s since a start), its steps a beat */
     float beat;                              /* the LFOs' time, in beats: from the steps while playing */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
@@ -260,25 +269,46 @@ void app_tick(void)
         sq.restarts++;
         sq.acc = 0;
         sq.step = 0;
+        sq.spb = sq.spb_want;
+        sq.spb_now = sq.sub = sq.q32 = 0;
+        sq.firsts++;
         sq.t_ms = now;
         sq.count++;
         return;
     }
-    sq.acc += sq.inc;
+    if (sq.spb_now) {                        /* a scene's RATE, from its first step: the step's time gone kept */
+        sq.spb_now = 0;
+        if (sq.spb_want != sq.spb) {
+            sq.acc = sq.acc * sq.spb_want / sq.spb;
+            sq.spb = sq.spb_want;
+            sq.sub = 0;
+        }
+    }
+    sq.acc += sq.inc * sq.spb / 4u;
     len = sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing);
     if (sq.acc >= len) {
         sq.acc -= len;
+        sq.q32 += 8u / sq.spb;
+        if (++sq.sub >= sq.spb) {            /* a beat: a RATE turned to takes over (the steps stay on the beat) */
+            sq.sub = 0;
+            sq.spb = sq.spb_want;
+        }
         sq.step = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
+        if (!sq.step)
+            sq.firsts++;
         sq.t_ms = now;
         sq.count++;
     }
 }
 
-static void seq_set(void)                    /* the tick's tempo, length, swing from the pattern and the knobs */
+static void seq_set(void)                    /* the tick's tempo, length, swing, rate from the pattern and the knobs */
 {
     sq.inc = (uint32_t)((float)pat.bpm10 * ((float)STEP_Q * 4.0f / 600000.0f));
     sq.len = pv[P_LENGTH] + 1u;
     sq.swing = pv[P_SWING];
+    sq.spb_want = SRATE_SPB[pv[P_RATE] % NSRATE];
+    if (!sq.spb)                             /* (before the first start) */
+        sq.spb = sq.spb_want;
 }
 
 static void seq_clear(void)
@@ -429,7 +459,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0);
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
-    uint32_t c = sq.count;
+    uint32_t c = sq.count, f1 = sq.firsts;
     seq.first = seq.wrap = 0;
     while (seq.tap_r != sq.tap_w) {
         tap_take(sq.tap_t[seq.tap_r & 7u]);
@@ -437,15 +467,14 @@ static void seq_frame(void)                  /* the main loop's side, each frame
     }
     if (c != seq.count) {
         uint32_t restart = seq.restarts != sq.restarts;
-        if (restart) {
+        if (restart)
             seq.restarts = sq.restarts;
-            seq.total = 0;
-        } else {
-            seq.total += c - seq.count;
-        }
         seq.count = c;
         seq.step = sq.step;
-        seq.first = seq.step == 0u;
+        seq.q32 = sq.q32;
+        seq.spb = sq.spb;
+        seq.first = f1 != seq.firsts;        /* (counted by the tick: at 1/32 a step can pass within a frame) */
+        seq.firsts = f1;
         seq.wrap = seq.first && !restart;
         seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
         if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u)) {
@@ -457,9 +486,10 @@ static void seq_frame(void)                  /* the main loop's side, each frame
 
 static void beat_advance(float dt)           /* the LFOs' beat: the sequencer's while it plays, else free at the tempo */
 {
-    if (sq.playing) {
-        float f = (float)(plat_ms() - sq.t_ms) * (float)sq.inc * (1.0f / (float)STEP_Q);
-        seq.beat = ((float)seq.total + (f > 1.0f ? 1.0f : f)) * 0.25f;
+    if (sq.playing) {                        /* (the steps' 1/32s, whatever RATE each had) */
+        uint32_t spb = seq.spb ? seq.spb : 4u;
+        float f = (float)(plat_ms() - sq.t_ms) * (float)(sq.inc * spb / 4u) * (1.0f / (float)STEP_Q);
+        seq.beat = ((float)seq.q32 + (f > 1.0f ? 1.0f : f) * (float)(8u / spb)) * 0.125f;
     } else {
         seq.beat += dt * (float)pat.bpm10 * (1.0f / 600.0f);
         if (seq.beat > 4096.0f)
@@ -757,17 +787,21 @@ static void scenes_load(void)                /* every object into scenes[] (an a
 
 static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash: 0 ok */
 {
-    uint32_t o = s / SC_PER_OBJ, j, i, k, at = 8;
+    uint32_t o = s / SC_PER_OBJ, j, i, k, at = 8, np = P_N;
+#ifdef PLAT_HOST
+    if (sim_oldfmt == 2u)                    /* (`oldscenes 2`: as the version before RATE) */
+        np = P_RATE;
+#endif
     sc_io[0] = (uint8_t)SC_MAGIC;
     sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
     sc_io[2] = (uint8_t)(SC_MAGIC >> 16);
     sc_io[3] = (uint8_t)(SC_MAGIC >> 24);
-    sc_io[4] = P_N;
+    sc_io[4] = (uint8_t)np;
     sc_io[5] = SRC_N;
     sc_io[6] = NSTEP;
     sc_io[7] = 0x81u;                        /* (one more bank: layer B's; the locks offsets) */
 #ifdef PLAT_HOST
-    if (sim_oldfmt)                          /* (`oldscenes`: as an earlier version stored them, the locks values) */
+    if (sim_oldfmt == 1u)                    /* (`oldscenes 1`: as an earlier version stored them, the locks values) */
         sc_io[7] = 1;
 #endif
     for (j = 0; j < SC_PER_OBJ; j++) {
@@ -777,7 +811,7 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         sc_io[at++] = (uint8_t)(c->trig >> 8);
         sc_io[at++] = (uint8_t)c->bpm10;
         sc_io[at++] = (uint8_t)(c->bpm10 >> 8);
-        for (i = 0; i < P_N; i++)
+        for (i = 0; i < np; i++)
             sc_io[at++] = c->pv[i];
         for (i = 0; i < SRC_N; i++)
             for (k = 0; k < 4u; k++)
@@ -786,10 +820,10 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
             for (k = 0; k < 4u; k++)
                 sc_io[at++] = c->svb[i][k];
         for (i = 0; i < NSTEP; i++)
-            for (k = 0; k < P_N; k++) {
+            for (k = 0; k < np; k++) {
                 sc_io[at++] = c->lk[i][k];
 #ifdef PLAT_HOST
-                if (sim_oldfmt && lk_rel(k) && c->lk[i][k] != NO_LOCK)
+                if (sim_oldfmt == 1u && lk_rel(k) && c->lk[i][k] != NO_LOCK)
                     sc_io[at - 1u] = (uint8_t)lk_over(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k]);
 #endif
             }
@@ -856,6 +890,7 @@ static void scene_go(uint32_t n)             /* scene n now (empty: what plays s
     scn.pending = 0;
     if (scenes[n].used)
         scene_give(&scenes[n]);
+    sq.spb_now = 1;                          /* (its RATE at once: it comes in on a first step) */
     grow.on = 0;
 }
 
@@ -1041,9 +1076,8 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         uint32_t fl = (uint32_t)((float)ev[P_FLASH] * e * (32.0f / 127.0f)), fx = fx_held;
         if (fx >> FX_FLASH & 1u)
             fl = 32u;
-        if ((fx >> FX_STROBE & 1u) && (plat_ms() - sq.t_ms) * 2u * sq.inc < STEP_Q)   /* white the first half of
-                                                                                     * each step */
-            fl = 32u;
+        if ((fx >> FX_STROBE & 1u) && sq.playing && seq.beat * 4.0f - fm_floorf(seq.beat * 4.0f) < 0.5f)
+            fl = 32u;                        /* (white the first half of each 1/16, whatever RATE) */
         if ((fx >> FX_STROBE & 1u) && !sq.playing)
             fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
         master_used = set.no_master ? 4096u : plat_master();
@@ -1806,7 +1840,7 @@ static void knob_turn(uint32_t k, int32_t d)
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
     if (PDEF[p].lock)
         lane_set(p);
-    if (p == P_LENGTH || p == P_SWING)
+    if (p == P_LENGTH || p == P_SWING || p == P_RATE)
         seq_set();
     scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u) | (p == P_AUTO ? UI_HEAD : 0u);
 }
@@ -1874,8 +1908,8 @@ static void lights(void)
             klit |= 1u << BK[i];
         else
             kdim |= 1u << BK[i];
-    if (sq.playing && seq.step % 4u == 0u)
-        lit |= 1u << B_OCTDN;                /* the tap button on the beat */
+    if (sq.playing && seq.beat - fm_floorf(seq.beat) < 0.25f)
+        lit |= 1u << B_OCTDN;                /* the tap button on the beat (its first 1/16) */
     dim = ((1u << NB) - 1u) & ~lit & ~(1u << B_PLAY);
     if (sq.playing)
         lit |= LED_PLAY_GREEN;
@@ -2187,6 +2221,8 @@ int app_expect(const char *what, int *got)
         *got = pat.trig;
     else if (!strcmp(what, "bpm"))
         *got = pat.bpm10;
+    else if (!strcmp(what, "beat32"))        /* the LFOs' beat, in 1/32s */
+        *got = (int)(seq.beat * 8.0f);
     else if (!strcmp(what, "fx"))
         *got = (int)fx_held;
     else if (!strcmp(what, "grown"))

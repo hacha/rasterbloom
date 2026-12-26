@@ -158,7 +158,7 @@ The pages are listed in the order SELECT visits them.
 | EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | HIT (ENV) | 1 | PUNCH | FLASH | SHIFT | DECAY |
-| SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | – |
+| SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
 | SEQUENCE (SEQ) | 2 | AUTO | ORDER | – | – |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
@@ -281,7 +281,7 @@ Hold a black key to add an effect, and let go to take it away. You can hold seve
 | --- | --- | --- |
 | 1st (left) | FLASH | Turns the picture white. |
 | 2nd | BLACK | Blacks the picture out. |
-| 3rd | STROBE | Flashes white with the steps, or on its own beat when stopped. |
+| 3rd | STROBE | Flashes white on every 1/16 note, whatever the RATE, or on its own beat when stopped. |
 | 4th | INVERT | Turns the colours over. |
 | 5th | MONO | Shows the picture in grey. (Unlike the MONO palette, it lasts only while held.) |
 | 6th | PUNCH | Zooms in. |
@@ -297,7 +297,7 @@ Hold a black key to add an effect, and let go to take it away. You can hold seve
 
 ### Steps
 
-The 16 white keys are 16 steps, each a sixteenth note. Tap a key to turn its step on or off, then press PLAY.
+The 16 white keys are 16 steps, each a sixteenth note (RATE on the SEQUENCE page changes that). Tap a key to turn its step on or off, then press PLAY.
 
 When an on step plays, it **hits**: the picture reacts for a moment. In the step row, on steps are filled, off steps are outlines, and a bar marks the playing step.
 
@@ -351,6 +351,9 @@ Press SEQ for the SEQUENCE page. AUTO and ORDER, on its second row, are explaine
 | TEMPO | 40 to 240 BPM: one BPM per click turned slowly, up to 4 turned fast. |
 | LENGTH | 1 to 16 steps. |
 | SWING | 50 (straight) to 75. |
+| RATE | How long a step is: 1/32, 1/16 (the default), 1/8 or 1/4. |
+
+RATE sets the speed of the whole pattern. Every step is the same length, so 16 steps take one bar at 1/16, two at 1/8, four at 1/4 and half a bar at 1/32. Turned while playing, it changes on the next beat, so the steps stay on the beat. RATE is stored with the scene. It doesn't change the speed of the LFOs.
 
 You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
 

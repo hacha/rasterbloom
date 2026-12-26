@@ -1857,7 +1857,7 @@ static struct {
     uint32_t at;                             /* (the last detent) */
     float ms;                                /* (the time between detents) */
     int32_t dir;
-} pace_st[4];
+} pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
 static int32_t knob_pace(uint32_t k, int32_t d)
 {
@@ -2140,7 +2140,15 @@ static void input(void)
             page_go(k == PG_SET && ui.page == PG_SET ? PG_HOME : k);
             break;
         }
-    if (e[EN_SELECT]) {                      /* along the road, stopping at its ends (far left: HOME) */
+    if (e[EN_SELECT] && (btn >> B_OCTDN & 1u)) {   /* OCT- held: SELECT the tempo, a BPM a detent (more spun);
+                                                   * the taps before forgotten */
+        int32_t pace = knob_pace(4u, e[EN_SELECT]);
+        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10
+                                        + e[EN_SELECT] * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO), 400, 2400);
+        seq_set();
+        seq.tap_n = 0;
+        seq.tap_last = plat_ms() - 10000u;
+    } else if (e[EN_SELECT]) {               /* along the road, stopping at its ends (far left: HOME) */
         int32_t w = clamp((int32_t)walk_at() + e[EN_SELECT], 0, (int32_t)NWALK - 1);
         if ((uint32_t)w != walk_at())
             page_to(WALK[w][0], WALK[w][1]);
@@ -2192,6 +2200,7 @@ void app_init(void)
     params_default();
     seq_clear();
     seq_set();
+    seq.tap_last = plat_ms() - 10000u;       /* (the first OCT- a first tap, however soon after power on) */
     scenes_load();
     scene_go(set.scene);
     rb_init();

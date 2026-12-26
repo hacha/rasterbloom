@@ -1,0 +1,28 @@
+# OCT- held, SELECT turned: the tempo, a BPM a detent (up to 4 spun), from any page; the page stays. The taps before
+# it are forgotten: the next tap starts a new count
+wait 300
+expect page 0
+expect bpm 1200
+press OCT-
+wait 100
+turn SELECT 5
+expect bpm 1250
+expect page 0
+turn SELECT 10 10
+expect bpm 1600
+turn SELECT -1
+expect bpm 1590
+release OCT-
+wait 50
+expect page 0
+# a tap now: the first of a new count (the held press not one of them); a second, 500 ms on: 120 BPM
+tap OCT-
+wait 50
+expect bpm 1590
+wait 370
+tap OCT-
+wait 50
+expect bpm 1200
+# SELECT alone: the pages, as before
+turn SELECT 1
+expect page 1

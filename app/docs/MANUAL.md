@@ -115,7 +115,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
 | 3 | PRESET | Picks a scene (1 to 8). |
 | 4 | ALGO | Picks the main picture source, from any page. |
-| 5 | OCT− | Tap it in time to set the tempo. |
+| 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo one BPM at a time. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time. |
 | 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
@@ -144,7 +144,7 @@ While you play, you watch the projector more than the FM-1. The white keys, the 
 | Where | Takes care of | What it does |
 | --- | --- | --- |
 | White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock (see 8. Steps and hits). |
-| Left hand: PRESET, ALGO, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
+| Left hand: PRESET, ALGO, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap or set the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
 | Right hand: K1 to K4 on HOME (SPEED, HUE, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
 | Black keys | The moment | Effects for as long as you hold them (see 7. Effects and colour). |
 
@@ -362,6 +362,8 @@ Press SEQ for the SEQUENCE page.
 RATE sets the speed of the whole pattern. Every step is the same length, so 16 steps take one bar at 1/16, two at 1/8, four at 1/4 and half a bar at 1/32. Turned while playing, it changes on the next beat, so the steps stay on the beat. RATE is stored with the scene. It doesn't change the speed of the LFOs.
 
 You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
+
+Hold OCT− and turn SELECT to set the tempo one BPM per click, from any page. The page stays where it is. Turned fast, it moves up to 4 BPM a click, and the header shows the BPM. Tap to get close, then use SELECT to fine-tune.
 
 ---
 

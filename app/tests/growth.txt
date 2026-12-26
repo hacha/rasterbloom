@@ -12,8 +12,8 @@ wait 50
 expect page 8
 expect row 0
 expect grown 0
-# the second row; CHANGE by hand: something changed, and a place to go back to (three changes here: two steps end
-# up different)
+# the second row; CHANGE by hand: something changed, and a place to go back to; CHANGED in CHANGE's place a moment
+# (0.6 s), nothing in the header (its scenes stay)
 tap ARP
 wait 50
 expect page 8
@@ -21,7 +21,10 @@ expect row 1
 turn K4 3
 wait 50
 expect grown 1
-expect grownsteps 2
+expect chg 1
+expect msg 0
+wait 600
+expect chg 0
 # back with a long ARP (the row stays)
 press ARP
 wait 800
@@ -31,15 +34,17 @@ expect grown 0
 expect row 1
 expect trig 4369
 expect lk0_16 -1
-# and with CHANGE turned left (CHANGE shows the steps grown: 1, then none)
+# and with CHANGE turned left: BACK in its place (the long ARP's BACK, in the header, gone first)
+wait 1200
+expect msg 0
 turn K4 1
 wait 50
 expect grown 1
-expect grownsteps 1
 turn K4 -1
 wait 50
 expect grown 0
-expect grownsteps 0
+expect chg 1
+expect msg 0
 expect trig 4369
 # ARP again: the first row
 tap ARP

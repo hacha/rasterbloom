@@ -459,10 +459,10 @@ A step that doesn't happen has no hit and no locks that time round. A change can
 
 | On the GROWTH page | What happens |
 | --- | --- |
-| Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. The header says CHANGED. |
-| Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK. With nothing to take back, holding ARP says NOTHING GREW. |
+| Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. CHANGED shows in CHANGE's place for a moment. |
+| Turn CHANGE left, or hold ARP | Goes back to where the growth started. BACK shows in CHANGE's place, or in the header for ARP. With nothing to take back, holding ARP says NOTHING GREW. |
 
-While growth has changed the pattern, CHANGE shows how many steps differ from before it started changing, such as 4 STEPS, and its bar grows with them. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
+The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
 
 ### AUTO
 

@@ -43,3 +43,17 @@ expect p51 19
 expect p54 76
 expect p17 0
 expect p18 0
+# the oldest format (locks values): a step's SHIFT 100 (+36 by its base 64) still found, HIT 1 HUE, its DEPTH +18 there
+oldscenes 1
+oldhit 0 0 64 50
+oldhitlock 2 19 100
+press SAVE
+wait 800
+release SAVE
+reboot
+wait 500
+expect p47 3
+expect p50 64
+expect ofs2_50 18
+expect p51 0
+expect lk2_19 -1

@@ -478,6 +478,15 @@ static uint32_t rnd(void)                    /* xorshift: chance and growth */
 static void ev_build(void);
 static uint32_t lfo_mod(uint32_t p, uint32_t v0);
 static void hit_fire(uint32_t s, uint32_t t0);
+static void hit_stop(void);
+
+static void step_begin(void)                 /* a step begins: whether it happens (CHANCE), its hits (again when a
+                                              * scene comes in on it: the new scene's) */
+{
+    seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
+    if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u))
+        hit_fire(seq.step, sq.t_ms);
+}
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
@@ -496,9 +505,7 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.first = f1 != seq.firsts;        /* (counted by the tick: at 1/32 a step can pass within a frame) */
         seq.firsts = f1;
         seq.wrap = seq.first && !restart;
-        seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
-        if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u))
-            hit_fire(seq.step, sq.t_ms);
+        step_begin();
     }
 }
 
@@ -769,7 +776,7 @@ static scene_t scenes[NSCENE] PLAT_POOL;
 #ifdef PLAT_HOST
 static uint8_t sim_oldfmt;                   /* `oldscenes 1`: scenes stored as an earlier version did (a test) */
 static uint8_t sim_oldhit[4] = {40, 24, 64, 50};   /* `oldhit P F S D`: PUNCH FLASH SHIFT DECAY so stored (2, 3) */
-static int32_t sim_oldlk[3] = {-1, 0, 0};    /* `oldhitlock STEP P OFFSET`: that lock so stored too */
+static int32_t sim_oldlk[3] = {-1, 0, 0};    /* `oldhitlock STEP P OFFSET`: that lock so stored too (1: a value) */
 #endif
 static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
 #define SCENE_REST_MS 300u                   /* PRESET still this long: the scene picked comes in, stopped (or empty) */
@@ -858,7 +865,7 @@ static void scene_offsets(scene_t *c)        /* an earlier version's scene, its 
     for (i = 0; i < NSTEP; i++)
         for (k = 0; k < P_N; k++)
             if (lk_rel(k) && c->lk[i][k] != NO_LOCK)
-                c->lk[i][k] = PDEF[k].lock && c->lk[i][k] <= PDEF[k].max
+                c->lk[i][k] = (PDEF[k].lock || k == P_SHIFT || k == P_DECAY) && c->lk[i][k] <= PDEF[k].max
                                   ? lk_make(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k])
                                   : (uint8_t)NO_LOCK;
 }
@@ -961,7 +968,7 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
 {
     uint32_t o = s / SC_PER_OBJ, j, i, k, at = 8, np = P_N;
 #ifdef PLAT_HOST
-    if (sim_oldfmt == 2u)                    /* (`oldscenes 2`: as the version before RATE) */
+    if (sim_oldfmt == 1u || sim_oldfmt == 2u)   /* (`oldscenes 1`, `2`: as the versions before RATE) */
         np = P_RATE;
     if (sim_oldfmt == 3u)                    /* (`oldscenes 3`: as the version before HIT 1 and 2) */
         np = P_H1DEST;
@@ -1005,7 +1012,7 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
                 if (sim_oldfmt == 1u && lk_rel(k) && c->lk[i][k] != NO_LOCK)
                     sc_io[at - 1u] = (uint8_t)lk_over(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k]);
                 if (np <= P_H1DEST && (int32_t)i == sim_oldlk[0] && (int32_t)k == sim_oldlk[1])
-                    sc_io[at - 1u] = (uint8_t)(sim_oldlk[2] + LK_ZERO);
+                    sc_io[at - 1u] = (uint8_t)(sim_oldfmt == 1u ? sim_oldlk[2] : sim_oldlk[2] + LK_ZERO);
 #endif
             }
     }
@@ -1074,6 +1081,7 @@ static void scene_go(uint32_t n)             /* scene n now (empty: what plays s
         scene_give(&scenes[n]);
         sq.spb_now = 1;                      /* (its RATE at once: it comes in on a first step) */
         grow.on = 0;
+        hit_stop();                          /* (the old scene's hits gone: run fires the new one's) */
     }
     scene_check();
 }
@@ -1715,14 +1723,14 @@ static void ui_draw(uint32_t part)
                                               * grey, empty dim; the one picked blinking. No room: the word gone,
                                               * then all */
             const char *lb = pv[P_AUTO] ? "AUTO" : "SCENE";
-            int32_t dw = (int32_t)text_w(&FONT_XS, "8"), step = dw + 5, wl = (int32_t)text_w(&FONT_XS, lb) + 6;
-            int32_t xs = 120, wn = step * (int32_t)NSCENE - 5;
+            int32_t dw = (int32_t)text_w(&FONT_XS, "8"), step = dw + 4, wl = (int32_t)text_w(&FONT_XS, lb) + 5;
+            int32_t xs = 120, wn = step * (int32_t)NSCENE - 4 + 3, lim = xr < 236 ? xr : 236;   /* (+ the dot) */
             uint32_t i, blink = plat_ms() / 200u & 1u;
-            if (xs + wl + wn <= xr) {
+            if (xs + wl + wn <= lim) {
                 cv_text(xs, 3, &FONT_XS, lb, pv[P_AUTO] ? C_HI : C_GRAY);
                 xs += wl;
             }
-            if (xs + wn <= xr)
+            if (xs + wn <= lim)
                 for (i = 0; i < NSCENE; i++) {
                     uint16_t c = i == scn.cur ? C_WHITE : scenes[i].used ? C_GRAY : C_DIM;
                     int32_t xd = xs + (int32_t)i * step;
@@ -2467,13 +2475,17 @@ static void run(void)                        /* every pass of the main loop: the
     seq_frame();
     if (scn.pending && (seq.first || ((!sq.playing || !scenes[scn.next].used)
                                        && plat_ms() - scn.turn_ms >= SCENE_REST_MS))) {
-        scene_go(scn.next);                  /* a scene picked: in on the first step (stopped, or empty: PRESET
-                                              * at rest) */
+        uint32_t n = scn.next;               /* a scene picked: in on the first step (stopped, or empty: PRESET
+                                              * at rest); stored, playing: the step begun again, as the new one's */
+        scene_go(n);
+        if (seq.first && sq.playing && scenes[n].used)
+            step_begin();
         scr.ui_dirty |= UI_ALL;
     } else if (seq.wrap && sq.playing) {     /* a loop played: AUTO, or growth */
         int a = scene_auto();
         if (a) {
             scene_go((uint32_t)a - 1u);
+            step_begin();
             scr.ui_dirty |= UI_ALL;
         } else if (grow_loop()) {
             scr.ui_dirty |= UI_STEPS | UI_KNOBS;

@@ -1,0 +1,67 @@
+# A scene coming in on the first step hits as the new scene's step: the old scene's hit gone (PRESET while playing,
+# and AUTO); the new step off: no hit. Scene 1: step 1, HIT 1 PUNCH GATE; scene 2: the same, HIT 1 MOSAIC
+wait 300
+tap ENV
+turn K3 2
+expect p49 2
+tapkey w0
+press SAVE
+wait 800
+release SAVE
+turn PRESET 1
+wait 350
+expect scene 1
+turn K1 -3
+expect p47 15
+press SAVE
+wait 800
+release SAVE
+wait 50
+expect used 3
+turn PRESET -1
+wait 350
+expect scene 0
+expect p47 18
+# PRESET while playing: scene 2 at 2 s, its hit (MOSAIC 40), not scene 1's (PUNCH)
+tap PLAY
+wait 920
+turn PRESET 1
+wait 1000
+expect scene 1
+expect step 0
+expect e14 40
+expect e17 0
+tap PLAY
+turn PRESET -1
+wait 350
+expect scene 0
+# AUTO, every loop: the same
+tap ARP
+tap ARP
+turn K1 1
+expect p36 1
+tap PLAY
+wait 1980
+expect scene 1
+expect step 0
+expect e14 40
+expect e17 0
+tap PLAY
+turn K1 -1
+expect p36 0
+# scene 2's step 1 off: no hit as it comes in (AUTO left it on scene 2)
+expect scene 1
+tapkey w0
+press SAVE
+wait 800
+release SAVE
+turn PRESET -1
+wait 350
+tap PLAY
+wait 920
+turn PRESET 1
+wait 1000
+expect scene 1
+expect e14 0
+expect e17 0
+tap PLAY

@@ -31,7 +31,8 @@ enum { BL_LIGHTEN, BL_ADD, BL_DIFF, BL_KEY, BL_MASK, BL_WARP, BL_TINT, BL_N };  
 typedef struct {
     uint32_t src;
     uint32_t frame;              /* counts frames (dither, glitch) */
-    float dt;                    /* the picture's time since the last frame, seconds (SPEED scales it; 0: frozen) */
+    float dt;                    /* the picture's time since the last frame, seconds (SPEED scales it; 0: frozen;
+                                  * under 0: backwards) */
     uint8_t sp[4];               /* the source's knobs, 0..127 */
     uint8_t fb_amt;              /* feedback: 0 off; more, longer trails */
     uint8_t fb_zoom, fb_rot;     /* 64: still; under / over: out / in, one way / the other */
@@ -44,6 +45,7 @@ typedef struct {
     uint8_t sp_b[4];             /* its knobs */
     uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
+    int8_t shake_x, shake_y;     /* the picture moved (pixels, round the edges: the SHAKE key) */
 } rb_frame_t;
 
 extern uint8_t rb_genbuf[FB_N];

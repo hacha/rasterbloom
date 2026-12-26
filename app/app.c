@@ -21,10 +21,10 @@
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
  * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
- * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one of eight, SAVE stores it. ARP (GROWTH),
- * what changes by itself: row 1, the pattern grows while it plays (EVOLVE), steps happen by chance (CHANCE); row 2,
- * AUTO through the stored scenes, and CHANGE (K4: right, changed now; left, back). ARP again the other row, as the
- * other pages' buttons; a long ARP takes growth back to where it grew from.
+ * The black keys: effects while held, some kept on by a double tap (FX_NAME, FX_STAY). Scenes: PRESET picks one
+ * of eight, SAVE stores it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
+ * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and CHANGE (K4: right, changed now; left,
+ * back). ARP again the other row, as the other pages' buttons; a long ARP takes growth back to where it grew from.
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
@@ -47,6 +47,7 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
+    P_GKEY,                                  /* the GLITCH black key's amount (not lockable: no TARGET either) */
     P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
 };
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
@@ -133,6 +134,7 @@ static const pdef_t PDEF[P_N] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
+    [P_GKEY] = {"KEY GLITCH", 127, 110, PK_NUM, 0, 0, 0},
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
@@ -185,7 +187,7 @@ static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
+    [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_GKEY, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -480,6 +482,23 @@ static uint32_t rnd(void)                    /* xorshift: chance and growth */
     return rnd_state;
 }
 
+/* the black keys, in their groups on the keyboard (3 2 3 2 1): light and the beat; time; movement; shape; GLITCH.
+ * Effects while held; a double tap keeps one of FX_STAY on (a tap takes it off). Light and the beat's are struck
+ * in time, so never kept */
+enum { FX_BLACK, FX_STROBE, FX_ROLL, FX_FREEZE, FX_REVERSE, FX_RUSH, FX_SMEAR, FX_SHAKE, FX_MIRROR, FX_MOSAIC,
+       FX_GLITCH, FX_N };
+static const char *const FX_NAME[FX_N] = {"BLACK", "STROBE", "ROLL", "FREEZE", "REVERSE", "RUSH", "SMEAR", "SHAKE",
+                                          "MIRROR", "MOSAIC", "GLITCH"};
+#define FX_STAY ((1u << FX_N) - 1u & ~(1u << FX_BLACK | 1u << FX_STROBE | 1u << FX_ROLL))
+#define FX_TAP2_MS 300u                      /* a double tap: the second press within this of the first */
+static const uint8_t BK[FX_N] = PLAT_BLACK_KEYS;
+static uint32_t fx_held;                     /* bit FX_*: on (held, or kept) */
+static uint32_t fx_down, fx_kept, fx_mute, fx_armed;   /* the keys down; kept on; down but off (the tap taking one
+                                                        * off, till let go); pressed once lately (a double tap's
+                                                        * first) */
+static uint32_t fx_press_ms[FX_N];
+static uint32_t roll_step, roll_n;           /* ROLL: the step it repeats, the 1/32 it last fired on */
+
 static void ev_build(void);
 static uint32_t lfo_mod(uint32_t p, uint32_t v0);
 static void hit_fire(uint32_t s, uint32_t t0);
@@ -489,8 +508,8 @@ static void step_begin(void)                 /* a step begins: whether it happen
                                               * scene comes in on it: the new scene's) */
 {
     seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
-    if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u))
-        hit_fire(seq.step, sq.t_ms);
+    if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u) && !(fx_held >> FX_ROLL & 1u))
+        hit_fire(seq.step, sq.t_ms);         /* (ROLL: its step's hits instead, make_frame) */
 }
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
@@ -614,15 +633,20 @@ static struct {
     int32_t depth;
 } hit[NHIT];
 
-static void hit_fire(uint32_t s, uint32_t t0)
+static uint32_t hit_fires;                   /* (counted: the host's expect) */
+
+static void hit_fire(uint32_t s, uint32_t t0)   /* s: a step, or NSTEP: the base values */
 {
     uint32_t h;
+    hit_fires++;
     for (h = 0; h < NHIT; h++) {
         uint32_t b = P_H1DEST + h * 4u;
-        hit[h].dest = step_val(s, b);
-        hit[h].decay = lfo_mod(b + 1u, step_val(s, b + 1u));
-        hit[h].shape = lfo_mod(b + 2u, step_val(s, b + 2u));
-        hit[h].depth = (int32_t)lfo_mod(b + 3u, step_val(s, b + 3u)) - 64;
+#define HV(q) (s < NSTEP ? step_val(s, q) : pv[q])
+        hit[h].dest = HV(b);
+        hit[h].decay = lfo_mod(b + 1u, HV(b + 1u));
+        hit[h].shape = lfo_mod(b + 2u, HV(b + 2u));
+        hit[h].depth = (int32_t)lfo_mod(b + 3u, HV(b + 3u)) - 64;
+#undef HV
         hit[h].t0 = t0;
         hit[h].on = hit[h].dest && hit[h].depth && dest_ok(b, hit[h].dest);
     }
@@ -1141,11 +1165,10 @@ static uint8_t prgb[256][3];                 /* the camera's: 8-bit RGB (the JPE
 static uint32_t pal_key;                     /* what the last build was from (a change: build again) */
 static float hue_acc;
 
-static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32_t inv, uint32_t mono)
-{                                            /* flash 0..32: towards white; inv: the colours turned over; mono: grey */
+static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash)
+{                                            /* flash 0..32: towards white */
     const uint32_t *P = PALS[ev[P_PALETTE] % NPAL];
-    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24
-                 | inv << 30 | mono << 31;
+    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24;
     uint32_t knee = 14u - ev[P_LIGHT] * 10u / 127u, s, h;   /* 14..4: the shade where the colour is reached (more
                                                             * LIGHT: whiter sooner) */
     if (key == pal_key)
@@ -1164,13 +1187,6 @@ static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32
                 r = cr + (255u - cr) * w / 256u;
                 g = cg + (255u - cg) * w / 256u;
                 b = cb + (255u - cb) * w / 256u;
-            }
-            if (mono)
-                r = g = b = (r * 77u + g * 150u + b * 29u) >> 8;
-            if (inv) {
-                r = 255u - r;
-                g = 255u - g;
-                b = 255u - b;
             }
             r += (255u - r) * flash >> 5;
             g += (255u - g) * flash >> 5;
@@ -1242,14 +1258,6 @@ static float frame_dt(void)                  /* seconds since the last frame (th
     return dt > 0.2f ? 0.2f : dt;
 }
 
-/* the black keys: effects while held */
-enum { FX_FLASH, FX_BLACK, FX_STROBE, FX_INVERT, FX_MONO, FX_PUNCH, FX_SMEAR, FX_FREEZE, FX_MIRROR, FX_MOSAIC,
-       FX_GLITCH, FX_N };
-static const char *const FX_NAME[FX_N] = {"FLASH", "BLACK", "STROBE", "INVERT", "MONO", "PUNCH", "SMEAR", "FREEZE",
-                                          "MIRROR", "MOSAIC", "GLITCH"};
-static const uint8_t BK[FX_N] = PLAT_BLACK_KEYS;
-static uint32_t fx_held;                     /* bit FX_* */
-
 static uint32_t fx_keys(void)
 {
     uint32_t keys = plat_keys(), i, m = 0;
@@ -1265,8 +1273,8 @@ static void ev_build(void)                   /* this frame's values: the held st
     uint32_t p;
     if (s >= 0 && !(seq.turned >> s & 1u) && plat_ms() - seq.press_ms[s] < GRAB_MS)
         s = -1;                              /* (maybe a tap: the picture goes on until it is a hold) */
-    if (s < 0 && sq.playing && seq.pass)
-        s = (int32_t)seq.step;
+    if (s < 0 && sq.playing)                 /* ROLL: the step it repeats (the steps go on under it) */
+        s = fx_held >> FX_ROLL & 1u ? (int32_t)roll_step : seq.pass ? (int32_t)seq.step : -1;
     for (p = 0; p < P_N; p++)
         ev[p] = s < 0 ? pv[p] : (uint8_t)step_val((uint32_t)s, p);
     lfo_apply();
@@ -1281,6 +1289,14 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     rb_frame_t f;
     beat_advance(dt);
     ev_build();
+    if (fx_held >> FX_ROLL & 1u) {           /* ROLL: its step's hits again each 1/32 (stopped: the base's, at the
+                                              * tempo), the first at once */
+        uint32_t n = (uint32_t)(seq.beat * 8.0f);
+        if (n != roll_n) {
+            roll_n = n;
+            hit_fire(sq.playing ? roll_step : NSTEP, plat_ms());
+        }
+    }
     hit_apply();
     hue_acc += dt * ((float)ev[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
     while (hue_acc >= 16.0f)
@@ -1289,19 +1305,24 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         hue_acc += 16.0f;
     {
         uint32_t fl = ev[P_FLASH] * 32u / 127u, fx = fx_held;   /* (FLASH, PUNCH: 0 but for a hit, an LFO) */
-        if (fx >> FX_FLASH & 1u)
-            fl = 32u;
         if ((fx >> FX_STROBE & 1u) && sq.playing && seq.beat * 4.0f - fm_floorf(seq.beat * 4.0f) < 0.5f)
             fl = 32u;                        /* (white the first half of each 1/16, whatever RATE) */
         if ((fx >> FX_STROBE & 1u) && !sq.playing)
             fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
         master_used = set.no_master ? 4096u : plat_master();
-        palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc) & 15u,
-                      fx >> FX_BLACK & 1u ? 0u : master_used, fl, fx >> FX_INVERT & 1u, fx >> FX_MONO & 1u);
+        palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc) & 15u, fx >> FX_BLACK & 1u ? 0u : master_used,
+                      fl);
     }
     f.src = ev[P_SRC];
     f.frame = frame_no++;
     f.dt = dt * (float)ev[P_SPEED] * (1.0f / 64.0f);
+    if (fx_held >> FX_RUSH & 1u)             /* RUSH: four times as fast; SMEAR: twice; REVERSE: backwards (the
+                                              * picture's time only: not the beat's, the hues', the LFOs') */
+        f.dt *= 4.0f;
+    if (fx_held >> FX_SMEAR & 1u)
+        f.dt *= 2.0f;
+    if (fx_held >> FX_REVERSE & 1u)
+        f.dt = -f.dt;
     for (k = 0; k < 4u; k++)
         f.sp[k] = ev[P_S1 + k];
     f.fb_amt = ev[P_FB];
@@ -1318,18 +1339,26 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.blend = ev[P_BLEND];
     f.mix = ev[P_MIX];
     f.hue_b = ev[P_BHUE];
-    if (fx_held >> FX_PUNCH & 1u)
-        f.punch = 100;
-    if (fx_held >> FX_SMEAR & 1u) {
-        f.fb_amt = 122;
-        f.fb_zoom = 76;
+    f.shake_x = f.shake_y = 0;
+    if (fx_held >> FX_SHAKE & 1u) {          /* SHAKE: the picture somewhere else each 1/16 */
+        uint32_t h = (uint32_t)(seq.beat * 4.0f) * 2654435761u;
+        h ^= h >> 13;
+        h *= 2246822519u;
+        h ^= h >> 16;
+        f.shake_x = (int8_t)((int32_t)(h % 33u) - 16);
+        f.shake_y = (int8_t)((int32_t)(h >> 8 & 15u) + (int32_t)(h >> 12 & 3u) - 9);
+    }
+    if (fx_held >> FX_SMEAR & 1u) {          /* SMEAR: long trails, drawn in and round (and the picture faster) */
+        f.fb_amt = 124;
+        f.fb_zoom = 92;
+        f.fb_rot = 80;
     }
     if (fx_held >> FX_MIRROR & 1u)
         f.mirror = 3;
     if (fx_held >> FX_MOSAIC & 1u)
         f.mosaic = f.mosaic > 64u ? f.mosaic : 64u;
-    if (fx_held >> FX_GLITCH & 1u)
-        f.glitch = 110;
+    if ((fx_held >> FX_GLITCH & 1u) && f.glitch < ev[P_GKEY])
+        f.glitch = ev[P_GKEY];               /* (as much as KEY GLITCH, never less than GLITCH) */
     if (fx_held >> FX_FREEZE & 1u)
         return;                              /* the picture held (the palette still moves) */
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
@@ -1657,25 +1686,17 @@ static uint64_t head_key(void)                /* what the header shows that may 
 static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
-    if (part == UI_HEAD) {                   /* y 135..152: the layers (a held step: its number, its sources); the
-                                              * scene; at the right a word, or the effects held (first:
-                                              * the rest keeps left of it, the layers' names shorter, AUTO, SC gone) */
+    if (part == UI_HEAD) {                   /* y 135..152: the layers (a held step: its number, its sources), then
+                                              * the effects on (held white, kept amber: the layers' names shorter
+                                              * for them); the scenes; at the right a word (first: the rest keeps
+                                              * left of it, the layers' names shorter, SCENE gone, the numbers) */
         int32_t st = show_step(), x = 4, cx[2], ce[2], xr = 240, xl;
         uint32_t a, b, q, lit = head_layers(&a, &b, &q), cut, ly, lim = 99u;
         char r[96], *pr = r;
         head_drawn = head_key();
         cv_begin(240, 18, C_BLACK);
-        if (scn.msg) {
+        if (scn.msg)
             put_str(&pr, scn.msg);
-        } else {
-            uint32_t i, n = 0;
-            for (i = 0; i < FX_N; i++)
-                if (fx_held >> i & 1u) {
-                    if (n++)
-                        put_str(&pr, " ");
-                    put_str(&pr, FX_NAME[i]);
-                }
-        }
         *pr = 0;
         if (r[0]) {
             xr = 236 - (int32_t)text_w(&FONT_XS, r);
@@ -1704,6 +1725,34 @@ static void ui_draw(uint32_t part)
                 x = cv_text(x, 3, &FONT_XS, t, C_WHITE) + 2;
             }
             x += 5;
+        }
+        if (fx_held) {                       /* the effects on, ending where the scenes begin; too many: the first
+                                              * ones and +n (room left for the layers' letters) */
+            uint32_t i, n = 0, k, fl[FX_N];
+            int32_t room = xl - x - (int32_t)text_w(&FONT_XS, "A") - (int32_t)text_w(&FONT_XS, "B") - 7 - 8, w = 0, ex;
+            for (i = 0; i < FX_N; i++)
+                if (fx_held >> i & 1u)
+                    fl[n++] = i;
+            for (k = n;; k--) {              /* k names, the rest as +n */
+                w = 0;
+                for (i = 0; i < k; i++)
+                    w += (int32_t)text_w(&FONT_XS, FX_NAME[fl[i]]) + (i ? 5 : 0);
+                if (k < n) {
+                    p = t;
+                    put_str(&p, "+");
+                    put_uint(&p, n - k);
+                    *p = 0;
+                    w += (int32_t)text_w(&FONT_XS, t) + (k ? 5 : 0);
+                }
+                if (w <= room || !k)
+                    break;
+            }
+            ex = xl - w;
+            for (i = 0; i < k; i++)
+                ex = cv_text(ex, 3, &FONT_XS, FX_NAME[fl[i]], fx_kept >> fl[i] & 1u ? C_HI : C_WHITE) + 5;
+            if (k < n)
+                cv_text(ex, 3, &FONT_XS, t, C_WHITE);
+            xl -= w + 8;
         }
         for (cut = 0; cut < 5u; cut++) {     /* the names whole; four letters, three, two; the letters alone */
             int32_t w = 0;
@@ -2306,9 +2355,36 @@ static void input(void)
     ui.btn = btn;
     step_keys();
     k = fx_keys();
-    if (k != fx_held) {
-        fx_held = k;
-        scr.ui_dirty |= UI_HEAD;
+    {                                        /* the black keys: a press on a kept one takes it off (till let go);
+                                              * a second within FX_TAP2_MS keeps one of FX_STAY on */
+        uint32_t dn = k & ~fx_down, now = plat_ms(), i, on;
+        for (i = 0; i < FX_N; i++) {
+            uint32_t m = 1u << i;
+            if (!(dn & m))
+                continue;
+            if (fx_kept & m) {
+                fx_kept &= ~m;
+                fx_mute |= m;
+                fx_armed &= ~m;
+            } else if ((FX_STAY & m) && (fx_armed & m) && now - fx_press_ms[i] < FX_TAP2_MS) {
+                fx_kept |= m;
+                fx_armed &= ~m;
+            } else {
+                fx_armed |= m;
+                fx_press_ms[i] = now;
+            }
+        }
+        fx_mute &= k;
+        fx_down = k;
+        on = (k & ~fx_mute) | fx_kept;
+        if ((on & ~fx_held) >> FX_ROLL & 1u) {   /* ROLL down: this step, its hits now */
+            roll_step = seq.step;
+            roll_n = ~0u;
+        }
+        if (on != fx_held) {
+            fx_held = on;
+            scr.ui_dirty |= UI_HEAD;
+        }
     }
     if (seq.held && (down >> B_HOME & 1u)) {   /* held steps + HOME: their locks cleared */
         for (s = 0; s < NSTEP; s++)
@@ -2616,8 +2692,12 @@ int app_expect(const char *what, int *got)
         *got = head_key() == head_drawn;
     else if (!strcmp(what, "beat32"))        /* the LFOs' beat, in 1/32s */
         *got = (int)(seq.beat * 8.0f);
-    else if (!strcmp(what, "fx"))
+    else if (!strcmp(what, "fx"))            /* the effects on (bit FX_*) */
         *got = (int)fx_held;
+    else if (!strcmp(what, "fxkept"))        /* kept on by a double tap */
+        *got = (int)fx_kept;
+    else if (!strcmp(what, "hitn"))          /* the hits fired */
+        *got = (int)hit_fires;
     else if (!strcmp(what, "grown"))
         *got = (int)grow.on;
     else if (!strcmp(what, "chg"))           /* CHANGE's word showing (CHANGED, BACK) */

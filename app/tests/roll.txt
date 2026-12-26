@@ -1,0 +1,42 @@
+# ROLL (black key b2): while held, the step it was on, its locks and its hits again each 1/32 (whether it hits or
+# not), the first at once; the steps go on under it (their own hits not fired) and it lets go onto the true step.
+# Stopped: the base's hits, at the tempo. (120 BPM: a 1/32 62.5 ms; tap PLAY: 80 ms from the start)
+wait 300
+tapkey w0
+tapkey w4
+wait 50
+expect trig 17
+# step 3 locks SPEED (+10)
+key w3 down
+turn K1 10
+key w3 up
+wait 50
+expect e0 64
+tap PLAY
+wait 50
+expect hitn 1
+wait 360
+expect step 3
+key b2 down
+wait 50
+expect hitn 2
+expect e0 74
+# step 4 passes under it (its hit not fired): the roll's alone, 1/32 by 1/32
+wait 400
+expect step 7
+expect e0 74
+expect hitn 8
+key b2 up
+wait 50
+expect step 7
+expect e0 64
+expect hitn 8
+# stopped: the base's, at the tempo
+tap PLAY
+wait 100
+key b2 down
+wait 500
+expect hitn 17
+key b2 up
+wait 300
+expect hitn 17

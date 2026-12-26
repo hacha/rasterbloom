@@ -238,7 +238,8 @@ static void terrain_prepare(float dt)
             if (hh > hi)
                 hi = hh;
         }
-        T->camh += ((float)(hi + 24) - T->camh) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);
+        float ad = dt < 0.0f ? -dt : dt;     /* (backwards too: the camera follows the ground) */
+        T->camh += ((float)(hi + 24) - T->camh) * (ad * 3.0f > 1.0f ? 1.0f : ad * 3.0f);
         if (T->camh < (float)(hi + 6))
             T->camh = (float)(hi + 6);
     }
@@ -533,9 +534,9 @@ static struct {
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
 } po;
 
-static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq)   /* one axis: mirror, mosaic,
-                                                                                          * punch (zq Q12, >= 4096) */
-{
+static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq, int32_t off)
+{                                            /* one axis: mirror, mosaic, punch (zq Q12, >= 4096), moved by off (round
+                                              * the edge, |off| < len) */
     uint32_t i, c = len / 2u;
     for (i = 0; i < len; i++) {
         uint32_t s = mir && i >= c ? len - 1u - i : i;
@@ -543,7 +544,8 @@ static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32
         if (blk > 1u)
             s -= s % blk;
         z = (int32_t)c + (((int32_t)s - (int32_t)c) * 4096) / zq;
-        m[i] = (uint8_t)(z < 0 ? 0 : z >= (int32_t)len ? (int32_t)len - 1 : z);
+        z = (z < 0 ? 0 : z >= (int32_t)len ? (int32_t)len - 1 : z) + off;
+        m[i] = (uint8_t)(z < 0 ? z + (int32_t)len : z >= (int32_t)len ? z - (int32_t)len : z);
     }
 }
 
@@ -573,8 +575,10 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     float dt = f->dt, zf, rf;
     uint32_t blk, i;
     int32_t zq;
-    if (dt < 0.0f || dt > 0.5f)
-        dt = 0.0f;
+    if (dt > 0.5f)                           /* (a long frame: no leap) */
+        dt = 0.5f;
+    if (dt < -0.5f)
+        dt = -0.5f;
     F = *f;
     OUT = out;
     PREV = prev;
@@ -583,8 +587,8 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     layer(0u, F.src, F.sp, rb_genbuf);
     blk = F.mosaic ? 1u + F.mosaic / 16u : 1u;
     zq = 4096 + F.punch * 48;                /* up to 2.5 x */
-    axis_map(colmap, FB_W, F.mirror & 1u, blk, zq);
-    axis_map(rowmap, FB_H, F.mirror & 2u, blk, zq);
+    axis_map(colmap, FB_W, F.mirror & 1u, blk, zq, F.shake_x);
+    axis_map(rowmap, FB_H, F.mirror & 2u, blk, zq, F.shake_y);
     for (i = 0; i < FB_W; i++)
         colmap[FB_W + i] = colmap[i];
     po.glitch = F.glitch;

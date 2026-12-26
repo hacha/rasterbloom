@@ -1,23 +1,29 @@
-# The black keys: effects while held (pictures: app/build/shots)
+# The black keys (b0..b10, in their groups of 3 2 3 2 1): BLACK STROBE ROLL / FREEZE REVERSE / RUSH SMEAR SHAKE /
+# MIRROR MOSAIC / GLITCH. On while held; a double tap (the second press within 0.3 s of the first) keeps one on,
+# but for BLACK, STROBE and ROLL (struck in time); a press on a kept one takes it off at once. The names in the
+# header, left of the scenes (kept: amber). (pictures: app/build/shots)
 wait 400
 key b0 down
 wait 50
 expect fx 1
-shot fx-flash.png
+shot fx-black.png
 key b0 up
+wait 50
+expect fx 0
+# held: FREEZE and MIRROR, then SHAKE
 key b3 down
 key b8 down
 wait 50
 expect fx 264
-shot fx-invert-mirror.png
+shot fx-freeze-mirror.png
 key b3 up
 key b8 up
 key b7 down
 wait 200
 expect fx 128
-shot fx-freeze-a.png
-wait 300
-shot fx-freeze-b.png
+shot fx-shake-a.png
+wait 150
+shot fx-shake-b.png
 key b7 up
 key b6 down
 key b10 down
@@ -27,3 +33,98 @@ key b6 up
 key b10 up
 wait 50
 expect fx 0
+# a double tap keeps MIRROR on; it stays
+tapkey b8
+wait 100
+tapkey b8
+wait 50
+expect fxkept 256
+expect fx 256
+wait 1000
+expect fx 256
+# a press takes it off at once (while still down too)
+key b8 down
+wait 50
+expect fx 0
+expect fxkept 0
+key b8 up
+wait 100
+# a quick tap after that is a first again (not kept)
+tapkey b8
+wait 50
+expect fxkept 0
+wait 400
+# two presses too far apart: not kept
+tapkey b8
+wait 400
+tapkey b8
+wait 50
+expect fxkept 0
+wait 400
+# BLACK, STROBE, ROLL: never kept
+tapkey b0
+wait 100
+tapkey b0
+wait 50
+tapkey b1
+wait 100
+tapkey b1
+wait 50
+tapkey b2
+wait 100
+tapkey b2
+wait 50
+expect fxkept 0
+expect fx 0
+# four kept (REVERSE, SHAKE, MIRROR, GLITCH): the first names and +n, the scene numbers still there; BLACK held
+# over them
+tapkey b8
+wait 100
+tapkey b8
+wait 100
+tapkey b10
+wait 100
+tapkey b10
+wait 100
+tapkey b7
+wait 100
+tapkey b7
+wait 100
+tapkey b4
+wait 100
+tapkey b4
+wait 100
+expect fxkept 1424
+expect fx 1424
+shot fx-kept.png
+key b0 down
+wait 50
+expect fx 1425
+key b0 up
+wait 50
+expect fx 1424
+# kept through a page and a scene
+tap FX
+wait 50
+turn PRESET 1
+wait 400
+expect scene 1
+expect fx 1424
+turn PRESET -1
+wait 400
+expect scene 0
+tapkey b8
+tapkey b10
+tapkey b7
+tapkey b4
+wait 50
+expect fxkept 0
+expect fx 0
+# KEY GLITCH (FX row 2 K3): how much GLITCH the key gives (110 at first; not less than GLITCH itself)
+tap FX
+wait 50
+expect page 2
+expect row 1
+expect p55 110
+turn K3 -40
+expect p55 70

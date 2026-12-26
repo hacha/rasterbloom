@@ -34,7 +34,7 @@ A picture source draws the picture, the effects bend it, and the colour settings
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
 | Movement | Turns knobs for you and grows the pattern. | LFO, ARP (see 9. LFOs and growth) |
-| Scenes | Keeps the whole setup, 16 times over. | PRESET, SAVE (see 10. Scenes and AUTO) |
+| Scenes | Keeps the whole setup, eight times over. | PRESET, SAVE (see 10. Scenes and AUTO) |
 | USB camera | Sends the picture to your computer. | USB cable (see 3. Connect to a computer) |
 
 ---
@@ -107,7 +107,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | --- | --- | --- |
 | 1 | MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
-| 3 | PRESET | Picks a scene (1 to 16). |
+| 3 | PRESET | Picks a scene (1 to 8). |
 | 4 | ALGO | Picks the main picture source, from any page. |
 | 5 | OCT− | Tap it in time to set the tempo. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |

@@ -568,6 +568,7 @@ static float env_level(void)                 /* the hit: 1 at the step, falling 
 
 /* ---------------------------------------------------------------- settings --- */
 #define SET_MAGIC 0x52425331u                /* "RBS1": the settings record; another magic loads defaults */
+#define NSCENE 8u                            /* (16 once: OBJ_SC0..7 keep room for them; 9..16 left on the flash) */
 typedef struct {
     uint32_t magic;
     uint8_t show_fps, show_load;             /* in the panel's header */
@@ -586,7 +587,7 @@ static void settings_load(void)
         set.show_fps = set.show_load = 0;
         set.scene = set.no_master = 0;
     }
-    if (set.scene >= 16u)
+    if (set.scene >= NSCENE)                 /* (stored last in 9..16, when there were 16) */
         set.scene = 0;
 }
 
@@ -663,11 +664,10 @@ static int grow_loop(void)                   /* the first step: grow, if it is t
 }
 
 /* ------------------------------------------------------------------ scenes --- */
-/* 16 scenes: the pattern and every knob. PRESET picks one: it comes in at the next first step while playing, at once
+/* 8 scenes (NSCENE): the pattern and every knob. PRESET picks one: it comes in at the next first step while playing, at once
  * while stopped; an empty one keeps what is there (a place to store a variation). A long SAVE stores the scene. Two
  * scenes an object; on the flash a header gives the counts (parameters, sources, steps), so a later version reads an
  * earlier one's scenes: the parameter table only grows at its end */
-#define NSCENE 16u
 #define SC_PER_OBJ 2u
 #define SC_MAGIC 0x52425343u                 /* "RBSC" */
 #define SAVE_HOLD_MS 700u

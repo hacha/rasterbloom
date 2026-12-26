@@ -123,7 +123,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
 | 3 | PRESET | Picks a scene (1 to 8). When stopped, it comes in once you stop turning; while playing, at the next first step (see 10. Scenes, growth and AUTO). |
 | 4 | ALGO | Picks the main picture source, from any page. |
-| 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo one BPM at a time. |
+| 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo 0.1 BPM at a time. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time. |
 | 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
@@ -377,7 +377,7 @@ Press SEQ for the SEQUENCE page.
 
 | Parameter | What it does |
 | --- | --- |
-| TEMPO | 40 to 240 BPM: one BPM per click turned slowly, up to 4 turned fast. |
+| TEMPO | 40 to 240 BPM: one BPM per click turned slowly, up to 4 turned fast. From a value in between, such as 128.7, it goes to 128 or 129 first. |
 | LENGTH | 1 to 16 steps. |
 | SWING | 50 (straight) to 75. |
 | RATE | How long a step is: 1/32, 1/16 (the default), 1/8, 1/4, 1/2 or 1/1. |
@@ -390,7 +390,7 @@ At 1/2 and 1/1 the pattern is long, so a stored scene waits longer for the first
 
 You can also tap OCT− in time to set the tempo. It follows the last four gaps between your taps, and a pause of more than two seconds starts over.
 
-Hold OCT− and turn SELECT to set the tempo one BPM per click, from any page. The page stays where it is. Turned fast, it moves up to 4 BPM a click, and the header shows the BPM. Tap to get close, then use SELECT to fine-tune.
+Hold OCT− and turn SELECT to set the tempo 0.1 BPM per click, from any page. The page stays where it is. Turned fast, it moves up to 1.6 BPM a click, and the header shows the BPM. Tap to get close, then use SELECT to fine-tune.
 
 ---
 

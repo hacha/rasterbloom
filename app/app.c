@@ -2169,9 +2169,10 @@ static void knob_turn(uint32_t k, int32_t d)
     if (p == P_NONE)
         return;
     touched(p);
-    if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent, more when spun */
-        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO),
-                                    400, 2400);
+    if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent, more when spun; a tempo between (128.7, from
+                                              * OCT- and SELECT) to the whole one either side first */
+        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO)
+                                        + (d < 0 && pat.bpm10 % 10u ? 10 : 0), 400, 2400);
         seq_set();
         scr.ui_dirty |= UI_KNOBS;
         return;
@@ -2383,11 +2384,9 @@ static void input(void)
             page_go(k == PG_SET && ui.page == PG_SET ? PG_HOME : k);
             break;
         }
-    if (e[EN_SELECT] && (btn >> B_OCTDN & 1u)) {   /* OCT- held: SELECT the tempo, a BPM a detent (more spun);
-                                                   * the taps before forgotten */
-        int32_t pace = knob_pace(4u, e[EN_SELECT]);
-        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10
-                                        + e[EN_SELECT] * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO), 400, 2400);
+    if (e[EN_SELECT] && (btn >> B_OCTDN & 1u)) {   /* OCT- held: SELECT the tempo, 0.1 BPM a detent (spun: up to
+                                                   * 1.6); the taps before forgotten */
+        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 + e[EN_SELECT] * knob_pace(4u, e[EN_SELECT]), 400, 2400);
         seq_set();
         seq.tap_n = 0;
         seq.tap_last = plat_ms() - 10000u;

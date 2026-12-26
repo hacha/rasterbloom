@@ -1,0 +1,63 @@
+# HIT 1 and 2 (ENV, two rows, as the LFOs): TARGET, DECAY, SHAPE, DEPTH. As it was by default: HIT 1 PUNCH 40, HIT 2
+# FLASH 24 (DEPTH half: an LFO's reach), DROP, DECAY 50; PUNCH and FLASH 0 at rest
+wait 300
+expect p47 18
+expect p51 19
+expect p50 84
+expect p54 76
+expect p48 50
+expect p17 0
+expect p18 0
+# GATE (held, 2 x 92 ms at DECAY 50): the full reach, PUNCH 40, FLASH 24; then nothing
+tap ENV
+expect page 4
+expect row 0
+turn K3 2
+expect p49 2
+tap ENV
+expect row 1
+turn K3 2
+expect p53 2
+tapkey w0
+tap PLAY
+wait 20
+expect e17 40
+expect e18 24
+wait 300
+expect e17 0
+expect e18 0
+tap PLAY
+# step 1's own TARGET (MOSAIC, held: locked, a name) and a long DECAY: the hit keeps them past the step
+tap ENV
+expect row 0
+key w0 down
+wait 300
+turn K1 -3
+turn K2 77
+key w0 up
+expect lk0_47 15
+expect ofs0_48 77
+expect p47 18
+tap PLAY
+wait 400
+expect step 3
+expect e14 40
+expect e17 0
+tap PLAY
+# HOME on step 1: its locks gone
+key w0 down
+wait 300
+tap HOME
+key w0 up
+expect lk0_47 -1
+# the TARGETs: a HIT's never a HIT's nor CHANCE (far end: B HUE); an LFO's any that locks, a HIT's knobs too
+tap HOME
+tap ENV
+expect row 0
+turn K1 60
+expect p47 46
+tap LFO
+turn K1 80
+expect p24 55
+turn K1 -80
+expect p24 0

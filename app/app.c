@@ -37,7 +37,8 @@ enum {
     P_S1, P_S2, P_S3, P_S4,                  /* the source's own four (kept per source) */
     P_ZOOM, P_ROT, P_FB, P_TRAIL,
     P_MIRROR, P_MOSAIC, P_GLITCH,
-    P_SRC, P_PUNCH, P_FLASH, P_SHIFT, P_DECAY,
+    P_SRC, P_PUNCH, P_FLASH, P_SHIFT, P_DECAY,   /* (PUNCH, FLASH: no knob, HIT's TARGETs, 0 at rest; SHIFT, DECAY:
+                                              * retired, HIT 1 and 2 now) */
     P_TEMPO, P_LENGTH, P_SWING,
     P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH, P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH,
     P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC,
@@ -45,6 +46,7 @@ enum {
     P_BSRC, P_B1, P_B2, P_B3, P_B4,          /* layer B: its source (0 none), its four (kept per source, as A's) */
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
+    P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
     P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
 };
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
@@ -65,6 +67,7 @@ static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
 static const char *const RATE_NAME[NRATE] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
 static const float RATE_BEATS[NRATE] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
 static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", "RANDOM", "DRIFT"};
+static const char *const HSHAPE_NAME[3] = {"DROP", "SWELL", "GATE"};   /* a hit: falling; rising, then gone; held */
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const AUTO_NAME[6] = {"OFF", "1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
 static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
@@ -92,10 +95,10 @@ static const pdef_t PDEF[P_N] = {
     [P_MOSAIC] = {"MOSAIC", 127, 0, PK_NUM, 0, 0, 1},
     [P_GLITCH] = {"GLITCH", 127, 0, PK_NUM, 0, 0, 1},
     [P_SRC] = {"SOURCE", SRC_N - 1u, SRC_TUNNEL, PK_ENUM, SRC_NAME, 0, 1},
-    [P_PUNCH] = {"PUNCH", 127, 40, PK_NUM, 0, 0, 1},
-    [P_FLASH] = {"FLASH", 127, 24, PK_NUM, 0, 0, 1},
-    [P_SHIFT] = {"SHIFT", 127, 64, PK_CENTER, 0, 0, 1},
-    [P_DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
+    [P_PUNCH] = {"PUNCH", 127, 0, PK_NUM, 0, 0, 1},
+    [P_FLASH] = {"FLASH", 127, 0, PK_NUM, 0, 0, 1},
+    [P_SHIFT] = {"SHIFT", 127, 64, PK_CENTER, 0, 0, 0},
+    [P_DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 0},
     [P_TEMPO] = {"TEMPO", 0, 0, PK_TEMPO, 0, 0, 0},
     [P_LENGTH] = {"LENGTH", 15, 15, PK_NUM, 0, 1, 0},
     [P_SWING] = {"SWING", 25, 0, PK_NUM, 0, 50, 0},
@@ -121,7 +124,15 @@ static const pdef_t PDEF[P_N] = {
     [P_BLEND] = {"BLEND", BL_N - 1u, BL_LIGHTEN, PK_ENUM, BLEND_NAME, 0, 1},
     [P_MIX] = {"MIX", 127, 0, PK_NUM, 0, 0, 1},
     [P_BHUE] = {"B HUE", 15, 8, PK_NUM, 0, 0, 1},
-    [P_RATE] = {"RATE", NSRATE - 1u, 1, PK_ENUM, SRATE_NAME, 0, 0},   /* (1/16: as before it was there) */
+    [P_RATE] = {"RATE", NSRATE - 1u, 1, PK_ENUM, SRATE_NAME, 0, 0},
+    [P_H1DEST] = {"TARGET", P_N, P_PUNCH + 1u, PK_DEST, 0, 0, 1},   /* (as PUNCH 40 and FLASH 24 were) */
+    [P_H1DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
+    [P_H1SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
+    [P_H1DEPTH] = {"DEPTH", 127, 84, PK_CENTER, 0, 0, 1},
+    [P_H2DEST] = {"TARGET", P_N, P_FLASH + 1u, PK_DEST, 0, 0, 1},
+    [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
+    [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
+    [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
 };
 
 static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
@@ -176,7 +187,7 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
@@ -184,11 +195,11 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1, 2, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 2, 1, 1, 2, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
-                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1},
+                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1},
                                   {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
@@ -254,7 +265,6 @@ static struct {                              /* the main loop's */
     float beat;                              /* the LFOs' time, in beats: from the steps while playing */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
-    uint32_t env_on, env_t0;
     uint32_t first, wrap;                    /* this frame: the first step began; and not from a start (a loop) */
     uint32_t pass;                           /* the step happens (CHANCE): its hit and its locks */
 } seq;
@@ -346,7 +356,7 @@ static int step_locked(uint32_t s)
  * names (a source, a palette, a mirror, a blend) is locked to one of them instead. Stored: offset + LK_ZERO (0..254);
  * an offset of 0 is no lock */
 #define LK_ZERO 127
-static int lk_rel(uint32_t p) { return PDEF[p].kind != PK_ENUM; }
+static int lk_rel(uint32_t p) { return PDEF[p].kind != PK_ENUM && PDEF[p].kind != PK_DEST; }
 static int lk_round(uint32_t p) { return p == P_HUE || p == P_BHUE; }
 
 /* p's base at a step whose locks are lk: v[p], or (a step with its own source) that source's own knob; b, bb the
@@ -467,6 +477,7 @@ static uint32_t rnd(void)                    /* xorshift: chance and growth */
 
 static void ev_build(void);
 static uint32_t lfo_mod(uint32_t p, uint32_t v0);
+static void hit_fire(uint32_t s, uint32_t t0);
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
@@ -486,10 +497,8 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.firsts = f1;
         seq.wrap = seq.first && !restart;
         seq.pass = rnd() % 127u < lfo_mod(P_CHANCE, step_val(seq.step, P_CHANCE));   /* CHANCE 127: always */
-        if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u)) {
-            seq.env_on = 1;
-            seq.env_t0 = sq.t_ms;
-        }
+        if (sq.playing && seq.pass && (pat.trig >> seq.step & 1u))
+            hit_fire(seq.step, sq.t_ms);
     }
 }
 
@@ -537,8 +546,28 @@ static float lfo_wave(uint32_t shape, float ph, uint32_t seed)   /* ph in cycles
     }
 }
 
-static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it (a name, a
-                                                    * hue: round) */
+static uint32_t mod_fit(uint32_t p, int32_t v)   /* a value moved (an LFO, a hit) into p's range: a name, a hue
+                                                  * round, the rest at the ends */
+{
+    int32_t n = (int32_t)PDEF[p].max + 1;
+    if (PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE)
+        return (uint32_t)((v % n + n) % n);
+    return (uint32_t)clamp(v, 0, n - 1);
+}
+
+static int dest_ok(uint32_t p, uint32_t t)   /* t (a parameter + 1; 0 OFF) a TARGET for p (an LFO's or a HIT's):
+                                              * what locks, but not a TARGET; a HIT not a HIT's, nor CHANCE (it
+                                              * decides before the hit) */
+{
+    uint32_t q = t - 1u;
+    if (!t)
+        return 1;
+    if (q >= P_N || !PDEF[q].lock || PDEF[q].kind == PK_DEST)
+        return 0;
+    return p < P_H1DEST || (q != P_CHANCE && (q < P_H1DEST || q > P_H2DEPTH));
+}
+
+static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it */
 {
     uint32_t l, max = PDEF[p].max;
     int32_t v = (int32_t)v0;
@@ -551,9 +580,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
         w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
         v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
-    if (PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE)
-        v = ((v % (int32_t)(max + 1u)) + (int32_t)(max + 1u)) % (int32_t)(max + 1u);
-    return (uint32_t)clamp(v, 0, (int32_t)max);
+    return mod_fit(p, v);
 }
 
 static void lfo_apply(void)                  /* the LFOs over this frame's values */
@@ -561,21 +588,71 @@ static void lfo_apply(void)                  /* the LFOs over this frame's value
     uint32_t l;
     for (l = 0; l < 2u; l++) {
         uint32_t dest = pv[P_L1DEST + l * 4u];
-        if (dest && dest <= P_N && PDEF[dest - 1u].lock)
+        if (dest && dest_ok(P_L1DEST, dest))
             ev[dest - 1u] = (uint8_t)lfo_mod(dest - 1u, ev[dest - 1u]);
     }
 }
 
-static float env_level(void)                 /* the hit: 1 at the step, falling (DECAY: 15 ms .. 1.5 s) */
+/* The hits: a step that plays (on, its CHANCE passed) fires HIT 1 and 2, each moving its TARGET by DEPTH for a while
+ * (DECAY), in its SHAPE, over the step's value and the LFOs (as an LFO would: the same reach). What a hit is, the
+ * step's TARGET, DECAY, SHAPE, DEPTH (an LFO on them too), is kept from its start to its end, past the step */
+#define NHIT 2u
+static struct {
+    uint32_t on, t0, dest, decay, shape;
+    int32_t depth;
+} hit[NHIT];
+
+static void hit_fire(uint32_t s, uint32_t t0)
 {
-    float t, e;
-    if (!seq.env_on)
+    uint32_t h;
+    for (h = 0; h < NHIT; h++) {
+        uint32_t b = P_H1DEST + h * 4u;
+        hit[h].dest = step_val(s, b);
+        hit[h].decay = lfo_mod(b + 1u, step_val(s, b + 1u));
+        hit[h].shape = lfo_mod(b + 2u, step_val(s, b + 2u));
+        hit[h].depth = (int32_t)lfo_mod(b + 3u, step_val(s, b + 3u)) - 64;
+        hit[h].t0 = t0;
+        hit[h].on = hit[h].dest && hit[h].depth && dest_ok(b, hit[h].dest);
+    }
+}
+
+static void hit_stop(void)
+{
+    uint32_t h;
+    for (h = 0; h < NHIT; h++)
+        hit[h].on = 0;
+}
+
+static float hit_level(uint32_t h)           /* 0..1 now (DROP: 1 at the step, falling, DECAY 15 ms .. 1.5 s the
+                                              * fall's pace; SWELL, GATE: twice that long, a frame and more) */
+{
+    float t = (float)(plat_ms() - hit[h].t0), tau = 15.0f * fm_exp2f((float)hit[h].decay * (6.64f / 127.0f)), e, len;
+    if (hit[h].shape == 0u) {
+        e = fm_expf(-t / tau);
+        if (e < 0.004f)
+            hit[h].on = 0;
+        return e;
+    }
+    len = 2.0f * tau < 50.0f ? 50.0f : 2.0f * tau;
+    if (t >= len) {
+        hit[h].on = 0;
         return 0.0f;
-    t = (float)(plat_ms() - seq.env_t0);
-    e = fm_expf(-t / (15.0f * fm_exp2f((float)ev[P_DECAY] * (6.64f / 127.0f))));
-    if (e < 0.004f)
-        seq.env_on = 0;
-    return e;
+    }
+    return hit[h].shape == 1u ? t / len : 1.0f;
+}
+
+static void hit_apply(void)                  /* the hits over this frame's values */
+{
+    uint32_t h;
+    for (h = 0; h < NHIT; h++) {
+        uint32_t p = hit[h].dest - 1u;
+        float e;
+        if (!hit[h].on)
+            continue;
+        e = hit_level(h);
+        ev[p] = (uint8_t)mod_fit(p, (int32_t)ev[p] + (int32_t)(e * (float)hit[h].depth * (float)(PDEF[p].max + 1u)
+                                                                * (1.0f / 64.0f)));
+    }
 }
 
 /* ---------------------------------------------------------------- settings --- */
@@ -614,7 +691,7 @@ static void settings_save(void)              /* leaving the page: written if cha
  * or off, a lock somewhere (GROW_P: what changes the picture well), or (RETURN) a step back as it was where the growth
  * began. That place is taken at the first change after the pattern was last edited by hand (or a scene came in) */
 static const uint8_t GROW_P[] = {P_S1, P_S2, P_S3, P_S4, P_HUE, P_ZOOM, P_ROT, P_MIRROR, P_MOSAIC, P_SRC, P_PALETTE,
-                                 P_FB, P_PUNCH, P_SHIFT, P_TRAIL};
+                                 P_FB, P_H1DEPTH, P_H2DEPTH, P_TRAIL};
 #define NGROW (sizeof GROW_P / sizeof GROW_P[0])
 static struct {
     uint32_t on, loops;                      /* a place to go back to; loops since the last growth */
@@ -691,6 +768,8 @@ typedef struct {
 static scene_t scenes[NSCENE] PLAT_POOL;
 #ifdef PLAT_HOST
 static uint8_t sim_oldfmt;                   /* `oldscenes 1`: scenes stored as an earlier version did (a test) */
+static uint8_t sim_oldhit[4] = {40, 24, 64, 50};   /* `oldhit P F S D`: PUNCH FLASH SHIFT DECAY so stored (2, 3) */
+static int32_t sim_oldlk[3] = {-1, 0, 0};    /* `oldhitlock STEP P OFFSET`: that lock so stored too */
 #endif
 static uint8_t sc_io[PLAT_STORE_MAX] PLAT_POOL;
 #define SCENE_REST_MS 300u                   /* PRESET still this long: the scene picked comes in, stopped (or empty) */
@@ -784,6 +863,55 @@ static void scene_offsets(scene_t *c)        /* an earlier version's scene, its 
                                   : (uint8_t)NO_LOCK;
 }
 
+static void scene_hits(scene_t *c)          /* a scene from before HIT 1 and 2: of PUNCH, FLASH, SHIFT the two that
+                                              * hit hardest (base or a step) as their TARGETs (SHIFT: HUE), the same
+                                              * reach (DEPTH: half), their locks too; DECAY for both. The old ones at
+                                              * rest, no locks, no LFO on them */
+{
+    static const uint8_t OLD[3] = {P_PUNCH, P_FLASH, P_SHIFT}, TO[3] = {P_PUNCH, P_FLASH, P_HUE}, ZERO[3] = {0, 0, 64};
+    uint32_t amt[3], pick[2], h, i, s;
+    for (i = 0; i < 3u; i++) {
+        int32_t d = (int32_t)c->pv[OLD[i]] - ZERO[i];
+        amt[i] = (uint32_t)(d < 0 ? -d : d) * (i == 2u ? 2u : 1u);
+        for (s = 0; s < NSTEP; s++)
+            if (c->lk[s][OLD[i]] != NO_LOCK) {
+                d = (int32_t)lk_over(OLD[i], c->pv[OLD[i]], c->lk[s][OLD[i]]) - ZERO[i];
+                d = (d < 0 ? -d : d) * (i == 2u ? 2 : 1);
+                if ((uint32_t)d > amt[i])
+                    amt[i] = (uint32_t)d;
+            }
+    }
+    for (h = 0; h < 2u; h++) {
+        uint32_t best = 3u, b = P_H1DEST + h * 4u;
+        for (i = 0; i < 3u; i++)
+            if (amt[i] && (h == 0u || i != pick[0]) && (best == 3u || amt[i] > amt[best]))
+                best = i;
+        pick[h] = best;
+        c->pv[b] = best < 3u ? (uint8_t)(TO[best] + 1u) : 0u;
+        c->pv[b + 1u] = c->pv[P_DECAY];
+        c->pv[b + 2u] = 0;
+        c->pv[b + 3u] = best < 3u ? (uint8_t)(64 + ((int32_t)c->pv[OLD[best]] - ZERO[best]) / 2) : 64u;
+        for (s = 0; s < NSTEP; s++) {
+            uint32_t l = best < 3u ? c->lk[s][OLD[best]] : NO_LOCK;
+            int32_t o = l == NO_LOCK ? 0 : ((int32_t)l - LK_ZERO) / 2;
+            c->lk[s][b] = c->lk[s][b + 2u] = NO_LOCK;
+            c->lk[s][b + 1u] = c->lk[s][P_DECAY];
+            c->lk[s][b + 3u] = o ? (uint8_t)(o + LK_ZERO) : (uint8_t)NO_LOCK;
+        }
+    }
+    for (i = 0; i < 2u; i++) {
+        uint32_t t = c->pv[P_L1DEST + i * 4u];
+        if (t > P_SRC + 1u && t <= P_DECAY + 1u)
+            c->pv[P_L1DEST + i * 4u] = 0;
+    }
+    c->pv[P_PUNCH] = c->pv[P_FLASH] = 0;
+    c->pv[P_SHIFT] = 64;
+    c->pv[P_DECAY] = 50;
+    for (s = 0; s < NSTEP; s++)
+        for (i = P_PUNCH; i <= P_DECAY; i++)
+            c->lk[s][i] = NO_LOCK;
+}
+
 static void scenes_load(void)                /* every object into scenes[] (an absent or foreign one: empty) */
 {
     uint32_t o, j, i, k;
@@ -823,6 +951,8 @@ static void scenes_load(void)                /* every object into scenes[] (an a
                     c->lk[i][k] = i < nt && k < np ? b[i * np + k] : NO_LOCK;
             if (!rel)
                 scene_offsets(c);
+            if (np <= P_H1DEST && np > P_DECAY)   /* (before HIT 1 and 2) */
+                scene_hits(c);
         }
     }
 }
@@ -833,6 +963,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
 #ifdef PLAT_HOST
     if (sim_oldfmt == 2u)                    /* (`oldscenes 2`: as the version before RATE) */
         np = P_RATE;
+    if (sim_oldfmt == 3u)                    /* (`oldscenes 3`: as the version before HIT 1 and 2) */
+        np = P_H1DEST;
 #endif
     sc_io[0] = (uint8_t)SC_MAGIC;
     sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
@@ -853,8 +985,13 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         sc_io[at++] = (uint8_t)(c->trig >> 8);
         sc_io[at++] = (uint8_t)c->bpm10;
         sc_io[at++] = (uint8_t)(c->bpm10 >> 8);
-        for (i = 0; i < np; i++)
+        for (i = 0; i < np; i++) {
             sc_io[at++] = c->pv[i];
+#ifdef PLAT_HOST
+            if (np <= P_H1DEST && i >= P_PUNCH && i <= P_DECAY)
+                sc_io[at - 1u] = sim_oldhit[i - P_PUNCH];
+#endif
+        }
         for (i = 0; i < SRC_N; i++)
             for (k = 0; k < 4u; k++)
                 sc_io[at++] = c->sv[i][k];
@@ -867,6 +1004,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
 #ifdef PLAT_HOST
                 if (sim_oldfmt == 1u && lk_rel(k) && c->lk[i][k] != NO_LOCK)
                     sc_io[at - 1u] = (uint8_t)lk_over(k, base_of(c->pv, c->sv, c->svb, c->lk[i], k), c->lk[i][k]);
+                if (np <= P_H1DEST && (int32_t)i == sim_oldlk[0] && (int32_t)k == sim_oldlk[1])
+                    sc_io[at - 1u] = (uint8_t)(sim_oldlk[2] + LK_ZERO);
 #endif
             }
     }
@@ -1105,20 +1244,18 @@ static uint32_t pic_t3, pics;                /* the last picture's time (thirds 
 static void make_frame(void)                 /* the next frame into frm[shown ^ 1], then shown */
 {
     uint32_t k;
-    float dt = frame_dt(), e;
-    int32_t shift;
+    float dt = frame_dt();
     rb_frame_t f;
     beat_advance(dt);
     ev_build();
-    e = env_level();
+    hit_apply();
     hue_acc += dt * ((float)ev[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
     while (hue_acc >= 16.0f)
         hue_acc -= 16.0f;
     while (hue_acc < 0.0f)
         hue_acc += 16.0f;
-    shift = (int32_t)(((float)ev[P_SHIFT] - 64.0f) * e * 0.125f);   /* the hit: up to 8 hues away */
     {
-        uint32_t fl = (uint32_t)((float)ev[P_FLASH] * e * (32.0f / 127.0f)), fx = fx_held;
+        uint32_t fl = ev[P_FLASH] * 32u / 127u, fx = fx_held;   /* (FLASH, PUNCH: 0 but for a hit, an LFO) */
         if (fx >> FX_FLASH & 1u)
             fl = 32u;
         if ((fx >> FX_STROBE & 1u) && sq.playing && seq.beat * 4.0f - fm_floorf(seq.beat * 4.0f) < 0.5f)
@@ -1126,7 +1263,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         if ((fx >> FX_STROBE & 1u) && !sq.playing)
             fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
         master_used = set.no_master ? 4096u : plat_master();
-        palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc + shift) & 15u,
+        palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc) & 15u,
                       fx >> FX_BLACK & 1u ? 0u : master_used, fl, fx >> FX_INVERT & 1u, fx >> FX_MONO & 1u);
     }
     f.src = ev[P_SRC];
@@ -1141,7 +1278,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.mirror = ev[P_MIRROR];
     f.mosaic = ev[P_MOSAIC];
     f.glitch = ev[P_GLITCH];
-    f.punch = (uint8_t)((float)ev[P_PUNCH] * e);
+    f.punch = ev[P_PUNCH];
     f.src_b = ev[P_BSRC] ? ev[P_BSRC] - 1u : SRC_N;
     for (k = 0; k < 4u; k++)
         f.sp_b[k] = ev[P_B1 + k];
@@ -1927,6 +2064,16 @@ static struct {
     int32_t dir;
 } pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
+static uint32_t dest_next(uint32_t p, uint32_t v, int32_t d)   /* the next TARGET of p's from v (d's way; none
+                                                                * that way: v) */
+{
+    int32_t w = (int32_t)v;
+    do
+        w += d > 0 ? 1 : -1;
+    while (w > 0 && w <= (int32_t)P_N && !dest_ok(p, (uint32_t)w));
+    return w >= 0 && w <= (int32_t)P_N ? (uint32_t)w : v;
+}
+
 static int32_t knob_pace(uint32_t k, int32_t d)
 {
     uint32_t now = plat_ms(), gap = now - pace_st[k].at;
@@ -2002,14 +2149,20 @@ static void knob_turn(uint32_t k, int32_t d)
         scr.ui_dirty |= UI_KNOBS | UI_HEAD;
         return;
     }
-    if (PDEF[p].kind == PK_DEST) {           /* the lockable parameters (and OFF), in order */
-        v = pv[p];
-        do
-            v = clamp(v + (d > 0 ? 1 : -1), 0, P_N);
-        while (v > 0 && v < (int32_t)P_N && !PDEF[v - 1].lock);
-        if (v < (int32_t)P_N || PDEF[v - 1].lock)
-            pv[p] = (uint8_t)v;
-        scr.ui_dirty |= UI_KNOBS;
+    if (PDEF[p].kind == PK_DEST) {           /* the TARGETs (and OFF), in order (dest_ok); a HIT's held steps:
+                                              * theirs, locked */
+        uint32_t s;
+        if (seq.held && PDEF[p].lock) {
+            for (s = 0; s < NSTEP; s++)
+                if (seq.held >> s & 1u)
+                    step_lock(s, p, (int32_t)dest_next(p, step_val(s, p), d));
+            seq.turned |= seq.held;
+            grow.on = 0;
+            scr.ui_dirty |= UI_KNOBS | UI_STEPS;
+        } else {
+            pv[p] = (uint8_t)dest_next(p, pv[p], d);
+            scr.ui_dirty |= UI_KNOBS;
+        }
         return;
     }
     if (seq.held && PDEF[p].lock) {           /* steps held: their locks, each one's own offset (back to 0: no
@@ -2199,7 +2352,7 @@ static void input(void)
             sq.start = 1;
             sq.playing = 1;
         }
-        seq.env_on = 0;
+        hit_stop();
         scr.ui_dirty |= UI_STEPS | UI_HEAD;
     }
     for (k = 0; k < PG_N; k++)
@@ -2373,6 +2526,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         sim.nocam = !atoi(a);
     else if (!strcmp(cmd, "oldscenes"))
         sim_oldfmt = (uint8_t)atoi(a);
+    else if (!strcmp(cmd, "oldhit")) {
+        sim_oldhit[0] = (uint8_t)atoi(a), sim_oldhit[1] = (uint8_t)atoi(b), sim_oldhit[2] = (uint8_t)atoi(c);
+        sim_oldhit[3] = (uint8_t)atoi(d);
+    } else if (!strcmp(cmd, "oldhitlock")) {
+        sim_oldlk[0] = atoi(a), sim_oldlk[1] = atoi(b), sim_oldlk[2] = atoi(c);
+    }
     else if (!strcmp(cmd, "rates")) {        /* `rates USB LCD CPU0 CPU1`: the header's, as a device shows them (tenths,
                                               * %; till the next second's) */
         scr.usb10 = (uint32_t)atoi(a), scr.lcd10 = (uint32_t)atoi(b), scr.c0 = (uint32_t)atoi(c);

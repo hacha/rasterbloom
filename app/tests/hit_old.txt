@@ -1,0 +1,45 @@
+# A scene stored before HIT 1 and 2: of PUNCH, FLASH, SHIFT the two that hit hardest become the TARGETs (SHIFT: HUE),
+# DEPTH half (the same reach), their step locks too; DECAY for both; the old ones at rest, unlocked, no LFO on them
+wait 300
+tap LFO
+turn K1 19
+expect p24 19
+oldscenes 3
+oldhit 40 0 100 60
+oldhitlock 3 17 20
+press SAVE
+wait 800
+release SAVE
+wait 50
+expect used 1
+reboot
+wait 500
+expect scene 0
+# SHIFT +36 (72 by its range) first, then PUNCH 40; FLASH 0 left out
+expect p47 3
+expect p50 82
+expect p51 18
+expect p54 84
+expect p48 60
+expect p52 60
+expect p49 0
+expect p17 0
+expect p18 0
+expect p19 64
+expect ofs3_54 10
+expect lk3_17 -1
+expect p24 0
+# the default old ones (PUNCH 40, FLASH 24): as the defaults now
+oldhit 40 24 64 50
+oldhitlock -1 0 0
+press SAVE
+wait 800
+release SAVE
+reboot
+wait 500
+expect p47 18
+expect p50 84
+expect p51 19
+expect p54 76
+expect p17 0
+expect p18 0

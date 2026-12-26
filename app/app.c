@@ -21,7 +21,7 @@
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
  * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
- * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one of eight, a long SAVE stores it. ARP (GROWTH),
+ * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one of eight, SAVE stores it. ARP (GROWTH),
  * what changes by itself: row 1, the pattern grows while it plays (EVOLVE), steps happen by chance (CHANCE); row 2,
  * AUTO through the stored scenes, and CHANGE (K4: right, changed now; left, back). ARP again the other row, as the
  * other pages' buttons; a long ARP takes growth back to where it grew from.
@@ -760,10 +760,10 @@ static int grow_loop(void)                   /* the first step: grow, if it is t
 }
 
 /* ------------------------------------------------------------------ scenes --- */
-/* 8 scenes (NSCENE): the pattern and every knob. PRESET picks one: it comes in at the next first step while playing,
- * at once while stopped; an empty one keeps what is there (a place to store a variation). A long SAVE stores the
- * scene. Two scenes an object; on the flash a header gives the counts (parameters, sources, steps), so a later version
- * reads an earlier one's scenes: the parameter table only grows at its end */
+/* 8 scenes (NSCENE): the pattern and every knob. PRESET picks one: a stored one comes in at the next first step
+ * while playing; stopped, or an empty one, once PRESET rests; an empty one keeps what is there (a place to store a
+ * variation). SAVE stores the scene. Two scenes an object; on the flash a header gives the counts (parameters,
+ * sources, steps), so a later version reads an earlier one's scenes: the parameter table only grows at its end */
 #define SC_PER_OBJ 2u
 #define SC_MAGIC 0x52425343u                 /* "RBSC" */
 #define SAVE_HOLD_MS 700u
@@ -1038,11 +1038,13 @@ static int scene_auto(void)                  /* the first step, AUTO on: the nex
 }
 
 static char say_buf[16];
-static void say(const char *m)               /* a word in the header, a moment */
+static void say_for(const char *m, uint32_t ms)   /* a word in the header, ms long */
 {
     scn.msg = m;
-    scn.msg_until = plat_ms() + 1200u;
+    scn.msg_until = plat_ms() + ms;
 }
+
+static void say(const char *m) { say_for(m, 1200u); }   /* (a moment: long enough to read) */
 
 static void scene_reset(void)                /* the scene back to the start, not stored (the tempo and AUTO stay, as
                                               * when a scene comes in: they follow the music) */
@@ -1060,6 +1062,24 @@ static void scene_reset(void)                /* the scene back to the start, not
 }
 
 static void draw_settings(void);
+static void scene_save(void)                 /* SAVE: what plays into this scene, on the flash */
+{
+    scene_take(&scenes[scn.cur]);
+    scene_check();
+    if (scene_store(scn.cur) == 0) {
+        set.scene = (uint8_t)scn.cur;
+        plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        say_for("STORED", 600u);
+        if (ui.page == PG_SET && ui.reset == 2u) {
+            ui.reset = 3;
+            lcd_sync();
+            draw_settings();
+        }
+    } else {
+        say("NOT STORED");
+    }
+}
+
 static void reset_off(void)                  /* another scene picked or come in: SETTINGS' RESET (and its word) gone */
 {
     if (!ui.reset)
@@ -2003,8 +2023,8 @@ static void rates_text(void)                 /* the rates over the picture's top
         put_tenths(&p, scr.lcd10);
         *p = 0;
         w = (int32_t)text_w(&FONT_XS, t);
-        cv_rect(2, 2, w + 7, 15, C_BLACK);
-        cv_text(5, 4, &FONT_XS, t, C_AMB);
+        cv_rect(2, 2, w + 7, 15, C_BLACK);  /* (3 px round the figures: they start 3 below y) */
+        cv_text(5, 2, &FONT_XS, t, C_AMB);
     }
     if (set.show_load) {
         p = t;
@@ -2015,7 +2035,7 @@ static void rates_text(void)                 /* the rates over the picture's top
         *p = 0;
         w = (int32_t)text_w(&FONT_XS, t);
         cv_rect(231 - w, 2, w + 7, 15, C_BLACK);
-        cv_text(234 - w, 4, &FONT_XS, t, C_AMB);
+        cv_text(234 - w, 2, &FONT_XS, t, C_AMB);
     }
 }
 
@@ -2032,7 +2052,7 @@ static void settings_text(void)              /* SETTINGS' words, over the pictur
         *p = 0;
         cv_text(8, 92, &FONT_XS, t, ui.reset == 1u ? C_HI : C_WHITE);
         if (ui.reset == 2u)
-            cv_text(8, 110, &FONT_XS, "HOLD SAVE TO STORE IT", C_GRAY);
+            cv_text(8, 110, &FONT_XS, "PRESS SAVE TO STORE IT", C_GRAY);
     }
 }
 
@@ -2301,40 +2321,26 @@ static void input(void)
         scn.turn_ms = plat_ms();
         scr.ui_dirty |= UI_HEAD;
     }
-    if (down >> B_SAVE & 1u) {
+    if ((down >> B_SAVE & 1u) && ui.page == PG_SET && ui.reset == 1u) {   /* SETTINGS, K3 SCENE: a hold resets
+                                                                       * the scene instead (at the threshold) */
         scn.save_wait = 1;
         scn.save_t = plat_ms();
+    } else if (down >> B_SAVE & 1u) {        /* a press: stored now */
+        scene_save();
+        scr.ui_dirty |= UI_HEAD;
     }
     if (scn.save_wait && !(btn >> B_SAVE & 1u)) {   /* let go too soon */
         scn.save_wait = 0;
-        say("HOLD SAVE TO STORE");
+        say("HOLD SAVE TO RESET");
         scr.ui_dirty |= UI_HEAD;
     }
-    if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS && ui.page == PG_SET && ui.reset == 1u) {
-        scn.save_wait = 0;                   /* (SETTINGS, K3 SCENE: the scene reset instead) */
+    if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {
+        scn.save_wait = 0;
         scene_reset();
         ui.reset = 2;
         lcd_sync();
         draw_settings();
         scr.ui_dirty |= UI_ALL;
-    }
-    if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {   /* held: stored now */
-        scn.save_wait = 0;
-        scene_take(&scenes[scn.cur]);
-        scene_check();
-        if (scene_store(scn.cur) == 0) {
-            set.scene = (uint8_t)scn.cur;
-            plat_store_save(OBJ_SETTINGS, &set, sizeof set);
-            say("STORED");
-            if (ui.page == PG_SET && ui.reset == 2u) {
-                ui.reset = 3;
-                lcd_sync();
-                draw_settings();
-            }
-        } else {
-            say("NOT STORED");
-        }
-        scr.ui_dirty |= UI_HEAD;
     }
     if (ui.page == PG_GROW && (down >> B_ARP & 1u)) {   /* ARP on its page: a tap the other row (as the other
                                                         * pages' buttons), a hold back to where it grew from */
@@ -2607,6 +2613,8 @@ int app_expect(const char *what, int *got)
         *got = (int)scn.cur;
     else if (!strcmp(what, "next"))
         *got = scn.pending ? (int)scn.next : -1;
+    else if (!strcmp(what, "msg"))           /* a word in the header */
+        *got = scn.msg != 0;
     else if (!strcmp(what, "changed"))       /* the scene changed since stored (or empty) */
         *got = (int)scn.changed;
     else if (!strcmp(what, "used")) {

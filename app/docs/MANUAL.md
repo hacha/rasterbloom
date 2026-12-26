@@ -136,7 +136,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 8 | LFO | LFO page, two rows. |
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
 | 8 | GLO | SETTINGS. |
-| 9 | SAVE | Hold it to store the scene. |
+| 9 | SAVE | Press it to store the scene. |
 | 10 | PLAY | Starts and stops the sequencer. |
 | 11 | Black keys | Effects, for as long as you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
@@ -405,8 +405,8 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 | --- | --- |
 | Pick a scene | Turn PRESET and stop on the number you want. It comes in after about 0.3 seconds. While playing, a stored scene comes in at the next first step. |
 | Cut to a scene at once | While playing, turn PRESET, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
-| Store | Hold SAVE until the header says STORED. A short press only reminds you. |
-| Make a variation | Change the current scene as you like, turn PRESET to an empty scene, and hold SAVE. |
+| Store | Press SAVE. It stores at once, and the header says STORED. |
+| Make a variation | Change the current scene as you like, turn PRESET to an empty scene, and press SAVE. |
 | Start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 
 An empty scene doesn't change the picture, so its number moves after about 0.3 seconds even while playing. Your changes come with you, and storing them there makes a variation. When a stored scene comes in, it replaces what's playing, and any changes you haven't stored are lost (the dot in the header shows them; see 4. The screen).
@@ -480,7 +480,7 @@ The page also says whether your computer is taking the picture: USB CAMERA: SEND
 
 To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sources, layer B, the steps and their locks go back to how they were when Rasterbloom was first installed, while the tempo, AUTO and ORDER stay as they are.
 
-The stored scene doesn't change until you hold SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in, and the page tells you each time what a long SAVE will do or has done.
+The stored scene doesn't change until you press SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in. The page tells you each time what SAVE will do or has done.
 
 ![The SETTINGS page: SETTINGS and USB CAMERA: SENDING over the darkened picture, the header with SCENE and 1 to 8 and the row of steps below, FPS, LOAD and RESET OFF and MASTER ON](img/screen-settings.png "SETTINGS")
 
@@ -496,7 +496,7 @@ The stored scene doesn't change until you hold SAVE again, which stores the rese
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
 | A step won't turn on | Tap the key briefly, without turning a knob. |
-| Changes are gone | Hold SAVE to store the scene before you switch scene or power off. |
+| Changes are gone | Press SAVE to store the scene before you switch scene or power off. While there are changes not stored, the scene's number in the header has a dot (see 4. The screen). |
 | You want to start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 | There's no sound | Rasterbloom doesn't make sound yet. |
 

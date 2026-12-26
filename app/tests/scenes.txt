@@ -1,6 +1,6 @@
 # Scenes: PRESET picks one (stored, while playing: at the next first step; stopped, or empty: once PRESET rests,
-# 300 ms; an empty one keeps what plays), a long SAVE stores it (a short one only says so); kept across a restart.
-# Eight of them
+# 300 ms; an empty one keeps what plays), SAVE stores it as it is pressed (STORED a moment: 0.6 s); kept across a
+# restart. Eight of them
 wait 300
 expect scene 0
 expect used 0
@@ -8,14 +8,15 @@ expect used 0
 tapkey w0
 tapkey w8
 turn K3 6
-tap SAVE
-wait 50
-expect used 0
 press SAVE
-wait 800
-release SAVE
-wait 50
+wait 20
 expect used 1
+expect msg 1
+release SAVE
+wait 500
+expect msg 1
+wait 150
+expect msg 0
 # scene 2 (empty: the same as scene 1 until changed): step 5 too, FEEDBACK 0, stored
 turn PRESET 1
 wait 50

@@ -1,5 +1,5 @@
-# SETTINGS K3 RESET: SCENE, then a long SAVE puts the scene back to the start (not stored; the tempo and AUTO stay).
-# OFF (or K3 left alone): a long SAVE there stores, as anywhere; leaving SETTINGS turns it OFF
+# SETTINGS K3 RESET: SCENE, then a long SAVE puts the scene back to the start (not stored; the tempo and AUTO stay;
+# a short one only says so). OFF (or K3 left alone): SAVE there stores, as anywhere; leaving SETTINGS turns it OFF
 wait 300
 expect page 0
 turn K1 10
@@ -28,6 +28,11 @@ expect page 6
 turn K3 1
 wait 100
 shot reset-armed.png
+tap SAVE
+wait 50
+expect used 0
+expect msg 1
+expect p36 1
 press SAVE
 wait 800
 release SAVE
@@ -39,7 +44,7 @@ expect lk2_2 -1
 expect p36 1
 expect bpm 1578
 expect used 0
-# K3 back to OFF by itself: the next long SAVE stores the reset scene
+# K3 back to OFF by itself: the next SAVE stores the reset scene
 press SAVE
 wait 800
 release SAVE

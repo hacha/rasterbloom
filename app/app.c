@@ -199,6 +199,7 @@ static struct {
     uint32_t reset;                          /* SETTINGS K3: 1 SCENE (a long SAVE resets it), 2 just reset, 3 stored
                                               * (SETTINGS has no header: the word on its page) */
     uint32_t lane, lane_ms;                  /* a lockable knob just turned (not a step's): its parameter + 1, when */
+    uint32_t touch, touch_ms;                /* any knob just turned (a step's too, ALGO): its parameter + 1, when */
 } ui;
 
 #define LANE_MS 1000u                        /* that long the step keys light only the steps that lock it */
@@ -1380,44 +1381,121 @@ static void draw_rule(void)
     cv_rect(xd + (int32_t)NWALK * 5, 5, 240 - xd - (int32_t)NWALK * 5, 1, C_LINE);
 }
 
+/* The header's layers: A (the main source) and B, each its letter and its source's name; the ones what is touched
+ * acts on lit and underlined (one line under both: the picture they make together); B's MIX a thin bar under it,
+ * dark when B is not drawn */
+#define LY_A 1u
+#define LY_B 2u
+static uint32_t layers_of(uint32_t p)        /* the layers a parameter acts on (0: neither, the sequence's) */
+{
+    if (p == P_SRC || (p >= P_S1 && p <= P_S4))
+        return LY_A;
+    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_BHUE)
+        return LY_B;
+    return PDEF[p].lock && p != P_CHANCE ? LY_A | LY_B : 0u;
+}
+
+static uint32_t layers_lit(void)             /* a knob just turned: its layers; else the page's */
+{
+    uint32_t pg = ui.page;
+    if (ui.touch && plat_ms() - ui.touch_ms < LANE_MS && layers_of(ui.touch - 1u))
+        return layers_of(ui.touch - 1u);
+    return pg == PG_SRC ? LY_A : pg == PG_LAYER ? LY_B
+         : pg == PG_HOME || pg == PG_FX || pg == PG_COLOR || pg == PG_ENV ? LY_A | LY_B : 0u;
+}
+
+static void touched(uint32_t p)
+{
+    ui.touch = p + 1u;
+    ui.touch_ms = plat_ms();
+}
+
+static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the strip shows: the sources, B's MIX
+                                                                      * in eighths (0: not drawn); the lit ones */
+{
+    int32_t st = show_step();
+    uint32_t m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX];
+    *a = st >= 0 ? shown_val(P_SRC) : ev[P_SRC];
+    *b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC];
+    *q = *b && m ? 1u + m * 7u / 127u : 0u;
+    return layers_lit();
+}
+
+static uint32_t head_drawn = ~0u;            /* the strip the header last drew (head_key) */
+static uint32_t head_key(void)
+{
+    uint32_t a, b, q, lit = head_layers(&a, &b, &q);
+    return lit | a << 2 | b << 6 | q << 10 | (uint32_t)(show_step() >= 0) << 14;
+}
+
 static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
     if (part == UI_HEAD) {                   /* y 135..152: the sources (a held step: its number, its sources); the
                                               * scene; a word, the rates, or the effects held */
-        int32_t st = show_step(), x = 4;
-        uint32_t a = st >= 0 ? shown_val(P_SRC) : ev[P_SRC], b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC];
-        uint32_t m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX], cut;
+        int32_t st = show_step(), x = 4, cx[2], ce[2];
+        uint32_t a, b, q, lit = head_layers(&a, &b, &q), cut, ly, lim = 99u;
+        head_drawn = head_key();
         cv_begin(240, 18, C_BLACK);
-        if (st >= 0) {                       /* a step held: its number (and how many more) */
+        if (st >= 0) {                       /* a step held: its number, framed as its key (and how many more) */
             uint32_t n = 0, i;
+            int32_t w;
             for (i = 0; i < NSTEP; i++)
                 n += seq.held >> i & 1u;
-            put_str(&p, "STEP ");
             put_uint(&p, (uint32_t)st + 1u);
+            *p = 0;
+            w = (int32_t)text_w(&FONT_XS, t) + 7;   /* (framed white, as the held keys in the steps' row) */
+            cv_rect(2, 0, w, 1, C_WHITE);
+            cv_rect(2, 16, w, 1, C_WHITE);
+            cv_rect(2, 0, 1, 17, C_WHITE);
+            cv_rect(1 + w, 0, 1, 17, C_WHITE);
+            x = cv_text(6, 3, &FONT_XS, t, C_WHITE) + 5;
             if (n > 1u) {
-                put_str(&p, " +");
+                p = t;
+                put_str(&p, "+");
                 put_uint(&p, n - 1u);
+                *p = 0;
+                x = cv_text(x, 3, &FONT_XS, t, C_WHITE) + 2;
             }
-            *p = 0;
-            x = cv_text(4, 3, &FONT_XS, t, C_WHITE) + 8;
+            x += 5;
         }
-        for (cut = 0; cut < 3u; cut++) {     /* the sources: whole; four letters each; A's alone (the scene's room) */
-            const char *na = SRC_NAME[a], *nb = b && m && cut < 2u ? SRC_NAME[b - 1u] : 0;
-            uint32_t j;
-            p = t;
-            for (j = 0; na[j] && (!cut || j < 4u); j++)
-                *p++ = na[j];
-            if (nb) {
-                *p++ = '+';
-                for (j = 0; nb[j] && (!cut || j < 4u); j++)
-                    *p++ = nb[j];
+        for (cut = 0; cut < 4u; cut++) {     /* the names whole; four letters, three, two (the scene's room) */
+            int32_t w = 0;
+            lim = cut == 0u ? 99u : 5u - cut;
+            for (ly = 0; ly < 2u; ly++) {
+                const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
+                uint32_t j;
+                p = t;
+                *p++ = ly ? 'B' : 'A';
+                *p++ = ' ';
+                for (j = 0; nm[j] && j < lim; j++)
+                    *p++ = nm[j];
+                *p = 0;
+                w += (int32_t)text_w(&FONT_XS, t) + (ly ? 0 : 7);
             }
-            *p = 0;
-            if (x + (int32_t)text_w(&FONT_XS, t) <= 114)
+            if (x + w <= 116)
                 break;
         }
-        cv_text(x, 3, &FONT_XS, t, st >= 0 ? C_HI : C_GRAY);
+        for (ly = 0; ly < 2u; ly++) {
+            const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
+            uint32_t j, hl = lit >> ly & 1u;
+            p = t;
+            *p++ = ly ? 'B' : 'A';
+            *p++ = ' ';
+            for (j = 0; nm[j] && j < lim; j++)
+                *p++ = nm[j];
+            *p = 0;
+            cx[ly] = x;
+            x = cv_text(x, 3, &FONT_XS, t, ly && !q ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY);
+            ce[ly] = x;
+            x += 7;
+        }
+        if (lit) {                           /* what is touched: under it (both: one line, the two together) */
+            int32_t x0 = lit & LY_A ? cx[0] : cx[1], x1 = lit & LY_B ? ce[1] : ce[0];
+            cv_rect(x0, 14, x1 - x0, 2, C_HI);
+        }
+        if (q)                               /* B's MIX: a grey level under it */
+            cv_rect(cx[1], 17, (ce[1] - cx[1]) * (int32_t)q / 8, 1, C_GRAY);
         p = t;
         put_str(&p, "SC ");
         put_uint(&p, scn.cur + 1u);
@@ -1819,6 +1897,7 @@ static void knob_turn(uint32_t k, int32_t d)
     }
     if (p == P_NONE)
         return;
+    touched(p);
     if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent, more when spun */
         pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO),
                                     400, 2400);
@@ -2047,6 +2126,8 @@ static void input(void)
         if ((uint32_t)w != walk_at())
             page_to(WALK[w][0], WALK[w][1]);
     }
+    if (e[EN_ALGO])
+        touched(P_SRC);
     if (e[EN_ALGO] && seq.held) {            /* steps held: their source locked */
         for (s = 0; s < NSTEP; s++)
             if (seq.held >> s & 1u)
@@ -2128,15 +2209,10 @@ static int cam_on(void)
     return plat_video_on();
 }
 
-static uint32_t head_src(void)               /* what the header names: the sources drawn */
-{
-    return ev[P_SRC] | (ev[P_MIX] ? (uint32_t)ev[P_BSRC] << 8 : 0u);
-}
-
 static void run(void)                        /* every pass of the main loop: the input, the sequencer, the screen; a
                                               * picture every 1/30 s */
 {
-    uint32_t t0, st = seq.step, src = head_src(), bpm = pat.bpm10, now3;
+    uint32_t t0, st = seq.step, bpm = pat.bpm10, now3;
     input();
     seq_frame();
     if (seq.first && scn.pending) {          /* a scene picked: in on the first step */
@@ -2167,6 +2243,8 @@ static void run(void)                        /* every pass of the main loop: the
     }
     if (seq.step != st)
         scr.ui_dirty |= UI_STEPS;
+    if (head_key() != head_drawn)            /* the layers' strip: a source, B's MIX, what is lit (a touch run out) */
+        scr.ui_dirty |= UI_HEAD;
     now3 = plat_ms() * 3u;                   /* (thirds of a millisecond: 100 a picture) */
     if (now3 - pic_t3 >= 100u) {
         pic_t3 = now3 - pic_t3 >= 200u ? now3 : pic_t3 + 100u;   /* (late: from now) */
@@ -2177,8 +2255,6 @@ static void run(void)                        /* every pass of the main loop: the
         scr.rnd += ((int32_t)(t0 / PLAT_TICKS_PER_US) - scr.rnd) / 8;
         scr.fresh = 1;
         pics++;
-        if (head_src() != src)
-            scr.ui_dirty |= UI_HEAD;
         if (cam_on())
             video_step();
         else
@@ -2242,6 +2318,10 @@ int app_expect(const char *what, int *got)
         *got = pat.trig;
     else if (!strcmp(what, "bpm"))
         *got = pat.bpm10;
+    else if (!strcmp(what, "lit"))           /* the header's layers lit: 1 A, 2 B, 3 both */
+        *got = (int)layers_lit();
+    else if (!strcmp(what, "headok"))        /* the header shows the layers as they are */
+        *got = head_key() == head_drawn;
     else if (!strcmp(what, "beat32"))        /* the LFOs' beat, in 1/32s */
         *got = (int)(seq.beat * 8.0f);
     else if (!strcmp(what, "fx"))

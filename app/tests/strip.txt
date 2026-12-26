@@ -1,0 +1,51 @@
+# The header's layers: A and B, their sources; lit and underlined, the ones what is touched acts on. The page's
+# (SOURCE: A, LAYER: B, HOME EFFECTS COLOUR HIT: both, the others none); a knob just turned, for a second, its own
+# (HOME's MIX: B; ALGO: A). The header follows, a touch run out too
+wait 300
+expect page 0
+expect lit 3
+tap SEL
+wait 50
+expect lit 1
+tap REC
+wait 50
+expect lit 2
+tap FX
+wait 50
+expect lit 3
+tap SEQ
+wait 50
+expect lit 0
+tap LFO
+wait 50
+expect lit 0
+tap ARP
+wait 50
+expect lit 0
+# ALGO from SEQUENCE: A, a second
+tap SEQ
+turn ALGO 1
+expect lit 1
+wait 1100
+expect lit 0
+expect headok 1
+# HOME's MIX: B, a second; then both again
+tap HOME
+turn K4 30
+expect lit 2
+wait 50
+expect headok 1
+wait 1100
+expect lit 3
+expect headok 1
+# SPEED: both (it moves both layers)
+turn K1 1
+expect lit 3
+# a step held, its knobs turned: lit as the knob's
+key w0 down
+wait 300
+turn K4 1
+expect lit 2
+key w0 up
+wait 1100
+expect lit 3

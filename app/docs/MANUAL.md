@@ -71,7 +71,7 @@ The picture fills the top of the FM-1's screen. Under it is a panel: the header,
 
 | Row | What it shows |
 | --- | --- |
-| Header | The picture source, the scene, and short messages. |
+| Header | The layers and their sources, the scene, and short messages. |
 | Steps | The 16 steps of the sequencer (see 8. Steps and hits). |
 | Line | The page you're on, and where it is among all the pages. |
 | Knobs | What K1 to K4 do on this page: name, value and a bar. |
@@ -80,8 +80,10 @@ The header can show these.
 
 | In the header | Meaning |
 | --- | --- |
-| SOLID, PLASMA, ... (left) | The picture source. With layer B showing, both, such as TUNNEL+WAVES, shortened when space is tight. |
-| STEP 11 (left) | The white key you're holding, followed by that step's sources. STEP 3 +2 means you hold two more. |
+| A TUNNEL B WAVES (left) | The layers: A is the main source, B is layer B's. Names get shorter when space is tight. |
+| A line under the names (left) | The layer the current page, or the knob you just turned, works on. Its name turns white. |
+| A grey line under B | Layer B's MIX. When B isn't in the picture (MIX 0, or B SOURCE OFF), there's no line and B is dim. |
+| A framed 11 (left) | The white key you're holding, followed by that step's sources. +2 means you hold two more. |
 | SC 1 (middle) | The scene (see 10. Scenes, growth and AUTO). It's dimmer while the scene is empty. |
 | SC 1>2 | Scene 2 is waiting for the first step. |
 | AUTO | The scenes are moving on by themselves. |
@@ -89,13 +91,17 @@ The header can show these.
 | Numbers (right) | The frame rates and how busy the FM-1 is, when turned on (see 11. Settings). |
 | FLASH, MONO, ... (right) | The black-key effects you're holding. |
 
+The layers at the left show that the picture is made of two layers, and which one you're working on. SOURCE underlines A and LAYER underlines B. HOME, EFFECTS, COLOUR and HIT work on the picture the two make together, so one line runs under both.
+
+For about a second after you turn a knob, the line moves to the layer that knob works on, such as B for MIX on HOME, or A for ALGO. SEQUENCE, LFO, GROWTH and SETTINGS show no line.
+
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
 While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
-![A held step: the header reads STEP 11 SOLID, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+![A held step: the header shows a framed 11 and A SOLID, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ---
 
@@ -209,7 +215,7 @@ HOME's SPEED is different from the source's own K1: it speeds up or slows down t
 
 ### Layer B
 
-Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture fades in over whatever scene you're in, unless its B SOURCE is OFF.
+Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture fades in over whatever scene you're in, unless its B SOURCE is OFF. The B at the left of the header brightens, with a grey line under it for MIX (see 4. The screen).
 
 Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to move between the two rows.
 

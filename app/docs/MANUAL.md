@@ -16,8 +16,8 @@ Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture
 6. Picture sources
 7. Effects and colour
 8. Steps and hits
-9. LFOs and growth
-10. Scenes and AUTO
+9. LFOs
+10. Scenes, growth and AUTO
 11. Settings
 12. Troubleshooting
 
@@ -33,8 +33,8 @@ A picture source draws the picture, the effects bend it, and the colour settings
 | Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
-| Movement | Turns knobs for you and grows the pattern. | LFO, ARP (see 9. LFOs and growth) |
-| Scenes | Keeps the whole setup, eight times over. | PRESET, SAVE (see 10. Scenes and AUTO) |
+| Movement | Turns knobs for you, grows the pattern and goes round the scenes. | LFO (see 9. LFOs), ARP (see 10. Scenes, growth and AUTO) |
+| Scenes | Keeps the whole setup, eight times over. | PRESET, SAVE (see 10. Scenes, growth and AUTO) |
 | USB camera | Sends the picture to your computer. | USB cable (see 3. Connect to a computer) |
 
 ---
@@ -82,7 +82,7 @@ The header can show these.
 | --- | --- |
 | SOLID, PLASMA, ... (left) | The picture source. With layer B showing, both, such as TUNNEL+WAVES, shortened when space is tight. |
 | STEP 11 (left) | The white key you're holding, followed by that step's sources. STEP 3 +2 means you hold two more. |
-| SC 1 (middle) | The scene (see 10. Scenes and AUTO). It's dimmer while the scene is empty. |
+| SC 1 (middle) | The scene (see 10. Scenes, growth and AUTO). It's dimmer while the scene is empty. |
 | SC 1>2 | Scene 2 is waiting for the first step. |
 | AUTO | The scenes are moving on by themselves. |
 | STORED and other words (right) | A short message. |
@@ -118,16 +118,16 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 8 | FX | EFFECTS page, two rows. |
 | 8 | EDIT | COLOUR page. |
 | 8 | ENV | HIT page: what a step does to the picture. |
-| 8 | SEQ | SEQUENCE page, two rows. |
+| 8 | SEQ | SEQUENCE page. |
 | 8 | LFO | LFO page, two rows. |
-| 8 | ARP | GROWTH page. Once there, it also changes the pattern or takes it back. |
+| 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
 | 8 | GLO | SETTINGS. |
 | 9 | SAVE | Hold it to store the scene. |
 | 10 | PLAY | Starts and stops the sequencer. |
 | 11 | Black keys | Effects, for as long as you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT, SEQUENCE 1/2, LFO 1/2, GROWTH, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
 The page buttons are shortcuts to places along the way. On a page with two rows, press its button again to move to the other row.
 
@@ -159,10 +159,10 @@ The pages are listed in the order SELECT visits them.
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | HIT (ENV) | 1 | PUNCH | FLASH | SHIFT | DECAY |
 | SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
-| SEQUENCE (SEQ) | 2 | AUTO | ORDER | – | – |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
 | GROWTH (ARP) | 1 | CHANCE | EVOLVE | EVERY | RETURN |
+| GROWTH (ARP) | 2 | AUTO | ORDER | – | CHANGE |
 | SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
 
 The knobs on SOURCE and on LAYER's second row change their names and jobs with the source (see 6. Picture sources). What changes while you hold a white key is in the table in 8. Steps and hits.
@@ -236,7 +236,7 @@ When B can't be seen, the line above the knobs on the LAYER page says why: MIX 0
 
 Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together (see 7. Effects and colour).
 
-Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs and growth).
+Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs).
 
 ---
 
@@ -338,13 +338,13 @@ On a step with its own source, locked with ALGO, the differences on the four SOU
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 9. LFOs and growth). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX. Tempo, length, swing, AUTO, ORDER, the LFOs and the other growth settings can't be locked.
 
 Scenes saved by earlier versions load with exactly the same picture. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
-Press SEQ for the SEQUENCE page. AUTO and ORDER, on its second row, are explained in 10. Scenes and AUTO.
+Press SEQ for the SEQUENCE page.
 
 | Parameter | What it does |
 | --- | --- |
@@ -359,9 +359,7 @@ You can also tap OCT− in time to set the tempo. It follows the last four gaps 
 
 ---
 
-## 9. LFOs and growth
-
-### LFOs
+## 9. LFOs
 
 An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 is LFO 2.
 
@@ -374,29 +372,9 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 The LFOs follow the tempo and line up with the first step when you press PLAY or OCT+.
 
-### Growth
-
-Press ARP for the GROWTH page. It lets the pattern change by itself.
-
-| Parameter | What it does |
-| --- | --- |
-| CHANCE | How likely each step is to happen. 127 is always. |
-| EVOLVE | How much the pattern changes by itself while playing. 0 is off. |
-| EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
-| RETURN | How often a change puts a step back the way it was. |
-
-A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
-
-| On the GROWTH page | What happens |
-| --- | --- |
-| Press ARP | Changes the pattern once, right away. The header says CHANGED. |
-| Hold ARP | Goes back to where the growth started. The header says BACK, or NOTHING GREW. |
-
-The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or change scene, growth starts again from there.
-
 ---
 
-## 10. Scenes and AUTO
+## 10. Scenes, growth and AUTO
 
 A scene keeps the steps, the locks and every knob setting, layer B's included. It doesn't keep the tempo, AUTO or ORDER, so those carry on with your music.
 
@@ -412,9 +390,40 @@ Picking an empty scene keeps what's playing. Picking a stored scene replaces it,
 
 When you stop with PLAY, a waiting scene comes in at once. At power-on, the last scene you stored comes back, at 120 BPM with AUTO off.
 
+### Changing by itself
+
+Press ARP for the GROWTH page. It gathers what keeps the picture changing while your hands are off: growth on row 1 and AUTO on row 2. Press ARP again to switch rows.
+
+| | Growth (row 1) | AUTO (row 2) |
+| --- | --- | --- |
+| What it changes | The current scene's pattern: steps on or off, and their locks. | The scene itself. |
+| Where the changes come from | Made up on the spot, at random. | Only your stored scenes. |
+| How it changes | A little every few loops. The higher RETURN, the closer it stays to where it began. | All at once, to another scene, every 1 to 16 loops. |
+| What stays | The knobs, and layer B. | What's in your stored scenes. |
+
+When AUTO moves to the next scene, whatever growth changed is dropped, and the new scene starts as you stored it. Together, AUTO changes the scene and growth stirs things within it.
+
+### Growth
+
+| Parameter | What it does |
+| --- | --- |
+| CHANCE | How likely each step is to happen. 127 is always. |
+| EVOLVE | How much the pattern changes by itself while playing. 0 is off. |
+| EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
+| RETURN | How often a change puts a step back the way it was. |
+
+A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
+
+| On the GROWTH page | What happens |
+| --- | --- |
+| Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. The header says CHANGED. |
+| Turn CHANGE left, or hold ARP | Goes back to where the growth started. The header says BACK, or NOTHING GREW. |
+
+While growth has changed the pattern, CHANGE shows GROWN. The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or change scene, growth starts again from there.
+
 ### AUTO
 
-AUTO walks through your stored scenes while the sequencer plays. Set it on the second row of the SEQ page.
+AUTO walks through your stored scenes while the sequencer plays. Set it on the second row of the GROWTH page.
 
 | Parameter | What it does |
 | --- | --- |

@@ -1,4 +1,5 @@
-# ARP (GROWTH): CHANCE, EVOLVE, EVERY, RETURN; ARP again changes the pattern once, a long ARP takes it back
+# ARP (GROWTH): CHANCE, EVOLVE, EVERY, RETURN; ARP again the second row: AUTO, ORDER, and CHANGE (K4: right, the
+# pattern changed now, one a detent; left, back). A long ARP takes it back too
 wait 300
 tapkey w0
 tapkey w4
@@ -9,19 +10,37 @@ expect trig 4369
 tap ARP
 wait 50
 expect page 8
+expect row 0
 expect grown 0
-# once, by hand: something changed, and a place to go back to
+# the second row; CHANGE by hand: something changed, and a place to go back to
 tap ARP
 wait 50
+expect page 8
+expect row 1
+turn K4 3
+wait 50
 expect grown 1
-# back
+# back with a long ARP (the row stays)
 press ARP
 wait 800
 release ARP
 wait 50
 expect grown 0
+expect row 1
 expect trig 4369
 expect lk0_16 -1
+# and with CHANGE turned left
+turn K4 1
+wait 50
+expect grown 1
+turn K4 -1
+wait 50
+expect grown 0
+expect trig 4369
+# ARP again: the first row
+tap ARP
+wait 50
+expect row 0
 # EVOLVE: growth every loop while playing (16 steps at 120 BPM: 2 s a loop)
 turn K2 64
 turn K3 -1

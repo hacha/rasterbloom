@@ -12,18 +12,19 @@
  *
  * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (the source's knobs; ALGO picks the source
  * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (two rows: FX again), EDIT (colour),
- * ENV (what a step's hit does), SEQ (tempo, length, swing), LFO, ARP (growth), GLO (settings). SELECT goes along every
- * page and row in turn (WALK; the rule over the knobs shows where); the buttons are short cuts. K1..K4 the page's
- * knobs (a wide value further a detent as they are spun: knob_pace); MASTER the picture's brightness (SETTINGS K4
- * OFF: none).
+ * ENV (what a step's hit does), SEQ (tempo, length, swing, rate), LFO, ARP (what changes by itself), GLO (settings).
+ * SELECT goes along every page and row in turn (WALK; the rule over the knobs shows where); the buttons are short
+ * cuts. K1..K4 the page's knobs (a wide value further a detent as they are spun: knob_pace); MASTER the picture's
+ * brightness (SETTINGS K4 OFF: none).
  *
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
  * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
- * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one, a long SAVE stores it. ARP (GROWTH): the
- * pattern grows by itself while it plays (EVOLVE), steps happen by chance (CHANCE); ARP again changes it once, a long
- * ARP takes it back to where it grew from. SEQ's second row: AUTO, through the stored scenes by itself.
+ * The black keys: effects while held (FX_NAME). Scenes: PRESET picks one of eight, a long SAVE stores it. ARP (GROWTH),
+ * what changes by itself: row 1, the pattern grows while it plays (EVOLVE), steps happen by chance (CHANCE); row 2,
+ * AUTO through the stored scenes, and CHANGE (K4: right, changed now; left, back). ARP again the other row, as the
+ * other pages' buttons; a long ARP takes growth back to where it grew from.
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
 #include "rb.h"
@@ -176,18 +177,19 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH}},
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_PUNCH, P_FLASH, P_SHIFT, P_DECAY}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},
+    [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
-    [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: CHANGE,
+                                                                                                  * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 2, 1, 2, 1, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 1, 1, 1, 2, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
-                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_SEQ, 0}, {PG_SEQ, 1}, {PG_LFO, 0}, {PG_LFO, 1},
-                                  {PG_GROW, 0}, {PG_SET, 0}};
+                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1},
+                                  {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -221,9 +223,10 @@ static uint32_t walk_at(void)                /* where SELECT's road is */
 }
 
 /* --------------------------------------------------------------- sequencer --- */
-/* 16 steps, a 1/16 each (RATE: 1/32 to 1/4, the whole pattern's). A step's trig hits (the envelope: ENV); its locks hold parameters at their own values for the
- * step's length. The clock runs in the 1 kHz tick (app_tick): the frames read the step it is on and a count of the
- * steps it has started; it also keeps the times of OCT- presses (tap tempo) */
+/* 16 steps, a 1/16 each (RATE: 1/32 to 1/4, the whole pattern's). A step's trig hits (the envelope: ENV); its locks
+ * hold parameters at their own values for the step's length. The clock runs in the 1 kHz tick (app_tick): the frames
+ * read the step it is on and a count of the steps it has started; it also keeps the times of OCT- presses (tap
+ * tempo) */
 #define NSTEP 16u
 #define NO_LOCK 255u
 #define STEP_Q (1u << 24)                    /* a step in the tick's phase */
@@ -664,10 +667,10 @@ static int grow_loop(void)                   /* the first step: grow, if it is t
 }
 
 /* ------------------------------------------------------------------ scenes --- */
-/* 8 scenes (NSCENE): the pattern and every knob. PRESET picks one: it comes in at the next first step while playing, at once
- * while stopped; an empty one keeps what is there (a place to store a variation). A long SAVE stores the scene. Two
- * scenes an object; on the flash a header gives the counts (parameters, sources, steps), so a later version reads an
- * earlier one's scenes: the parameter table only grows at its end */
+/* 8 scenes (NSCENE): the pattern and every knob. PRESET picks one: it comes in at the next first step while playing,
+ * at once while stopped; an empty one keeps what is there (a place to store a variation). A long SAVE stores the
+ * scene. Two scenes an object; on the flash a header gives the counts (parameters, sources, steps), so a later version
+ * reads an earlier one's scenes: the parameter table only grows at its end */
 #define SC_PER_OBJ 2u
 #define SC_MAGIC 0x52425343u                 /* "RBSC" */
 #define SAVE_HOLD_MS 700u
@@ -1498,6 +1501,11 @@ static void ui_draw(uint32_t part)
                         v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
                 continue;
             }
+            if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE (knob_turn): whether it has grown */
+                cv_text(x, 22, &FONT_XS, "CHANGE", C_GRAY);
+                cv_text(x, 40, &FONT_S, grow.on ? "GROWN" : "-", grow.on ? C_HI : C_DIM);
+                continue;
+            }
             if (pp == P_NONE) {
                 cv_text(x, 40, &FONT_S, "-", C_DIM);
                 continue;
@@ -1771,7 +1779,8 @@ static int32_t knob_pace(uint32_t k, int32_t d)
     return ms > 50.0f ? 1 : ms > 33.0f ? 2 : ms > 20.0f ? 4 : ms > 12.5f ? 8 : 16;
 }
 
-#define PACE_TOP 8                           /* a 0..127 value's (and an offset's): 16 detents end to end at the fastest */
+#define PACE_TOP 8                           /* a 0..127 value's (and an offset's): 16 detents end to end at
+                                              * the fastest */
 #define PACE_TEMPO 4                         /* TEMPO's, in BPM */
 
 static void knob_turn(uint32_t k, int32_t d)
@@ -1794,6 +1803,18 @@ static void knob_turn(uint32_t k, int32_t d)
         lcd_sync();
         ui_draw(UI_KNOBS);
         scr.ui_dirty |= UI_HEAD;             /* (FPS, LOAD: in the header, under the page's words) */
+        return;
+    }
+    if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE: right, the pattern changed now (one a
+                                                         * detent); left, back to where it grew from */
+        if (d > 0) {
+            grow_change((uint32_t)d);
+            say("CHANGED");
+        } else {
+            say(grow.on ? "BACK" : "NOTHING GREW");
+            grow_back();
+        }
+        scr.ui_dirty |= UI_ALL;
         return;
     }
     if (p == P_NONE)
@@ -1987,16 +2008,16 @@ static void input(void)
         }
         scr.ui_dirty |= UI_HEAD;
     }
-    if (ui.page == PG_GROW && (down >> B_ARP & 1u)) {   /* ARP on its page: a tap changes, a hold goes back */
+    if (ui.page == PG_GROW && (down >> B_ARP & 1u)) {   /* ARP on its page: a tap the other row (as the other
+                                                        * pages' buttons), a hold back to where it grew from */
         ui.arp_wait = 1;
         ui.arp_t = plat_ms();
         down &= ~(1u << B_ARP);
     }
     if (ui.arp_wait && !(btn >> B_ARP & 1u)) {
         ui.arp_wait = 0;
-        grow_change(3);
-        say("CHANGED");
-        scr.ui_dirty |= UI_ALL;
+        if (ui.page == PG_GROW)
+            page_go(PG_GROW);
     }
     if (ui.arp_wait && plat_ms() - ui.arp_t >= SAVE_HOLD_MS) {
         ui.arp_wait = 0;

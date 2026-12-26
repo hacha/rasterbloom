@@ -17,8 +17,8 @@ wait 300
 tap OCT-
 wait 300
 expect bpm 1578
-tap SEQ
-tap SEQ
+tap ARP
+tap ARP
 turn K1 1
 expect p36 1
 # K3 SCENE, a long SAVE: reset

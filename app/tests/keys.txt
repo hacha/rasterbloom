@@ -1,0 +1,34 @@
+# KEY EFFECTS kept with the settings: no record yet (a first start), a scene SAVE writes the record: they go in as
+# they are (the defaults), not as zeros; then a change, left by a page: kept over a restart
+wait 2300
+expect p55 2
+expect p62 110
+press SAVE
+wait 100
+release SAVE
+wait 300
+reboot
+wait 2300
+expect p55 2
+expect p56 2
+expect p57 1
+expect p58 64
+expect p59 64
+expect p60 2
+expect p61 64
+expect p62 110
+tap FX
+tap FX
+tap FX
+tap FX
+wait 50
+expect row 3
+turn K1 -10
+wait 50
+expect p59 54
+tap HOME
+wait 50
+reboot
+wait 2300
+expect p59 54
+expect p62 110

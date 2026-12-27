@@ -729,17 +729,24 @@ static void settings_load(void)               /* (and KEY EFFECTS into pv) */
     }
     if (set.scene >= NSCENE)                 /* (stored last in 9..16, when there were 16) */
         set.scene = 0;
-    for (k = 0; k < NKEYP; k++)
+    for (k = 0; k < NKEYP; k++) {
         pv[P_N + k] = n == (int)sizeof set && set.key[k] <= PDEF[P_N + k].max ? set.key[k] : PDEF[P_N + k].def;
+        set.key[k] = pv[P_N + k];
+    }
+}
+
+static int settings_put(void)                /* the record to the flash, KEY EFFECTS as they are: 0 ok */
+{
+    uint32_t k;
+    for (k = 0; k < NKEYP; k++)
+        set.key[k] = pv[P_N + k];
+    return plat_store_save(OBJ_SETTINGS, &set, sizeof set);
 }
 
 static void settings_save(void)              /* leaving the page or row: written if changed (no job outstanding
                                               * then) */
 {
-    uint32_t k;
-    for (k = 0; k < NKEYP; k++)
-        set.key[k] = pv[P_N + k];
-    if (set_dirty && plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0)
+    if (set_dirty && settings_put() == 0)
         set_dirty = 0;
 }
 
@@ -1118,7 +1125,8 @@ static void scene_save(void)                 /* SAVE: what plays into this scene
     scene_check();
     if (scene_store(scn.cur) == 0) {
         set.scene = (uint8_t)scn.cur;
-        plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        if (settings_put() == 0)
+            set_dirty = 0;
         say_for("STORED", 600u);
         if (ui.page == PG_SET && ui.reset == 2u) {
             ui.reset = 3;
@@ -2515,7 +2523,8 @@ static void input(void)
     for (k = 0; k < NE; k++)
         e[k] = plat_enc((int)k);
     ui.btn = btn;
-    if (down && seq.held)                    /* a button with steps held: not their tap when let go */
+    if ((down >> B_HOME & 1u) && seq.held)   /* HOME with steps held: not their tap when let go (a finger left on
+                                              * a key going home) */
         seq.turned |= seq.held;
     step_keys();
     k = fx_keys();

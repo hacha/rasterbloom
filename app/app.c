@@ -21,8 +21,8 @@
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
  * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
- * The black keys: effects while held, some kept on by a double tap (FX_NAME, FX_STAY). Scenes: PRESET picks one
- * of eight, SAVE stores it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
+ * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
+ * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
  * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and CHANGE (K4: right, changed now; left,
  * back). ARP again the other row, as the other pages' buttons; a long ARP takes growth back to where it grew from.
  *
@@ -483,20 +483,13 @@ static uint32_t rnd(void)                    /* xorshift: chance and growth */
 }
 
 /* the black keys, in their groups on the keyboard (3 2 3 2 1): light and the beat; time; movement; shape; GLITCH.
- * Effects while held; a double tap keeps one of FX_STAY on (a tap takes it off). Light and the beat's are struck
- * in time, so never kept */
+ * Effects while held */
 enum { FX_BLACK, FX_STROBE, FX_ROLL, FX_FREEZE, FX_REVERSE, FX_RUSH, FX_SMEAR, FX_SHAKE, FX_MIRROR, FX_MOSAIC,
        FX_GLITCH, FX_N };
 static const char *const FX_NAME[FX_N] = {"BLACK", "STROBE", "ROLL", "FREEZE", "REVERSE", "RUSH", "SMEAR", "SHAKE",
                                           "MIRROR", "MOSAIC", "GLITCH"};
-#define FX_STAY ((1u << FX_N) - 1u & ~(1u << FX_BLACK | 1u << FX_STROBE | 1u << FX_ROLL))
-#define FX_TAP2_MS 300u                      /* a double tap: the second press within this of the first */
 static const uint8_t BK[FX_N] = PLAT_BLACK_KEYS;
-static uint32_t fx_held;                     /* bit FX_*: on (held, or kept) */
-static uint32_t fx_down, fx_kept, fx_mute, fx_armed;   /* the keys down; kept on; down but off (the tap taking one
-                                                        * off, till let go); pressed once lately (a double tap's
-                                                        * first) */
-static uint32_t fx_press_ms[FX_N];
+static uint32_t fx_held;                     /* bit FX_*: held */
 static uint32_t roll_step, roll_n;           /* ROLL: the step it repeats, the 1/32 it last fired on */
 
 static void ev_build(void);
@@ -1797,7 +1790,7 @@ static void ui_draw(uint32_t part)
 {
     char t[96], *p = t;
     if (part == UI_HEAD) {                   /* y 135..152: the layers (a held step: its number, its sources), then
-                                              * the effects on (held white, kept amber: the layers' names shorter
+                                              * the effects held (white: the layers' names shorter
                                               * for them); the scenes; at the right a word (first: the rest keeps
                                               * left of it, the layers' names shorter, SCENE gone, the numbers) */
         int32_t st = show_step(), x = 4, cx[2], ce[2], xr = 240, xl;
@@ -1859,7 +1852,7 @@ static void ui_draw(uint32_t part)
             }
             ex = xl - w;
             for (i = 0; i < k; i++)
-                ex = cv_text(ex, 3, &FONT_XS, FX_NAME[fl[i]], fx_kept >> fl[i] & 1u ? C_HI : C_WHITE) + 5;
+                ex = cv_text(ex, 3, &FONT_XS, FX_NAME[fl[i]], C_WHITE) + 5;
             if (k < n)
                 cv_text(ex, 3, &FONT_XS, t, C_WHITE);
             xl -= w + 8;
@@ -2477,28 +2470,8 @@ static void input(void)
     ui.btn = btn;
     step_keys();
     k = fx_keys();
-    {                                        /* the black keys: a press on a kept one takes it off (till let go);
-                                              * a second within FX_TAP2_MS keeps one of FX_STAY on */
-        uint32_t dn = k & ~fx_down, now = plat_ms(), i, on;
-        for (i = 0; i < FX_N; i++) {
-            uint32_t m = 1u << i;
-            if (!(dn & m))
-                continue;
-            if (fx_kept & m) {
-                fx_kept &= ~m;
-                fx_mute |= m;
-                fx_armed &= ~m;
-            } else if ((FX_STAY & m) && (fx_armed & m) && now - fx_press_ms[i] < FX_TAP2_MS) {
-                fx_kept |= m;
-                fx_armed &= ~m;
-            } else {
-                fx_armed |= m;
-                fx_press_ms[i] = now;
-            }
-        }
-        fx_mute &= k;
-        fx_down = k;
-        on = (k & ~fx_mute) | fx_kept;
+    {                                        /* the black keys */
+        uint32_t on = k;
         if ((on & ~fx_held) >> FX_ROLL & 1u) {   /* ROLL down: this step, its hits now */
             roll_step = seq.step;
             roll_n = ~0u;
@@ -2509,7 +2482,7 @@ static void input(void)
         }
     }
     if (intro.on) {                          /* the start: anything touched ends it (and does what it does) */
-        int any = down || seq.held || fx_down;
+        int any = down || seq.held || fx_held;
         for (k = 0; k < NE; k++)
             any |= e[k] != 0;
         if (any)
@@ -2833,8 +2806,6 @@ int app_expect(const char *what, int *got)
         *got = (int)(seq.beat * 8.0f);
     else if (!strcmp(what, "fx"))            /* the effects on (bit FX_*) */
         *got = (int)fx_held;
-    else if (!strcmp(what, "fxkept"))        /* kept on by a double tap */
-        *got = (int)fx_kept;
     else if (!strcmp(what, "hitn"))          /* the hits fired */
         *got = (int)hit_fires;
     else if (!strcmp(what, "grown"))

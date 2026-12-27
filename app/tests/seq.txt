@@ -1,5 +1,5 @@
-# The sequencer: tap white keys for steps; hold a step and turn knobs for its locks (ALGO: its source); HOME with a
-# step held clears its locks; PLAY; OCT- taps the tempo, OCT+ back to the first step
+# The sequencer: tap white keys for steps; hold a step and turn knobs for its locks (ALGO: its source); hold HOME and
+# press keys: their steps' locks cleared; PLAY; OCT- taps the tempo, OCT+ back to the first step
 wait 300
 tap SEQ
 wait 50
@@ -38,15 +38,68 @@ key w2 up
 wait 50
 expect lk2_16 1
 expect src 0
-# HOME, the step held: its locks gone
+# the step held, then HOME: HOME's page, the locks kept, the step not turned on or off (a finger left on a key going
+# home)
 key w2 down
 tap HOME
 key w2 up
 wait 50
+expect lk2_11 5
+expect lk2_16 1
+expect page 0
+expect trig 4369
+# HOME held, the key pressed: its locks gone, the step not turned on or off, not held
+press HOME
+key w2 down
+wait 50
 expect lk2_11 -1
 expect lk2_16 -1
+expect held 0
+key w2 up
+release HOME
+wait 50
 expect trig 4369
 expect page 0
+# along the keys: steps 2 and 4's locks (FEEDBACK) gone, step 6's kept; HOME let go first, the key still down: not
+# held after
+key w1 down
+turn K3 3
+key w1 up
+key w3 down
+turn K3 4
+key w3 up
+key w5 down
+turn K3 2
+key w5 up
+wait 50
+expect lk1_11 3
+expect lk3_11 4
+expect lk5_11 2
+press HOME
+key w1 down
+wait 20
+key w3 down
+wait 20
+release HOME
+wait 20
+expect held 0
+key w1 up
+key w3 up
+wait 50
+expect lk1_11 -1
+expect lk3_11 -1
+expect lk5_11 2
+expect trig 4369
+key w5 down
+press HOME
+release HOME
+key w5 up
+press HOME
+key w5 down
+key w5 up
+release HOME
+wait 50
+expect lk5_11 -1
 # a long hold, nothing turned: no change
 key w5 down
 wait 700

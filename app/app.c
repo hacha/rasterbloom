@@ -19,8 +19,8 @@
  *
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
- * takes them with it), a parameter with names to one of them (ALGO locks the source; HOME clears the held steps'
- * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
+ * takes them with it), a parameter with names to one of them (ALGO locks the source). Hold HOME and press keys:
+ * their steps' locks cleared. PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
  * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and GROW (K4: right, grown now; left,
@@ -270,6 +270,7 @@ static struct {                              /* the main loop's */
     float beat;                              /* the LFOs' time, in beats: from the steps while playing */
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
+    uint32_t wipe;                           /* keys pressed with HOME held: their locks cleared (not held) */
     uint32_t first, wrap;                    /* this frame: the first step began; and not from a start (a loop) */
     uint32_t pass;                           /* the step happens (CHANCE): its hit and its locks */
 } seq;
@@ -2375,14 +2376,23 @@ static void knob_turn(uint32_t k, int32_t d)
     scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u) | (p == P_AUTO ? UI_HEAD : 0u);
 }
 
-static void step_keys(void)                  /* the white keys: tap a step on or off; hold to grab it */
+static void step_keys(void)                  /* the white keys: tap a step on or off; hold to grab it. HOME held:
+                                              * a key pressed clears its step's locks (along the keys: many) */
 {
-    uint32_t keys = plat_keys(), now = plat_ms(), i, held = 0;
+    uint32_t keys = plat_keys(), now = plat_ms(), i, k, held = 0;
     for (i = 0; i < NSTEP; i++)
         held |= (keys >> WK[i] & 1u) << i;
     for (i = 0; i < NSTEP; i++) {
         uint32_t m = 1u << i;
-        if (held & m & ~seq.held) {
+        if (held & m & ~seq.held & ~seq.wipe) {
+            if (ui.btn >> B_HOME & 1u) {     /* (the key then nothing else till let go: no tap, no grab) */
+                for (k = 0; k < P_N; k++)
+                    pat.lk[i][k] = NO_LOCK;
+                seq.wipe |= m;
+                grow.on = 0;
+                scr.ui_dirty |= UI_ALL;
+                continue;
+            }
             seq.press_ms[i] = now;
             seq.turned &= ~m;
         } else if (seq.held & m & ~held) {   /* let go: a tap (short, nothing turned) turns it on or off */
@@ -2393,6 +2403,8 @@ static void step_keys(void)                  /* the white keys: tap a step on or
             seq.turned &= ~m;
         }
     }
+    seq.wipe &= held;
+    held &= ~seq.wipe;
     if (held != seq.held) {
         seq.held = held;
         scr.ui_dirty |= UI_ALL;
@@ -2442,8 +2454,8 @@ static void lights(void)
             kmid &= ~m;
         }
     }
-    for (i = 0; i < NSTEP; i++)
-        if (seq.held >> i & 1u)
+    for (i = 0; i < NSTEP; i++)              /* (and the ones clearing, HOME held) */
+        if ((seq.held | seq.wipe) >> i & 1u)
             klit |= 1u << WK[i];
     for (i = 0; i < FX_N; i++)               /* the effects: dim, lit while held */
         if (fx_held >> i & 1u)
@@ -2468,6 +2480,8 @@ static void input(void)
     for (k = 0; k < NE; k++)
         e[k] = plat_enc((int)k);
     ui.btn = btn;
+    if (down && seq.held)                    /* a button with steps held: not their tap when let go */
+        seq.turned |= seq.held;
     step_keys();
     k = fx_keys();
     {                                        /* the black keys */
@@ -2487,16 +2501,6 @@ static void input(void)
             any |= e[k] != 0;
         if (any)
             intro_end();
-    }
-    if (seq.held && (down >> B_HOME & 1u)) {   /* held steps + HOME: their locks cleared */
-        for (s = 0; s < NSTEP; s++)
-            if (seq.held >> s & 1u)
-                for (k = 0; k < P_N; k++)
-                    pat.lk[s][k] = NO_LOCK;
-        seq.turned |= seq.held;
-        grow.on = 0;
-        scr.ui_dirty |= UI_ALL;
-        down &= ~(1u << B_HOME);
     }
     if (e[EN_PRESET]) {                      /* a scene picked: stored, playing, at the next first step; stopped,
                                               * or empty (the picture stays), once PRESET rests (run): the ones

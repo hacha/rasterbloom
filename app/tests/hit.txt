@@ -44,11 +44,12 @@ expect step 3
 expect e14 40
 expect e17 0
 tap PLAY
-# HOME on step 1: its locks gone
+# HOME held, step 1: its locks gone
+press HOME
 key w0 down
-wait 300
-tap HOME
+wait 50
 key w0 up
+release HOME
 expect lk0_47 -1
 # the TARGETs: a HIT's never a HIT's nor CHANCE (far end: B HUE); an LFO's any that locks, a HIT's knobs too
 tap HOME

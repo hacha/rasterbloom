@@ -131,6 +131,51 @@ wait 1500
 expect page 3
 expect p1 1
 shot screen-colour.png
+# KEY EFFECTS: how the black keys act (EFFECTS, its third row)
+reboot
+wait 300
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+expect src 3
+tap FX
+tap FX
+tap FX
+wait 1500
+expect page 2
+expect row 2
+shot screen-keys.png
+# B PALETTE: PLASMA in EMBER, the WAVES over it in ICE
+reboot
+wait 300
+turn ALGO 1
+wait 20
+expect src 1
+tap EDIT
+turn K1 1
+wait 20
+tap REC
+turn K4 100
+wait 20
+tap EDIT
+tap EDIT
+wait 20
+turn K1 3
+wait 1500
+expect page 3
+expect row 1
+expect p1 1
+expect p56 3
+expect split 3
+shot screen-bpal.png
+# the start: power on, half a bar in
+reboot
+wait 1060
+expect intro 9
+shot screen-start.png
 # HIT: a step hitting, held open (GATE, long)
 reboot
 wait 300

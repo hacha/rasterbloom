@@ -356,3 +356,68 @@ expect showload 1
 rates 295 298 62 48
 wait 40
 shot screen-rates.png
+# the sources, one by one (6. Picture sources): src-*.png, cut to the picture by tools/manual_figs.py. FPS and
+# LOAD off again, then from a fresh start (the stored scene's GRID in ICE; the opening ended by HOME) the first
+# palette, SPECTRUM, and each source in turn
+tap GLO
+turn K1 -1
+wait 20
+turn K2 -1
+wait 20
+tap HOME
+wait 20
+expect showfps 0
+expect showload 0
+reboot
+wait 300
+tap HOME
+wait 20
+expect src 4
+tap EDIT
+turn K1 -1
+wait 20
+turn K1 -1
+wait 20
+turn K1 -1
+wait 20
+expect p1 0
+tap HOME
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+expect src 0
+wait 1500
+expect intro 0
+shot src-tunnel.png
+turn ALGO 1
+wait 20
+expect src 1
+wait 1500
+expect intro 0
+shot src-plasma.png
+turn ALGO 1
+wait 20
+expect src 2
+wait 1500
+expect intro 0
+shot src-terrain.png
+turn ALGO 1
+wait 20
+expect src 3
+wait 1500
+expect intro 0
+shot src-solid.png
+turn ALGO 1
+wait 20
+expect src 4
+wait 1500
+expect intro 0
+shot src-grid.png
+turn ALGO 1
+wait 20
+expect src 5
+wait 1500
+expect intro 0
+shot src-waves.png

@@ -29,7 +29,7 @@ Rasterbloom は、M-VAVE FM-1 をビデオシンセサイザーにするファ�
 
 | 段階 | 役割 | 操作する場所 |
 | --- | --- | --- |
-| ソース | 6 種類の動く映像のひとつを描く。もうひとつを重ねることもできる | ALGORITHM、SEL、REC（6. 映像のソース） |
+| ソース | 動く映像のひとつを描く。もうひとつを重ねることもできる | ALGORITHM、SEL、REC（6. 映像のソース） |
 | エフェクト | 残像、ミラー、モザイク、グリッチ | FX、黒鍵（7. エフェクトと色） |
 | 色 | パレット、色相、明るさ | EDIT（7. エフェクトと色） |
 | シーケンサー | 拍に合わせてヒットし、ステップごとに設定を変える | 白鍵、SEQ、ENV（8. ステップとヒット） |
@@ -215,29 +215,51 @@ SOURCE と LAYER の 2 段目のノブは、ソースごとに名前と働きが
 
 ## 6. 映像のソース
 
-ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。
-
-| ソース | K1 | K2 | K3 | K4 |
-| --- | --- | --- | --- | --- |
-| TUNNEL | SPEED | TWIST | DENSITY | PATTERN |
-| PLASMA | SPEED | SCALE | WARP | BANDS |
-| TERRAIN | SPEED | HEIGHT | TURN | HAZE |
-| SOLID | SPIN | SIZE | WOBBLE | TILT |
-| GRID | SPEED | TURN | DENSITY | HEIGHT |
-| WAVES | SPEED | ACROSS | DOWN | BEND |
-
-| ソース | 映像とノブの働き |
-| --- | --- |
-| TUNNEL | 流れていくトンネル。TWIST で左右に回り（64 で静止）、DENSITY で模様の繰り返しが増え、PATTERN は市松、輪、放射、織り目の順に変わる |
-| PLASMA | うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える |
-| TERRAIN | 丘の上を飛ぶ眺め。HEIGHT で丘が高くなり、TURN で向きを変え（64 で直進）、HAZE で遠くがかすむ |
-| SOLID | 黒い背景で回るリング。残像がよく映える。SIZE で大きく、WOBBLE で波打ち、TILT は 64 から左右に回すと回転が加わる |
-| GRID | 格子の床と天井。TURN で回り（64 で静止）、DENSITY で線が密になり、HEIGHT で床と天井が離れる |
-| WAVES | 交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる |
+ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回す順は TUNNEL、PLASMA、TERRAIN、SOLID、GRID、WAVES で、端を過ぎると反対の端に戻ります。
 
 ![SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、ノブは SPEED 50、HEIGHT 94、TURN 80、HAZE 40](img/screen-source.png "TERRAIN の SOURCE ページ")
 
 HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B も含めてソース全体の動きを速くしたり遅くしたりし、64 が標準で、0 にすると動きが止まります。
+
+ソースは、見た目によって 3 つの種類に分けられます。
+
+| 種類 | どんな映像か | ソース |
+| --- | --- | --- |
+| 空間 | 奥行きのある景色の中を進む。画面いっぱいに広がる | TUNNEL、TERRAIN、GRID |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES |
+| 立体 | 黒い背景の上で、形が回る | SOLID |
+
+立体のソースは背景が黒いため、レイヤー B に使うと、多くの重ね方で形のまわりに A が見えます（下の「レイヤー B」）。
+
+### 空間
+
+![中心へ吸い込まれていく放射状のトンネル。ピンク、黄緑、水色、紫の区画が並ぶ](img/src-tunnel.png "TUNNEL")
+![濃紺の空の下に朱色の丘が続き、手前は白っぽい斜面](img/src-terrain.png "TERRAIN")
+![暗い背景に、色とりどりの線でできた床と天井が奥へ続く](img/src-grid.png "GRID")
+
+| ソース | ノブ（K1〜K4） | 映像とノブの働き |
+| --- | --- | --- |
+| TUNNEL | SPEED・TWIST・DENSITY・PATTERN | 流れていくトンネル。TWIST で左右に回り（64 で静止）、DENSITY で模様の繰り返しが増え、PATTERN は市松、輪、放射、織り目の順に変わる |
+| TERRAIN | SPEED・HEIGHT・TURN・HAZE | 丘の上を飛ぶ眺め。HEIGHT で丘が高くなり、TURN で向きを変え（64 で直進）、HAZE で遠くがかすむ |
+| GRID | SPEED・TURN・DENSITY・HEIGHT | 格子の床と天井。TURN で回り（64 で静止）、DENSITY で線が密になり、HEIGHT で床と天井が離れる |
+
+### 模様
+
+![黒地の上で、水色・ピンク・黄の輪郭をもつ斑点がうねる](img/src-plasma.png "PLASMA")
+![波打つ縞が並び、縁に虹色がにじむ](img/src-waves.png "WAVES")
+
+| ソース | ノブ（K1〜K4） | 映像とノブの働き |
+| --- | --- | --- |
+| PLASMA | SPEED・SCALE・WARP・BANDS | うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える |
+| WAVES | SPEED・ACROSS・DOWN・BEND | 交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる |
+
+### 立体
+
+![黒い背景に浮かぶ、色とりどりの平らな面でできたリング](img/src-solid.png "SOLID")
+
+| ソース | ノブ（K1〜K4） | 映像とノブの働き |
+| --- | --- | --- |
+| SOLID | SPIN・SIZE・WOBBLE・TILT | 黒い背景で回るリング。残像がよく映える。SIZE で大きく、WOBBLE で波打ち、TILT は 64 から左右に回すと回転が加わる |
 
 ### レイヤー B
 
@@ -247,7 +269,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 | 段 | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| 1 | B SOURCE: OFF、TUNNEL、PLASMA、TERRAIN、SOLID、GRID、WAVES | B HUE: 0〜15。B の色を、B のパレット上でずらす | BLEND: 重ね方 | MIX: 効き具合。0〜127 |
+| 1 | B SOURCE: OFF か、上のソースのひとつ | B HUE: 0〜15。B の色を、B のパレット上でずらす | BLEND: 重ね方 | MIX: 効き具合。0〜127 |
 | 2 | B の 4 つのノブ | | | |
 
 ![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは B SOURCE GRID、B HUE 8、BLEND ADD、MIX 100](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")

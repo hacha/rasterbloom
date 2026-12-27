@@ -5,6 +5,7 @@
 
   img/panel.svg   the FM-1's panel (fm1-base's web/fm1panel.js, its layout), each control numbered, the page buttons
                   coloured, the screen from screen-playing.png (5. Controls and lights)
+  img/src-*.png   each source's shot cut to the picture, no panel (6. Picture sources); again: left as it is
 
 The numbers alone, no words: one figure for both manuals, the table under it says what each is.
   ./build.sh --host, app/build/host/rasterbloom_host app/tests/docs.txt app/docs/img, then python3 tools/manual_figs.py"""
@@ -111,6 +112,15 @@ def panel():
             + "".join(o) + "</svg>\n")
 
 
+def sources():
+    """the sources' shots (docs.txt: the whole screen) cut to the picture above the panel, 240 x 135"""
+    for p in sorted(IMG.glob("src-*.png")):
+        im = Image.open(p)
+        if im.size != (240, 135):
+            im.convert("RGB").crop((0, 0, 240, 135)).save(p, optimize=True)
+
+
 if __name__ == "__main__":
     (IMG / "panel.svg").write_text(panel())
+    sources()
     print("panel.svg in", IMG)

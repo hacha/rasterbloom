@@ -29,7 +29,7 @@ A picture source draws the picture, the effects bend it, and the colour settings
 
 | Stage | What it does | Where you find it |
 | --- | --- | --- |
-| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGORITHM, SEL, REC (see 6. Picture sources) |
+| Source | Draws one of the moving pictures, and can lay a second one over it. | ALGORITHM, SEL, REC (see 6. Picture sources) |
 | Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
@@ -215,29 +215,51 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL).
-
-| Source | K1 | K2 | K3 | K4 |
-| --- | --- | --- | --- | --- |
-| TUNNEL | SPEED | TWIST | DENSITY | PATTERN |
-| PLASMA | SPEED | SCALE | WARP | BANDS |
-| TERRAIN | SPEED | HEIGHT | TURN | HAZE |
-| SOLID | SPIN | SIZE | WOBBLE | TILT |
-| GRID | SPEED | TURN | DENSITY | HEIGHT |
-| WAVES | SPEED | ACROSS | DOWN | BEND |
-
-| Source | What you see and what its knobs do |
-| --- | --- |
-| TUNNEL | A tunnel rushing by. TWIST turns it either way (64 is still), DENSITY repeats the pattern more, and PATTERN goes from checks to rings, spokes and weave. |
-| PLASMA | Flowing waves of colour. SCALE makes them finer, WARP bends them, and BANDS adds more stripes. |
-| TERRAIN | A flight over hills. HEIGHT raises the hills, TURN steers (64 is straight), and HAZE hides more of the distance. |
-| SOLID | A tumbling ring on black, good for showing off trails. SIZE makes it bigger, WOBBLE ripples it, and TILT adds tumble either way from 64. |
-| GRID | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
-| WAVES | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
+Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL). ALGORITHM goes through TUNNEL, PLASMA, TERRAIN, SOLID, GRID and WAVES in that order, and past either end it comes round to the other end.
 
 ![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
 
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
+
+The sources fall into three kinds by how they look.
+
+| Kind | What it's like | Sources |
+| --- | --- | --- |
+| Spaces | You travel through a scene with depth. It fills the screen. | TUNNEL, TERRAIN, GRID |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES |
+| Objects | A shape turning on a black background. | SOLID |
+
+Objects have a black background, so when you use one as layer B, A shows through around the shape with most blends (see Layer B below).
+
+### Spaces
+
+![A tunnel of pink, lime, cyan and violet segments narrowing to a dark centre](img/src-tunnel.png "TUNNEL")
+![Vermilion hills under a dark navy sky, with pale slopes in front](img/src-terrain.png "TERRAIN")
+![A floor and ceiling of coloured lines running into the distance on a dark background](img/src-grid.png "GRID")
+
+| Source | Knobs (K1 to K4) | What you see and what its knobs do |
+| --- | --- | --- |
+| TUNNEL | SPEED, TWIST, DENSITY, PATTERN | A tunnel rushing by. TWIST turns it either way (64 is still), DENSITY repeats the pattern more, and PATTERN goes from checks to rings, spokes and weave. |
+| TERRAIN | SPEED, HEIGHT, TURN, HAZE | A flight over hills. HEIGHT raises the hills, TURN steers (64 is straight), and HAZE hides more of the distance. |
+| GRID | SPEED, TURN, DENSITY, HEIGHT | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
+
+### Patterns
+
+![Blobs with cyan, pink and yellow outlines flowing over black](img/src-plasma.png "PLASMA")
+![Rows of wavy stripes with rainbow fringes at their edges](img/src-waves.png "WAVES")
+
+| Source | Knobs (K1 to K4) | What you see and what its knobs do |
+| --- | --- | --- |
+| PLASMA | SPEED, SCALE, WARP, BANDS | Flowing waves of colour. SCALE makes them finer, WARP bends them, and BANDS adds more stripes. |
+| WAVES | SPEED, ACROSS, DOWN, BEND | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
+
+### Objects
+
+![A ring of many-coloured flat faces on black](img/src-solid.png "SOLID")
+
+| Source | Knobs (K1 to K4) | What you see and what its knobs do |
+| --- | --- | --- |
+| SOLID | SPIN, SIZE, WOBBLE, TILT | A tumbling ring on black, good for showing off trails. SIZE makes it bigger, WOBBLE ripples it, and TILT adds tumble either way from 64. |
 
 ### Layer B
 
@@ -247,7 +269,7 @@ Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to 
 
 | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| 1 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | B HUE: 0 to 15, turns B's colours round B's palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
+| 1 | B SOURCE: OFF, or one of the sources above | B HUE: 0 to 15, turns B's colours round B's palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
 | 2 | B's own four knobs | | | |
 
 ![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs B SOURCE GRID, B HUE 8, BLEND ADD and MIX 100](img/screen-layer.png "GRID added over SOLID")

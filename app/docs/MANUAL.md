@@ -115,13 +115,13 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 
 ### At power-on
 
-When you switch it on, Rasterbloom plays a short opening. For about two seconds (one bar at 120 BPM), the picture of the scene it starts with, and the name RASTERBLOOM under it, appear in big blocks that get finer until they are sharp.
+When you switch it on, Rasterbloom plays a short opening. The picture of the scene it starts with, and the name RASTERBLOOM under it, appear in big blocks that get finer until they are sharp.
 
 The white keys light one by one, and at the end the firmware version shows under the name. Press a button or a key, or turn a knob other than MASTER, and the opening ends at once; what you did works as usual.
 
 The opening shows only on the FM-1's screen, not on the USB camera.
 
-![Partway through the opening: the picture is in big blocks, and under it the name shows as a row of coloured blocks](img/screen-start.png "The opening, half a bar in")
+![Partway through the opening: the picture is in big blocks, and under it the name shows as a row of coloured blocks](img/screen-start.png "Partway through the opening")
 
 ---
 
@@ -355,7 +355,7 @@ Rows 3 and 4 of the EFFECTS page set how the black keys act. The knobs follow th
 | 3 | ROLL | How fast it repeats | 1/8, 1/16, 1/32 | 1/32 |
 | 3 | RUSH | How many times faster | x2, x4, x8 | x4 |
 | 3 | SMEAR | How long the trails are and how strong the swirl | 0 to 127 | 64 |
-| 4 | SHAKE | How far the picture jumps (127 is about twice as far as 64) | 0 to 127 | 64 |
+| 4 | SHAKE | How far the picture jumps | 0 to 127 | 64 |
 | 4 | MIRROR | Which way it mirrors | SIDE, FLIP, QUAD | QUAD |
 | 4 | MOSAIC | Block size | 0 to 127 | 64 |
 | 4 | GLITCH | How heavy the tearing is | 0 to 127 | 110 |
@@ -420,7 +420,7 @@ To clear a step's locks, hold HOME and press its white key. Keep HOME held and p
 
 These key presses don't turn steps on or off, and don't count as holding a step. Since you press HOME, the panel moves to the HOME page. If you hold a step first and then press HOME, you only go to HOME, and no locks are cleared.
 
-Settings you pick by name, such as ALGORITHM (the main source), B SOURCE, PALETTE, B PALETTE, MIRROR, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and to remove such a lock, hold HOME and press the step's key.
+Settings you pick by name, such as ALGORITHM (the main source), B SOURCE, PALETTE, B PALETTE, MIRROR, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
 
 On a step with its own source, locked with ALGORITHM, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
 

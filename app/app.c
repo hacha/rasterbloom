@@ -2821,6 +2821,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         sim.nocam = !atoi(a);
     else if (!strcmp(cmd, "oldscenes"))
         sim_oldfmt = (uint8_t)atoi(a);
+    else if (!strcmp(cmd, "oldsettings")) {  /* the record as the version before KEY EFFECTS stored it (FPS a) */
+        settings_t o = {0};
+        o.magic = SET_MAGIC;
+        o.show_fps = (uint8_t)atoi(a);
+        plat_store_save(OBJ_SETTINGS, &o, SET_OLD_SZ);
+    }
     else if (!strcmp(cmd, "oldhit")) {
         sim_oldhit[0] = (uint8_t)atoi(a), sim_oldhit[1] = (uint8_t)atoi(b), sim_oldhit[2] = (uint8_t)atoi(c);
         sim_oldhit[3] = (uint8_t)atoi(d);

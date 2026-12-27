@@ -1463,8 +1463,11 @@ static struct {
 #define IN_HOLD_MS 800u                      /* then the last, sharp, held: the name read */
 static const uint8_t IN_BLK[IN_STEPS] = {40, 32, 26, 21, 17, 14, 11, 9, 7, 6, 5, 4, 3, 2, 2, 1};   /* the picture's
                                                                                                * pixels a block */
-#define IN_NAME_Y 152u                       /* the name's canvas on the screen (under the picture) */
-#define IN_NAME_H 64u
+#include "name_art.h"                        /* NAME_ART: the name, bigger than FONT_L (tools/name_art.py) */
+#define IN_NAME_Y 152u                       /* the name's canvas on the screen (under the picture: its middle the
+                                              * panel's) */
+#define IN_NAME_H 70u
+#define IN_VER_H 20u                         /* a release's version under the name: the room it takes */
 static struct {
     uint8_t on, step, drawn;                 /* running (from app_init: the boot's alone); its step; the name drawn
                                               * at (step + 1) */
@@ -1502,24 +1505,35 @@ static void in_blocks(uint32_t k)            /* the canvas in blocks k a side fr
         }
 }
 
-static void intro_name(void)                 /* the name, its letters in the palette's colours, in this step's blocks
-                                              * (as the picture's: 1.5 screen pixels each); the version at the end */
+static int ver_shown(void)                    /* a release's version (a build's own: DEV, not shown) */
 {
-    static const char name[] = APP_NAME;
-    uint32_t k = IN_BLK[intro.step] * 3u / 2u, i, n = sizeof name - 1u;
-    int32_t x = (240 - text_w(&FONT_L, name)) / 2;
-    char ch[2] = {0, 0};
+    return !(APP_VERSION[0] == 'D' && APP_VERSION[1] == 'E' && APP_VERSION[2] == 'V' && !APP_VERSION[3]);
+}
+
+static void intro_name(void)                 /* the name, from one of the palette's colours across to the next, in
+                                              * this step's blocks (as the picture's: 1.5 screen pixels each); a
+                                              * release's version under it at the end */
+{
+    uint32_t k = IN_BLK[intro.step] * 3u / 2u, x, y, ver = (uint32_t)ver_shown();
+    uint32_t x0 = (240u - NAME_ART_W) / 2u, y0 = (IN_NAME_H - NAME_ART_H - (ver ? IN_VER_H : 0u)) / 2u;
+    uint32_t c0 = swap16(bpal[12u << 4]), c1 = swap16(bpal[12u << 4 | 1u]);
     cv_begin(240, IN_NAME_H, C_BLACK);
-    for (i = 0; i < n; i++) {
-        ch[0] = name[i];
-        x = cv_text(x, 6, &FONT_L, ch, swap16(bpal[12u << 4 | (i * 16u / n & 15u)]));
+    for (x = 0; x < NAME_ART_W; x++) {
+        uint32_t t = x * 256u / (NAME_ART_W - 1u), u = 256u - t;
+        uint32_t r = ((c0 >> 11) * u + (c1 >> 11) * t) >> 8, g = ((c0 >> 5 & 63u) * u + (c1 >> 5 & 63u) * t) >> 8,
+                 b = ((c0 & 31u) * u + (c1 & 31u) * t) >> 8;
+        for (y = 0; y < NAME_ART_H; y++) {
+            uint32_t a = (uint32_t)(NAME_ART[y][x >> 1] >> (x & 1u ? 0 : 4)) & 15u;
+            if (a)
+                cv_px[(y0 + y) * 240u + x0 + x] = swap16((uint16_t)((r * a / 15u) << 11 | (g * a / 15u) << 5
+                                                                    | (b * a / 15u)));
+        }
     }
     if (k > 1u)
         in_blocks(k);
-    if (IN_BLK[intro.step] <= 2u && !(APP_VERSION[0] == 'D' && APP_VERSION[1] == 'E' && APP_VERSION[2] == 'V'
-                                      && !APP_VERSION[3])) {   /* (a release's: not a build's own DEV) */
+    if (IN_BLK[intro.step] <= 2u && ver) {
         int32_t w = text_w(&FONT_XS, APP_VERSION);
-        cv_text((240 - w) / 2, 44, &FONT_XS, APP_VERSION, C_GRAY);
+        cv_text((240 - w) / 2, (int32_t)(y0 + NAME_ART_H + 5u), &FONT_XS, APP_VERSION, C_GRAY);
     }
     cv_blit(0, IN_NAME_Y);
 }

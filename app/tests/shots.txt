@@ -1,28 +1,52 @@
 # A picture of each source, and of the effects: ./build.sh --host, then
 #   app/build/host/rasterbloom_host app/tests/shots.txt app/build/shots
+# each source, in the knob's order (by kind)
+expect src 0
 wait 800
 shot tunnel.png
 turn ALGO 1
-wait 800
-shot plasma.png
-turn ALGO 1
+expect src 2
 wait 800
 shot terrain.png
 turn ALGO 1
+expect src 4
+wait 800
+shot grid.png
+turn ALGO 1
+expect src 7
+wait 800
+shot gates.png
+turn ALGO 1
+expect src 1
+wait 800
+shot plasma.png
+turn ALGO 1
+expect src 5
+wait 800
+shot waves.png
+turn ALGO 1
+expect src 8
+wait 800
+shot tiles.png
+turn ALGO 1
+expect src 3
 wait 800
 shot solid.png
 turn ALGO 1
+expect src 6
 wait 800
-shot grid.png
+shot shards.png
 # the solid with feedback, turning trails
 turn ALGO -1
+expect src 3
 tap FX
 turn K3 30
 turn K2 10
 wait 1500
 shot solid-feedback.png
 # the tunnel, mirrored four ways, a mosaic, glitch
-turn ALGO -3
+turn ALGO 2
+expect src 0
 tap FX
 turn K1 2
 turn K2 30

@@ -215,7 +215,7 @@ SOURCE と LAYER の 2 段目のノブは、ソースごとに名前と働きが
 
 ## 6. 映像のソース
 
-ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回す順は TUNNEL、PLASMA、TERRAIN、SOLID、GRID、WAVES で、端を過ぎると反対の端に戻ります。
+ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回すと、下の表の並び（空間、模様、立体の順）でソースが変わり、端を過ぎると反対の端に戻ります。
 
 ![SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、ノブは SPEED 50、HEIGHT 94、TURN 80、HAZE 40](img/screen-source.png "TERRAIN の SOURCE ページ")
 
@@ -225,41 +225,47 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
-| 空間 | 奥行きのある景色の中を進む。画面いっぱいに広がる | TUNNEL、TERRAIN、GRID |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES |
-| 立体 | 黒い背景の上で、形が回る | SOLID |
+| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES |
+| 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS |
 
-立体のソースは背景が黒いため、レイヤー B に使うと、多くの重ね方で形のまわりに A が見えます（下の「レイヤー B」）。
+立体のソースと GATES は背景が黒いため、レイヤー B に使うと、多くの重ね方でまわりに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
 ![中心へ吸い込まれていく放射状のトンネル。ピンク、黄緑、水色、紫の区画が並ぶ](img/src-tunnel.png "TUNNEL")
 ![濃紺の空の下に朱色の丘が続き、手前は白っぽい斜面](img/src-terrain.png "TERRAIN")
 ![暗い背景に、色とりどりの線でできた床と天井が奥へ続く](img/src-grid.png "GRID")
+![黒い背景に、朱色や緑の四角い枠が奥へ重なって続く](img/src-gates.png "GATES")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
 | TUNNEL | SPEED・TWIST・DENSITY・PATTERN | 流れていくトンネル。TWIST で左右に回り（64 で静止）、DENSITY で模様の繰り返しが増え、PATTERN は市松、輪、放射、織り目の順に変わる |
 | TERRAIN | SPEED・HEIGHT・TURN・HAZE | 丘の上を飛ぶ眺め。HEIGHT で丘が高くなり、TURN で向きを変え（64 で直進）、HAZE で遠くがかすむ |
 | GRID | SPEED・TURN・DENSITY・HEIGHT | 格子の床と天井。TURN で回り（64 で静止）、DENSITY で線が密になり、HEIGHT で床と天井が離れる |
+| GATES | SPEED・TWIST・GAP・FORM | 枠が次々に手前へ流れてくる通路。枠のあいだは黒い。TWIST で枠が回り（64 で静止）、GAP で枠の間隔が開き、FORM で枠の形が三角、四角、六角、八角の順に変わる |
 
 ### 模様
 
 ![黒地の上で、水色・ピンク・黄の輪郭をもつ斑点がうねる](img/src-plasma.png "PLASMA")
 ![波打つ縞が並び、縁に虹色がにじむ](img/src-waves.png "WAVES")
+![黒い地に六角形のタイルが並び、いくつかは裏返る途中で細く見える](img/src-tiles.png "TILES")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
 | PLASMA | SPEED・SCALE・WARP・BANDS | うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える |
 | WAVES | SPEED・ACROSS・DOWN・BEND | 交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる |
+| TILES | SPEED・SCALE・FLIP・FORM | 敷き詰めたタイルが、流れる波に合わせて裏返る。裏は別の色。SCALE でタイルが細かくなり、FLIP で裏返る深さが増え（0 で平らなまま）、FORM で三角、四角、六角の順に変わる |
 
 ### 立体
 
 ![黒い背景に浮かぶ、色とりどりの平らな面でできたリング](img/src-solid.png "SOLID")
+![黒い背景に、色とりどりの細い三角の破片が集まって浮かぶ](img/src-shards.png "SHARDS")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
 | SOLID | SPIN・SIZE・WOBBLE・TILT | 黒い背景で回るリング。残像がよく映える。SIZE で大きく、WOBBLE で波打ち、TILT は 64 から左右に回すと回転が加わる |
+| SHARDS | SPEED・SPREAD・COUNT・SIZE | 回る破片の群れ。SPREAD で散らばり（0 でひとつの塊）、COUNT で数が増え、SIZE で破片が大きくなる |
 
 ### レイヤー B
 
@@ -269,7 +275,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 | 段 | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| 1 | B SOURCE: OFF か、上のソースのひとつ | B HUE: 0〜15。B の色を、B のパレット上でずらす | BLEND: 重ね方 | MIX: 効き具合。0〜127 |
+| 1 | B SOURCE: OFF か、上のソースのひとつ。並びは ALGORITHM と同じ | B HUE: 0〜15。B の色を、B のパレット上でずらす | BLEND: 重ね方 | MIX: 効き具合。0〜127 |
 | 2 | B の 4 つのノブ | | | |
 
 ![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは B SOURCE GRID、B HUE 8、BLEND ADD、MIX 100](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")

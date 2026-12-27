@@ -1,6 +1,7 @@
 # A busy picture (WAVES, every knob up, bent): the JPEG's quality comes down so no frame is lost
 master 4096
-turn ALGO 5
+turn ALGO -4
+expect src 5
 tap SEL
 turn K2 127
 turn K3 127

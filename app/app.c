@@ -165,7 +165,29 @@ static uint8_t svb[SRC_N][4];                /* and on layer B (P_B1..P_B4: its 
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
     {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50}, {40, 30, 20, 40},
+    {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100},
 };
+static uint8_t SRC_RANK[SRC_N];              /* a source's place in SRC_ORDER (app_init) */
+
+/* SOURCE's and B SOURCE's values as their places in the order the knobs go through them (SRC_ORDER: by kind; B's 0,
+ * OFF, first), and back: the knobs, a step's lock, an LFO and a hit move them along that order */
+static uint32_t named_pos(uint32_t p, uint32_t v)
+{
+    if (p == P_SRC)
+        return SRC_RANK[v % SRC_N];
+    if (p == P_BSRC)
+        return v ? 1u + SRC_RANK[(v - 1u) % SRC_N] : 0u;
+    return v;
+}
+
+static uint32_t named_at(uint32_t p, uint32_t i)
+{
+    if (p == P_SRC)
+        return SRC_ORDER[i % SRC_N];
+    if (p == P_BSRC)
+        return i ? 1u + SRC_ORDER[(i - 1u) % SRC_N] : 0u;
+    return i;
+}
 
 static void src_set(uint32_t s)              /* the source, its four knobs with it */
 {
@@ -455,8 +477,9 @@ static void step_nudge(uint32_t s, uint32_t p, int32_t d)   /* step s's lock of 
 {
     int32_t n = (int32_t)PDEF[p].max + 1, o;
     uint32_t l = pat.lk[s][p];
-    if (!lk_rel(p)) {
-        step_lock(s, p, (int32_t)step_val(s, p) + d);
+    if (!lk_rel(p)) {                        /* (a source: along the knobs' order) */
+        int32_t v = (int32_t)named_pos(p, step_val(s, p)) + d;
+        step_lock(s, p, p == P_SRC || p == P_BSRC ? (int32_t)named_at(p, (uint32_t)clamp(v, 0, n - 1)) : v);
         return;
     }
     o = (l == NO_LOCK ? 0 : (int32_t)l - LK_ZERO) + d;
@@ -618,7 +641,7 @@ static int dest_ok(uint32_t p, uint32_t t)   /* t (a parameter + 1; 0 OFF) a TAR
 static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it */
 {
     uint32_t l, max = PDEF[p].max;
-    int32_t v = (int32_t)v0;
+    int32_t v = (int32_t)named_pos(p, v0);
     for (l = 0; l < 2u; l++) {
         uint32_t base = P_L1DEST + l * 4u;
         int32_t depth = (int32_t)pv[base + 3u] - 64;
@@ -628,7 +651,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
         w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
         v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
-    return mod_fit(p, v);
+    return named_at(p, mod_fit(p, v));
 }
 
 static void lfo_apply(void)                  /* the LFOs over this frame's values */
@@ -703,8 +726,9 @@ static void hit_apply(void)                  /* the hits over this frame's value
         if (!hit[h].on)
             continue;
         e = hit_level(h);
-        ev[p] = (uint8_t)mod_fit(p, (int32_t)ev[p] + (int32_t)(e * (float)hit[h].depth * (float)(PDEF[p].max + 1u)
-                                                                * (1.0f / 64.0f)));
+        ev[p] = (uint8_t)named_at(p, mod_fit(p, (int32_t)named_pos(p, ev[p])
+                                                    + (int32_t)(e * (float)hit[h].depth * (float)(PDEF[p].max + 1u)
+                                                                * (1.0f / 64.0f))));
     }
 }
 
@@ -2426,7 +2450,7 @@ static void knob_turn(uint32_t k, int32_t d)
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
-        bsrc_set((uint32_t)clamp((int32_t)pv[p] + d, 0, (int32_t)SRC_N));
+        bsrc_set(named_at(p, (uint32_t)clamp((int32_t)named_pos(p, pv[p]) + d, 0, (int32_t)SRC_N)));
         lane_set(p);
         scr.ui_dirty |= UI_KNOBS | UI_HEAD;
         return;
@@ -2678,12 +2702,13 @@ static void input(void)
     if (e[EN_ALGO] && seq.held) {            /* steps held: their source locked */
         for (s = 0; s < NSTEP; s++)
             if (seq.held >> s & 1u)
-                pat.lk[s][P_SRC] = (uint8_t)((step_val(s, P_SRC) + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)) % SRC_N);
+                pat.lk[s][P_SRC] = (uint8_t)named_at(P_SRC, named_pos(P_SRC, step_val(s, P_SRC))
+                                                                + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u));
         seq.turned |= seq.held;
         grow.on = 0;
         scr.ui_dirty |= UI_ALL;
     } else if (e[EN_ALGO]) {                 /* the source, from any page */
-        src_set((cur_src + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)) % SRC_N);
+        src_set(named_at(P_SRC, named_pos(P_SRC, cur_src) + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)));
         lane_set(P_SRC);
         scr.ui_dirty |= UI_HEAD | UI_KNOBS;
     }
@@ -2711,6 +2736,8 @@ void app_init(void)
 {
     uint32_t i;
     BSRC_NAME[0] = "OFF";
+    for (i = 0; i < SRC_N; i++)
+        SRC_RANK[SRC_ORDER[i]] = (uint8_t)i;
     for (i = 0; i < SRC_N; i++)
         BSRC_NAME[i + 1u] = SRC_NAME[i];
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */

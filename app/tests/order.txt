@@ -1,0 +1,84 @@
+# The sources in the knobs' order, by kind (SRC_ORDER), whatever their numbers (the scenes keep the numbers):
+# TUNNEL 0, TERRAIN 2, GRID 4, GATES 7 (spaces), PLASMA 1, WAVES 5, TILES 8 (patterns), SOLID 3, SHARDS 6
+# (objects). ALGO goes round the ends; B SOURCE (p38: OFF 0, else the number + 1) stops at them; a held step's
+# lock (lk_16) and a hit on SOURCE (e16) go along the same order
+wait 300
+tap HOME
+wait 20
+expect src 0
+turn ALGO 1
+expect src 2
+turn ALGO 1
+expect src 4
+turn ALGO 1
+expect src 7
+turn ALGO 1
+expect src 1
+turn ALGO 1
+expect src 5
+turn ALGO 1
+expect src 8
+turn ALGO 1
+expect src 3
+turn ALGO 1
+expect src 6
+turn ALGO 1
+expect src 0
+turn ALGO -1
+expect src 6
+turn ALGO 1
+expect src 0
+# B SOURCE: OFF, then the same order, stopping at both ends
+tap REC
+wait 50
+expect p38 6
+turn K1 -6
+expect p38 0
+turn K1 -1
+expect p38 0
+turn K1 1
+expect p38 1
+turn K1 1
+expect p38 3
+turn K1 1
+expect p38 5
+turn K1 1
+expect p38 8
+turn K1 1
+expect p38 2
+turn K1 1
+expect p38 6
+turn K1 1
+expect p38 9
+turn K1 1
+expect p38 4
+turn K1 1
+expect p38 7
+turn K1 1
+expect p38 7
+# a held step: ALGO locks the next one along (step 2: TERRAIN; then back past TUNNEL to SHARDS)
+key w1 down
+turn ALGO 1
+key w1 up
+wait 50
+expect lk1_16 2
+key w1 down
+turn ALGO -1
+turn ALGO -1
+key w1 up
+wait 50
+expect lk1_16 6
+# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: two along while it lasts, TUNNEL to GRID
+tap ENV
+wait 50
+expect page 4
+turn K1 -1
+expect p47 17
+turn K3 2
+expect p49 2
+expect p50 84
+tapkey w0
+tap PLAY
+wait 20
+expect e16 4
+tap PLAY

@@ -4,11 +4,10 @@
 master 4096
 wait 300
 # the solid, in NEON, with turning trails
-turn ALGO 1
+wait 100
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
 expect src 3
 tap EDIT
@@ -86,8 +85,7 @@ expect playing 0
 # SOURCE: the hills, raised
 reboot
 wait 300
-turn ALGO 1
-wait 20
+wait 100
 turn ALGO 1
 wait 20
 expect src 2
@@ -101,14 +99,14 @@ shot screen-source.png
 # LAYER: a GRID added over the SOLID
 reboot
 wait 300
-turn ALGO 1
+wait 100
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
+expect src 3
 tap REC
-turn K1 -1
+turn K1 -3
 wait 20
 turn K3 1
 wait 20
@@ -121,9 +119,15 @@ expect p44 100
 shot screen-layer.png
 # COLOUR: PLASMA in EMBER
 reboot
-wait 300
 turn ALGO 1
 wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+expect src 1
 tap EDIT
 turn K1 1
 wait 20
@@ -134,11 +138,10 @@ shot screen-colour.png
 # KEY EFFECTS: how the black keys act (EFFECTS, its third row)
 reboot
 wait 300
-turn ALGO 1
+wait 100
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
 expect src 3
 tap FX
@@ -150,7 +153,12 @@ expect row 2
 shot screen-keys.png
 # B PALETTE: PLASMA in EMBER, the WAVES over it in ICE
 reboot
-wait 300
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
 turn ALGO 1
 wait 20
 expect src 1
@@ -209,14 +217,12 @@ tap PLAY
 # SEQUENCE: a shorter pattern, with swing
 reboot
 wait 300
+wait 200
 turn ALGO 1
 wait 20
 turn ALGO 1
 wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
+expect src 4
 tapkey w0
 tapkey w4
 tapkey w8
@@ -244,12 +250,12 @@ tap PLAY
 # LFO: LFO 1 on ROTATE over the trails
 reboot
 wait 300
-turn ALGO 1
+wait 100
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
+expect src 3
 tap FX
 turn K3 112
 wait 20
@@ -266,15 +272,14 @@ shot screen-lfo.png
 # GROWTH: the pattern grown
 reboot
 wait 300
-turn ALGO 1
+wait 40
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
 expect src 5
 tapkey w0
@@ -298,12 +303,12 @@ tap PLAY
 # a scene waiting: two stored, playing, the second picked (its number on the blink)
 reboot
 wait 300
-turn ALGO 1
+wait 100
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
-wait 20
+expect src 3
 tapkey w0
 tapkey w4
 tapkey w8
@@ -316,6 +321,13 @@ turn PRESET 1
 wait 400
 turn ALGO 1
 wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+turn ALGO 1
+wait 20
+expect src 4
 tap EDIT
 turn K1 1
 wait 20
@@ -339,9 +351,9 @@ tap PLAY
 # FPS and LOAD on, with a device's numbers (the host has none)
 reboot
 wait 300
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
 expect src 0
 tap GLO
@@ -358,7 +370,7 @@ wait 40
 shot screen-rates.png
 # the sources, one by one (6. Picture sources): src-*.png, cut to the picture by tools/manual_figs.py. FPS and
 # LOAD off again, then from a fresh start (the stored scene's GRID in ICE; the opening ended by HOME) the first
-# palette, SPECTRUM, and each source in turn
+# palette, SPECTRUM, and each source in the knob's order
 tap GLO
 turn K1 -1
 wait 20
@@ -383,20 +395,14 @@ wait 20
 expect p1 0
 tap HOME
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
-turn ALGO 1
+turn ALGO -1
 wait 20
 expect src 0
 wait 1500
 expect intro 0
 shot src-tunnel.png
-turn ALGO 1
-wait 20
-expect src 1
-wait 1500
-expect intro 0
-shot src-plasma.png
 turn ALGO 1
 wait 20
 expect src 2
@@ -405,19 +411,43 @@ expect intro 0
 shot src-terrain.png
 turn ALGO 1
 wait 20
-expect src 3
-wait 1500
-expect intro 0
-shot src-solid.png
-turn ALGO 1
-wait 20
 expect src 4
 wait 1500
 expect intro 0
 shot src-grid.png
 turn ALGO 1
 wait 20
+expect src 7
+wait 1500
+expect intro 0
+shot src-gates.png
+turn ALGO 1
+wait 20
+expect src 1
+wait 1500
+expect intro 0
+shot src-plasma.png
+turn ALGO 1
+wait 20
 expect src 5
 wait 1500
 expect intro 0
 shot src-waves.png
+turn ALGO 1
+wait 20
+expect src 8
+wait 1500
+expect intro 0
+shot src-tiles.png
+turn ALGO 1
+wait 20
+expect src 3
+wait 1500
+expect intro 0
+shot src-solid.png
+turn ALGO 1
+wait 20
+expect src 6
+wait 1500
+expect intro 0
+shot src-shards.png

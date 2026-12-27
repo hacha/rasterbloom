@@ -10,7 +10,8 @@
 #include "fastmath.h"
 #include "rb.h"
 
-const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES"};
+const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES", "SHARDS", "GATES",
+                                     "TILES"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
@@ -18,7 +19,13 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPIN", "SIZE", "WOBBLE", "TILT"},
     {"SPEED", "TURN", "DENSITY", "HEIGHT"},
     {"SPEED", "ACROSS", "DOWN", "BEND"},
+    {"SPEED", "SPREAD", "COUNT", "SIZE"},
+    {"SPEED", "TWIST", "GAP", "FORM"},
+    {"SPEED", "SCALE", "FLIP", "FORM"},
 };
+const uint8_t SRC_ORDER[SRC_N] = {SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES,   /* spaces */
+                                  SRC_PLASMA, SRC_WAVES, SRC_TILES,              /* patterns */
+                                  SRC_SOLID, SRC_SHARDS};                        /* objects */
 
 uint8_t rb_genbuf[FB_N] PLAT_POOL;
 static uint8_t genbuf_b[FB_N] PLAT_POOL;     /* layer B's; then A and B together (rb_mix) */
@@ -527,6 +534,311 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
+/* -------------------------------------------------------------- polygons --- */
+/* the other polygon sources' triangles (SHARDS, GATES, TILES): made once a frame (prepare), in pixels, sorted far
+ * to near by a key; each core fills its own rows from them, as the solid's (tri_fill). Black around */
+#define PL_MAX 1024u
+typedef struct {
+    int16_t x[3], y[3];                      /* 1/16 pixels */
+    uint8_t c;
+} ptri_t;
+static ptri_t pt[PL_MAX] PLAT_POOL;
+static uint8_t pl_key[PL_MAX] PLAT_POOL;
+static uint16_t pl_ord[PL_MAX] PLAT_POOL;
+static uint32_t pl_n;
+
+static void pl_add(const float *px, const float *py, uint32_t shade, uint32_t hue, uint32_t key)   /* key: 0 near ..
+                                                                                                      * 63 far */
+{
+    uint32_t k;
+    ptri_t *t;
+    if (pl_n >= PL_MAX || !shade)
+        return;
+    for (k = 0; k < 3u; k++)                 /* (far off the screen: left out, the fill's products in range) */
+        if (px[k] < -600.0f || px[k] > (float)FB_W + 600.0f || py[k] < -600.0f || py[k] > (float)FB_H + 600.0f)
+            return;
+    t = &pt[pl_n];
+    for (k = 0; k < 3u; k++) {
+        t->x[k] = (int16_t)(px[k] * 16.0f);
+        t->y[k] = (int16_t)(py[k] * 16.0f);
+    }
+    t->c = (uint8_t)((shade > 15u ? 15u : shade) << 4 | (hue & 15u));
+    pl_key[pl_n++] = (uint8_t)(key > 63u ? 63u : key);
+}
+
+static void pl_sort(void)                    /* far (the bigger key) first */
+{
+    uint16_t bucket[64], start[64];
+    uint32_t i, acc = 0;
+    int32_t b;
+    for (i = 0; i < 64u; i++)
+        bucket[i] = 0;
+    for (i = 0; i < pl_n; i++)
+        bucket[pl_key[i]]++;
+    for (b = 63; b >= 0; b--) {
+        start[b] = (uint16_t)acc;
+        acc += bucket[b];
+    }
+    for (i = 0; i < pl_n; i++)
+        pl_ord[start[pl_key[i]]++] = (uint16_t)i;
+}
+
+static void poly_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    uint32_t i, k, x, y;
+    for (y = first_unit(a, part, n); y < b; y += n)
+        for (x = 0; x < FB_W; x++)
+            G[y * FB_W + x] = 0;
+    for (i = 0; i < pl_n; i++) {
+        const ptri_t *p = &pt[pl_ord[i]];
+        tri_t t;
+        for (k = 0; k < 3u; k++) {
+            t.x[k] = p->x[k];
+            t.y[k] = p->y[k];
+        }
+        t.c = p->c;
+        tri_fill(&t, (int32_t)a, (int32_t)b, part, n);
+    }
+}
+
+static float frand(uint32_t i, uint32_t salt) { return (float)(hash32(i * 0x9E3779B9u + salt) >> 8) * (1.0f / 16777216.0f); }
+
+static void rand_dir(float *d, uint32_t i, uint32_t salt)   /* a direction, even over the sphere */
+{
+    float z = 2.0f * frand(i, salt) - 1.0f, a = TAU * frand(i, salt + 1u), r = fm_sqrtf(1.0f - z * z);
+    d[0] = r * fm_cosf(a);
+    d[1] = z;
+    d[2] = r * fm_sinf(a);
+}
+
+/* ---------------------------------------------------------------- shards --- */
+/* up to 96 long tetrahedra round a centre, each tumbling about its own axis, the cloud turning; SPREAD how far out
+ * they sit (gathered into a ball .. flown past the screen's edges), COUNT how many, SIZE how big */
+#define NSH 96u
+static float sh_v[4][3];                     /* a shard, its faces turned outward */
+static uint8_t sh_f[4][3];
+static float sh_dir[NSH][3], sh_ax[NSH][3], sh_rad[NSH], sh_rate[NSH], sh_ph[NSH];
+typedef struct {
+    float ay, ax, tum;
+} shd_t;
+static shd_t sd[2];
+
+static void shards_init(void)
+{
+    static const float V[4][3] = {{0.0f, 1.6f, 0.0f}, {-0.55f, -0.4f, 0.45f}, {0.55f, -0.4f, 0.45f}, {0.0f, -0.4f, -0.6f}};
+    static const uint8_t FACE[4][3] = {{0, 1, 2}, {0, 2, 3}, {0, 3, 1}, {1, 3, 2}};
+    float c[3] = {0.0f, 0.0f, 0.0f};
+    uint32_t i, k;
+    for (i = 0; i < 4u; i++)
+        for (k = 0; k < 3u; k++) {
+            sh_v[i][k] = V[i][k];
+            c[k] += V[i][k] * 0.25f;
+        }
+    for (i = 0; i < 4u; i++) {
+        const float *a = V[FACE[i][0]], *b = V[FACE[i][1]], *d = V[FACE[i][2]];
+        float e1[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, e2[3] = {d[0] - a[0], d[1] - a[1], d[2] - a[2]};
+        float n0 = e1[1] * e2[2] - e1[2] * e2[1], n1 = e1[2] * e2[0] - e1[0] * e2[2], n2 = e1[0] * e2[1] - e1[1] * e2[0];
+        int out = n0 * (a[0] - c[0]) + n1 * (a[1] - c[1]) + n2 * (a[2] - c[2]) > 0.0f;
+        sh_f[i][0] = FACE[i][0];
+        sh_f[i][1] = out ? FACE[i][1] : FACE[i][2];
+        sh_f[i][2] = out ? FACE[i][2] : FACE[i][1];
+    }
+    for (i = 0; i < NSH; i++) {
+        rand_dir(sh_dir[i], i, 11u);
+        rand_dir(sh_ax[i], i, 23u);
+        sh_rad[i] = 0.65f + 0.35f * frand(i, 37u);
+        sh_rate[i] = (float)(10 + (int32_t)(frand(i, 41u) * 19.0f)) * (1.0f / 16.0f)   /* (sixteenths: whole turns at
+                                                     * the tumble's wrap) */
+                     * (frand(i, 43u) < 0.5f ? -1.0f : 1.0f);
+        sh_ph[i] = TAU * frand(i, 47u);
+    }
+}
+
+static void shards_prepare(float dt)
+{
+    shd_t *T = &sd[LY];
+    float R = 0.3f + (float)SP[1] * (2.3f / 127.0f), sz = 0.08f + (float)SP[3] * (0.45f / 127.0f);
+    float focal = (float)FB_H * 1.1f, dist = 4.0f, cx, sxx, cy, syy;
+    uint32_t n = 8u + (uint32_t)SP[2] * 88u / 127u, i, k, f;
+    T->ay = wrap(T->ay + dt * (float)SP[0] * 0.015f, TAU);
+    T->ax = wrap(T->ax + dt * (float)SP[0] * 0.006f, TAU);
+    T->tum = wrap(T->tum + dt * (float)SP[0] * 0.04f, TAU * 16.0f);
+    cx = fm_cosf(T->ax); sxx = fm_sinf(T->ax); cy = fm_cosf(T->ay); syy = fm_sinf(T->ay);
+    pl_n = 0;
+    for (i = 0; i < n; i++) {
+        const float *ka = sh_ax[i];
+        float th = T->tum * sh_rate[i] + sh_ph[i], ct = fm_cosf(th), st = fm_sinf(th), p[4][3], px[4], py[4], zc;
+        for (k = 0; k < 4u; k++) {           /* its own turn (about its axis), out to its place, the cloud's turn */
+            const float *v = sh_v[k];
+            float kv = ka[0] * v[0] + ka[1] * v[1] + ka[2] * v[2];
+            float x = v[0] * ct + (ka[1] * v[2] - ka[2] * v[1]) * st + ka[0] * kv * (1.0f - ct);
+            float y = v[1] * ct + (ka[2] * v[0] - ka[0] * v[2]) * st + ka[1] * kv * (1.0f - ct);
+            float z = v[2] * ct + (ka[0] * v[1] - ka[1] * v[0]) * st + ka[2] * kv * (1.0f - ct);
+            float x1, z1, y2, z2, iz;
+            x = x * sz + sh_dir[i][0] * sh_rad[i] * R;
+            y = y * sz + sh_dir[i][1] * sh_rad[i] * R;
+            z = z * sz + sh_dir[i][2] * sh_rad[i] * R;
+            x1 = x * cy + z * syy; z1 = z * cy - x * syy;
+            y2 = y * cx - z1 * sxx; z2 = y * sxx + z1 * cx + dist;
+            p[k][0] = x1; p[k][1] = y2; p[k][2] = z2;
+            iz = 1.0f / (z2 < 0.3f ? 0.3f : z2);
+            px[k] = (float)CX + x1 * focal * iz;
+            py[k] = (float)CY - y2 * focal * iz;
+        }
+        zc = (p[0][2] + p[1][2] + p[2][2] + p[3][2]) * 0.25f;
+        if (zc < 0.6f)
+            continue;
+        for (f = 0; f < 4u; f++) {           /* the faces towards the eye, lit as the solid's */
+            const float *a = p[sh_f[f][0]], *b = p[sh_f[f][1]], *d = p[sh_f[f][2]];
+            float e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2], e2x = d[0] - a[0], e2y = d[1] - a[1],
+                  e2z = d[2] - a[2];
+            float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x, l;
+            float fx[3] = {px[sh_f[f][0]], px[sh_f[f][1]], px[sh_f[f][2]]};
+            float fy[3] = {py[sh_f[f][0]], py[sh_f[f][1]], py[sh_f[f][2]]};
+            if (nx * a[0] + ny * a[1] + nz * a[2] >= 0.0f)
+                continue;
+            l = (-nx * 0.4f + ny * 0.5f - nz * 0.77f) * fm_rsqrtf(nx * nx + ny * ny + nz * nz + 1e-12f);
+            pl_add(fx, fy, 2u + (uint32_t)(fm_fabsf(l) * 13.0f), hash32(i + 977u), (uint32_t)((zc - 0.6f) * 9.0f));
+        }
+    }
+    pl_sort();
+}
+
+/* ----------------------------------------------------------------- gates --- */
+/* frames (3, 4, 6 or 8 sides: FORM) one after another down a swaying corridor, coming at the eye: TWIST turns them
+ * (64 still; either way, a spiral and a spin), GAP how far apart. Each a ring of quads, lit by its side, dimmer far
+ * off; black between */
+#define NGATE 14u
+typedef struct {
+    float pos, turn, sway;                   /* pos: in gates (round 16: their hues) */
+} gat_t;
+static gat_t ga[2];
+
+static void gates_prepare(float dt)
+{
+    static const uint8_t SIDES[4] = {3, 4, 6, 8};
+    gat_t *T = &ga[LY];
+    float gap = 0.35f + (float)SP[2] * (1.2f / 127.0f), tw = ((float)SP[1] - 64.0f) * (1.0f / 64.0f);
+    float focal = (float)FB_H * 1.1f, zfar = gap * (float)NGATE, fr, step;
+    uint32_t sides = SIDES[SP[3] >> 5], g0, j;
+    int32_t i;
+    T->pos = wrap(T->pos + dt * (float)SP[0] * 0.03f / gap, 16.0f);
+    T->turn = wrap(T->turn + dt * tw * 1.5f, TAU);
+    T->sway = wrap(T->sway + dt * (0.3f + (float)SP[0] * 0.006f), TAU);
+    g0 = (uint32_t)T->pos;
+    fr = T->pos - (float)g0;
+    step = TAU / (float)sides;
+    pl_n = 0;
+    for (i = (int32_t)NGATE - 1; i >= 0; i--) {   /* far to near */
+        float z = gap * ((float)i + 1.0f - fr), b = 1.0f - z / zfar, iz;
+        float rot = T->turn + tw * z * 0.5f + 1.5707963f + step * 0.5f;   /* (64: a flat top) */
+        float ox = 0.3f * fm_sinf(0.45f * z + T->sway), oy = 0.22f * fm_cosf(0.35f * z + T->sway * 0.8f);
+        uint32_t hue = ((g0 + (uint32_t)i + 1u) * 3u) & 15u;
+        if (z < 0.3f)
+            continue;
+        iz = focal / z;
+        for (j = 0; j < sides; j++) {
+            float a0 = rot + (float)j * step, a1 = a0 + step, c0 = fm_cosf(a0), s0 = fm_sinf(a0), c1 = fm_cosf(a1),
+                  s1 = fm_sinf(a1), lit = 0.6f + 0.4f * fm_cosf(a0 + step * 0.5f - 2.2f);
+            float qx[4] = {ox + c0, ox + c1, ox + c1 * 0.8f, ox + c0 * 0.8f}, qy[4] = {oy + s0, oy + s1, oy + s1 * 0.8f,
+                                                                                   oy + s0 * 0.8f};
+            float tx[3], ty[3];
+            uint32_t sh = (uint32_t)(b * b * 15.0f * lit + 0.5f), k;
+            for (k = 0; k < 4u; k++) {
+                qx[k] = (float)CX + qx[k] * iz;
+                qy[k] = (float)CY - qy[k] * iz;
+            }
+            tx[0] = qx[0]; ty[0] = qy[0]; tx[1] = qx[1]; ty[1] = qy[1]; tx[2] = qx[2]; ty[2] = qy[2];
+            pl_add(tx, ty, sh, hue, (uint32_t)i * 4u);
+            tx[1] = qx[2]; ty[1] = qy[2]; tx[2] = qx[3]; ty[2] = qy[3];
+            pl_add(tx, ty, sh, hue, (uint32_t)i * 4u);
+        }
+    }
+    pl_sort();
+}
+
+/* ----------------------------------------------------------------- tiles --- */
+/* the screen tiled (triangles, squares or hexagons: FORM; SCALE finer), a slow-turning wave running across that
+ * turns each tile over about the line along the wave's front (FLIP how far: at the top, right over to its back, the
+ * other colour); black between the tiles */
+typedef struct {
+    float ph, dir;
+} til_t;
+static til_t tl[2];
+
+static void tile_one(float cx, float cy, const float *vx, const float *vy, uint32_t nv, float kw, float amt,
+                     float dx, float dy, float ph, uint32_t hue)
+{
+    float p = kw * ((cx - (float)CX) * dx + (cy - (float)CY) * dy) - ph, ang = amt * (0.5f - 0.5f * fm_cosf(p));
+    float ca = fm_cosf(ang), sq = 1.0f - ca, tx[3], ty[3], ux[6], uy[6];
+    uint32_t k;
+    for (k = 0; k < nv; k++) {               /* squashed across the wave's front: turned that far */
+        float o = vx[k] * dx + vy[k] * dy;
+        ux[k] = cx + (vx[k] - sq * o * dx) * 0.86f;
+        uy[k] = cy + (vy[k] - sq * o * dy) * 0.86f;
+    }
+    if (ca < 0.0f)
+        hue += 8u;
+    for (k = 1; k + 1u < nv; k++) {          /* a fan from the first corner */
+        tx[0] = ux[0]; ty[0] = uy[0]; tx[1] = ux[k]; ty[1] = uy[k]; tx[2] = ux[k + 1u]; ty[2] = uy[k + 1u];
+        pl_add(tx, ty, 3u + (uint32_t)(fm_fabsf(ca) * 12.0f + 0.5f), hue, 0u);
+    }
+}
+
+static void tiles_prepare(float dt)
+{
+    til_t *T = &tl[LY];
+    uint32_t form = (uint32_t)SP[3] * 3u / 128u;
+    float r = 20.0f - (float)SP[1] * (14.0f / 127.0f), amt = (float)SP[2] * (3.14159265f / 127.0f), kw, dx, dy;
+    float vx[6], vy[6];
+    int32_t i, j, ni, nj;
+    uint32_t k;
+    T->ph = wrap(T->ph + dt * (float)SP[0] * 0.05f, TAU);
+    T->dir = wrap(T->dir + dt * (float)SP[0] * 0.0008f, TAU);
+    kw = TAU / (r * 7.0f);                   /* the wave: about seven tiles long */
+    dx = fm_cosf(T->dir);
+    dy = fm_sinf(T->dir);
+    pl_n = 0;
+    if (form == 0u) {                        /* triangles, up and down in turn */
+        float a = r * 1.7320508f, h = a * 0.8660254f;
+        ni = (int32_t)((float)CX / (a * 0.5f)) + 2;
+        nj = (int32_t)((float)CY / h) + 2;
+        for (j = -nj; j <= nj; j++)
+            for (i = -ni; i <= ni; i++) {
+                int up = ((i + j) & 1) == 0;
+                float cx = (float)CX + (float)i * a * 0.5f, cy = (float)CY + (float)j * h + (up ? h * 2.0f / 3.0f : h / 3.0f);
+                vx[0] = 0.0f; vy[0] = up ? -h * 2.0f / 3.0f : h * 2.0f / 3.0f;
+                vx[1] = -a * 0.5f; vy[1] = up ? h / 3.0f : -h / 3.0f;
+                vx[2] = a * 0.5f; vy[2] = vy[1];
+                tile_one(cx, cy, vx, vy, 3u, kw, amt, dx, dy, T->ph, (uint32_t)(i + 2 * j));
+            }
+    } else if (form == 1u) {                 /* squares */
+        float a = r * 1.4142136f;
+        vx[0] = -a * 0.5f; vy[0] = -a * 0.5f; vx[1] = a * 0.5f; vy[1] = -a * 0.5f;
+        vx[2] = a * 0.5f; vy[2] = a * 0.5f; vx[3] = -a * 0.5f; vy[3] = a * 0.5f;
+        ni = (int32_t)((float)CX / a) + 2;
+        nj = (int32_t)((float)CY / a) + 2;
+        for (j = -nj; j <= nj; j++)
+            for (i = -ni; i <= ni; i++)
+                tile_one((float)CX + (float)i * a, (float)CY + (float)j * a, vx, vy, 4u, kw, amt, dx, dy, T->ph,
+                         (uint32_t)(i + 2 * j));
+    } else {                                 /* hexagons, pointed at the top */
+        float w = r * 1.7320508f;
+        for (k = 0; k < 6u; k++) {
+            float an = (float)k * (TAU / 6.0f) - 1.5707963f;
+            vx[k] = r * fm_cosf(an);
+            vy[k] = r * fm_sinf(an);
+        }
+        ni = (int32_t)((float)CX / w) + 2;
+        nj = (int32_t)((float)CY / (r * 1.5f)) + 2;
+        for (j = -nj; j <= nj; j++)
+            for (i = -ni; i <= ni; i++)
+                tile_one((float)CX + (float)i * w + ((j & 1) ? w * 0.5f : 0.0f), (float)CY + (float)j * r * 1.5f, vx, vy,
+                         6u, kw, amt, dx, dy, T->ph, (uint32_t)(i + 2 * j));
+    }
+    pl_sort();
+}
+
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
@@ -573,6 +885,9 @@ static void src_prepare(float dt)
     case SRC_TERRAIN: terrain_prepare(dt); break;
     case SRC_SOLID: solid_prepare(dt); break;
     case SRC_GRID: grid_prepare(dt); break;
+    case SRC_SHARDS: shards_prepare(dt); break;
+    case SRC_GATES: gates_prepare(dt); break;
+    case SRC_TILES: tiles_prepare(dt); break;
     default: waves_prepare(dt); break;
     }
 }
@@ -656,6 +971,9 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_TERRAIN: terrain_cols(a, b, part, n); break;
     case SRC_SOLID: solid_rows(a, b, part, n); break;
     case SRC_GRID: grid_rows(a, b, part, n); break;
+    case SRC_SHARDS:
+    case SRC_GATES:
+    case SRC_TILES: poly_rows(a, b, part, n); break;
     default: waves_rows(a, b, part, n); break;
     }
 }
@@ -769,4 +1087,5 @@ void rb_init(void)
     tunnel_init();
     terrain_init();
     solid_init();
+    shards_init();
 }

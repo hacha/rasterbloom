@@ -1389,6 +1389,88 @@ static struct {
     int32_t rnd, enc, bytes;                 /* smoothed: render and encode (us), the JPEG's size */
 } scr;
 
+/* --------------------------------------------------------------- the start --- */
+/* The first bar at power on (16 steps of 1/16 at 120 BPM: two seconds): the picture of the scene the power found, and
+ * the name under it, in blocks finer each step, down to their pixels; the white keys lit one by one. The screen's
+ * alone (the camera gets the picture as it is). Whatever is touched ends it, and does what it always does */
+#define IN_STEP_MS 125u
+#define IN_STEPS 16u
+static const uint8_t IN_BLK[IN_STEPS] = {40, 32, 26, 21, 17, 14, 11, 9, 7, 6, 5, 4, 3, 2, 2, 1};   /* the picture's
+                                                                                               * pixels a block */
+#define IN_NAME_Y 152u                       /* the name's canvas on the screen (under the picture) */
+#define IN_NAME_H 64u
+static struct {
+    uint8_t on, step, drawn;                 /* running (from app_init: the boot's alone); its step; the name drawn
+                                              * at (step + 1) */
+    uint32_t t0;
+} intro;
+
+static uint32_t in_at(uint32_t v, uint32_t n, uint32_t k)   /* v's block (k a side, from n's middle): its middle */
+{
+    int32_t c = (int32_t)(n / 2u), d = (int32_t)v - c, kk = (int32_t)k;
+    int32_t s = c + (d >= 0 ? d / kk : -((kk - 1 - d) / kk)) * kk + kk / 2;
+    return s < 0 ? 0u : s >= (int32_t)n ? n - 1u : (uint32_t)s;
+}
+
+static void in_blocks(uint32_t k)            /* the canvas in blocks k a side from its middle: each its pixels' mean,
+                                              * brighter the bigger (thin letters in a big block: still seen) */
+{
+    int32_t cx = 120, cy = (int32_t)cv_h / 2, kk = (int32_t)k, x0, y0, x, y;
+    uint32_t gain = 256u + k * 24u;
+    for (y0 = cy - (cy + kk - 1) / kk * kk; y0 < (int32_t)cv_h; y0 += kk)
+        for (x0 = cx - (cx + kk - 1) / kk * kk; x0 < 240; x0 += kk) {
+            int32_t ya = y0 < 0 ? 0 : y0, yb = y0 + kk > (int32_t)cv_h ? (int32_t)cv_h : y0 + kk;
+            int32_t xa = x0 < 0 ? 0 : x0, xb = x0 + kk > 240 ? 240 : x0 + kk;
+            uint32_t sr = 0, sg = 0, sb = 0, n = (uint32_t)((yb - ya) * (xb - xa)), r, g, b, c;
+            for (y = ya; y < yb; y++)
+                for (x = xa; x < xb; x++) {
+                    c = swap16(cv_px[(uint32_t)y * 240u + (uint32_t)x]);
+                    sr += c >> 11, sg += c >> 5 & 63u, sb += c & 31u;
+                }
+            r = sr * gain / (n * 256u), g = sg * gain / (n * 256u), b = sb * gain / (n * 256u);
+            c = swap16((r > 31u ? 31u : r) << 11 | (g > 63u ? 63u : g) << 5 | (b > 31u ? 31u : b));
+            for (y = ya; y < yb; y++)
+                for (x = xa; x < xb; x++)
+                    cv_px[(uint32_t)y * 240u + (uint32_t)x] = (uint16_t)c;
+        }
+}
+
+static void intro_name(void)                 /* the name, its letters in the palette's colours, in this step's blocks
+                                              * (as the picture's: 1.5 screen pixels each); the version at the end */
+{
+    static const char name[] = APP_NAME;
+    uint32_t k = IN_BLK[intro.step] * 3u / 2u, i, n = sizeof name - 1u;
+    int32_t x = (240 - text_w(&FONT_L, name)) / 2;
+    char ch[2] = {0, 0};
+    cv_begin(240, IN_NAME_H, C_BLACK);
+    for (i = 0; i < n; i++) {
+        ch[0] = name[i];
+        x = cv_text(x, 6, &FONT_L, ch, swap16(bpal[12u << 4 | (i * 16u / n & 15u)]));
+    }
+    if (k > 1u)
+        in_blocks(k);
+    if (IN_BLK[intro.step] <= 2u) {
+        int32_t w = text_w(&FONT_XS, APP_VERSION);
+        cv_text((240 - w) / 2, 44, &FONT_XS, APP_VERSION, C_GRAY);
+    }
+    cv_blit(0, IN_NAME_Y);
+}
+
+static void intro_end(void)
+{
+    intro.on = 0;
+    scr.ui_dirty |= UI_ALL;
+}
+
+static void intro_run(void)                  /* each pass: the step from the clock; the bar played, the panel */
+{
+    uint32_t s = (plat_ms() - intro.t0) / IN_STEP_MS;
+    if (s >= IN_STEPS)
+        intro_end();
+    else
+        intro.step = (uint8_t)s;
+}
+
 #define SET_DIM 88u                          /* SETTINGS: the picture behind its words, this much of 256 as bright */
 static uint16_t dpal[256];                   /* (and half as coloured) */
 static void dim_palette(void)
@@ -1421,7 +1503,27 @@ static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to
         cv_begin(240, BAND, C_BLACK);
         out = cv_px;
     }
-    for (r = 0; r < 30u; r += 2u) {
+    if (intro.on && IN_BLK[intro.step] > 1u) {   /* the start: each pixel its block's middle's */
+        static uint8_t col[FB_W];
+        uint32_t k = IN_BLK[intro.step];
+        for (x = 0; x < FB_W; x++)
+            col[x] = (uint8_t)in_at(x, FB_W, k);
+        for (r = 0; r < 30u; r += 2u) {
+            uint16_t *o0 = out + (r / 2u * 3u) * 240u, *o1 = o0 + 240u, *o2 = o1 + 240u;
+            const uint8_t *s0 = frm[shown] + in_at(b * 30u + r, FB_H, k) * FB_W;
+            const uint8_t *s1 = frm[shown] + in_at(b * 30u + r + 1u, FB_H, k) * FB_W;
+            for (x = 0; x < FB_W; x += 2u) {
+                uint16_t a = pl[s0[col[x]]], c = pl[s0[col[x + 1u]]], d = pl[s1[col[x]]], e = pl[s1[col[x + 1u]]];
+                uint32_t ox = x / 2u * 3u;
+                o0[ox] = o0[ox + 1u] = o1[ox] = o1[ox + 1u] = a;
+                o0[ox + 2u] = o1[ox + 2u] = c;
+                o2[ox] = o2[ox + 1u] = d;
+                o2[ox + 2u] = e;
+            }
+        }
+        src = 0;
+    }
+    for (r = 0; src && r < 30u; r += 2u) {
         uint16_t *o0 = out + (r / 2u * 3u) * 240u, *o1 = o0 + 240u, *o2 = o1 + 240u;
         const uint8_t *s0 = src + r * FB_W, *s1 = s0 + FB_W;
         for (x = 0; x < FB_W; x += 2u) {     /* 2 pixels -> 3, 2 rows -> 3 */
@@ -1464,7 +1566,7 @@ static void scr_feed(void)                   /* one part to the screen, if it ha
     uint32_t p;
     if (!lcd_free())
         return;
-    if (!scr.left && scr.fresh && (!(scr.ui_dirty & UI_ALL) || scr.ui_run >= 3u)) {
+    if (!scr.left && scr.fresh && (intro.on || !(scr.ui_dirty & UI_ALL) || scr.ui_run >= 3u)) {
         scr.fresh = 0;
         scr.left = 3u;
         scr.band = 0;
@@ -1475,6 +1577,14 @@ static void scr_feed(void)                   /* one part to the screen, if it ha
         pic_band(scr.band++);
         scr.bands++;
         sim_sent();
+        return;
+    }
+    if (intro.on) {                          /* the start: the name, not the panel */
+        if (pics && intro.drawn != intro.step + 1u) {
+            intro.drawn = (uint8_t)(intro.step + 1u);
+            intro_name();
+            sim_sent();
+        }
         return;
     }
     for (p = 1u; p <= UI_KNOBS; p <<= 1)
@@ -2303,6 +2413,18 @@ static void lights(void)
     uint32_t i, lit = 1u << PAGE_BTN[ui.page], dim, klit = 0, kdim = 0, kmid = 0, len = pv[P_LENGTH] + 1u;
     int lane = lane_p();
     mids = 0;
+    if (intro.on) {                          /* the start: its step lit, the ones before at the third level */
+        for (i = 0; i < NSTEP; i++)
+            if (i < intro.step)
+                kmid |= 1u << WK[i];
+            else if (i > intro.step)
+                kdim |= 1u << WK[i];
+        for (i = 0; i < FX_N; i++)
+            kdim |= 1u << BK[i];
+        plat_lights(0, 1u << WK[intro.step], (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN, kdim, 2);
+        plat_lights_mid(0, kmid);
+        return;
+    }
     for (i = 0; i < NSTEP && i < len; i++) {
         uint32_t m = 1u << WK[i];
         if (lane >= 0) {                     /* a knob just turned: only the steps that lock it, lit */
@@ -2385,6 +2507,13 @@ static void input(void)
             fx_held = on;
             scr.ui_dirty |= UI_HEAD;
         }
+    }
+    if (intro.on) {                          /* the start: anything touched ends it (and does what it does) */
+        int any = down || seq.held || fx_down;
+        for (k = 0; k < NE; k++)
+            any |= e[k] != 0;
+        if (any)
+            intro_end();
     }
     if (seq.held && (down >> B_HOME & 1u)) {   /* held steps + HOME: their locks cleared */
         for (s = 0; s < NSTEP; s++)
@@ -2522,9 +2651,12 @@ void app_init(void)
     scenes_load();
     scene_go(set.scene);
     rb_init();
+    intro.on = 1;                            /* (the first screen's: not a screen drawn again after an update's) */
 }
 
 void app_say(const char *a, const char *b) { (void)a, (void)b; }
+
+void app_splash(void) { lcd_fill(0, 0, 240, 240, C_BLACK); }   /* the platform's paper: black, the start's first */
 
 void app_ui_init(void)
 {
@@ -2533,6 +2665,9 @@ void app_ui_init(void)
     frame_dt();
     scr.ui_dirty = UI_ALL;
     pal_key = 0xFFFFFFFFu;
+    intro.t0 = plat_ms();
+    intro.step = 0;
+    intro.drawn = 0;
 }
 
 void app_frame(void) { run(); }
@@ -2559,6 +2694,8 @@ static void run(void)                        /* every pass of the main loop: the
                                               * picture every 1/30 s */
 {
     uint32_t t0, st = seq.step, bpm = pat.bpm10, now3;
+    if (intro.on)
+        intro_run();
     input();
     seq_frame();
     if (scn.pending && (seq.first || ((!sq.playing || !scenes[scn.next].used)
@@ -2674,6 +2811,8 @@ int app_expect(const char *what, int *got)
         *got = (int)vid.q;
     else if (!strcmp(what, "vframes"))
         *got = plat_video_frames() > 0u;
+    else if (!strcmp(what, "intro"))         /* the start running: its step + 1 (0: over) */
+        *got = intro.on ? intro.step + 1 : 0;
     else if (!strcmp(what, "showfps"))
         *got = set.show_fps;
     else if (!strcmp(what, "showload"))

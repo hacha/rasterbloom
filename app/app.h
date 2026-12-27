@@ -9,6 +9,8 @@
 
 #define APP_NAME "RASTERBLOOM"
 #define APP_SPLASH_RGB RGB(120, 200, 230)
+#define APP_SPLASH                       /* app_splash: black (the start, app.c, then plays its first bar) */
+void app_splash(void);
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_CPU_KHZ                      /* plat_cpu_khz: the clock */
 #define APP_CANVAS_PX (240u * 70u)       /* the canvas (gfx.c): the panel's parts under the picture */
@@ -34,7 +36,8 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
  * a frame went to the camera), vover (frames too big for it), vq (the JPEG's quality now), pics (pictures made), bands (picture bands sent to the screen),
  * uidirty (panel rows waiting), lcdbehind (1: the screen more than a picture behind), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
  * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each),
- * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none) */
+ * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none), intro (the start: its step + 1,
+ * 0 over) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
 /* its own commands: `slowlcd MS` (the screen busy this long after each part it is sent, as the FM-1's: a band about

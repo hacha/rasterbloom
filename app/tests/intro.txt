@@ -1,0 +1,36 @@
+# The start: the first bar at power on (16 steps of 125 ms), the panel after it; anything touched ends it and does
+# what it always does
+wait 40
+expect intro 1
+expect uidirty 7
+wait 1000
+expect intro 9
+wait 1100
+expect intro 0
+wait 100
+expect uidirty 0
+# a knob turned in it: over, and turned
+reboot
+wait 300
+expect intro 3
+expect p0 64
+turn K1 2
+wait 40
+expect intro 0
+expect p0 66
+# a white key: over, and the step on at its let go
+reboot
+wait 300
+key w2 down
+wait 40
+expect intro 0
+key w2 up
+wait 40
+expect trig 4
+# a button: over (HOME's page)
+reboot
+wait 300
+tap FX
+wait 40
+expect intro 0
+expect page 2

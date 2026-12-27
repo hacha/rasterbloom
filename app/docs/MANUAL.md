@@ -29,12 +29,12 @@ A picture source draws the picture, the effects bend it, and the colour settings
 
 | Stage | What it does | Where you find it |
 | --- | --- | --- |
-| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGO, SEL, REC (see 6. Picture sources) |
+| Source | Draws one of six moving pictures, and can lay a second one over it. | ALGORITHM, SEL, REC (see 6. Picture sources) |
 | Effects | Trails, mirror, mosaic, glitch. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
 | Movement | Turns knobs for you, grows the pattern and goes round the scenes. | LFO (see 9. LFOs), ARP (see 10. Scenes, growth and AUTO) |
-| Scenes | Keeps the whole setup, eight times over. | PRESET, SAVE (see 10. Scenes, growth and AUTO) |
+| Scenes | Keeps the whole setup, eight times over. | PRESETS, SAVE (see 10. Scenes, growth and AUTO) |
 | USB camera | Sends the picture to your computer. | USB cable (see 3. Connect to a computer) |
 
 ---
@@ -86,7 +86,7 @@ The header can show these.
 | A framed 11 (left) | The white key you're holding, followed by that step's sources. +2 means you hold two more. |
 | SCENE and 1 to 8 (middle) | The scene numbers (see 10. Scenes, growth and AUTO). The table below says how they look. |
 | AUTO (middle, amber) | While AUTO is on, this word takes the place of SCENE. |
-| RUSH, MIRROR, ... (left, after the layers) | The black-key effects that are on: white while held, amber when kept on. If they don't all fit, you see the first names and then +2 (how many more). |
+| RUSH, MIRROR, ... (left, after the layers) | The black-key effects you're holding (white). If they don't all fit, you see the first names and then +2 (how many more). |
 | STORED and other words (right) | A short message. |
 
 | Scene number | Meaning |
@@ -95,21 +95,33 @@ The header can show these.
 | Grey | A stored scene. |
 | Dim | An empty scene. |
 | Blinking | The scene you picked, waiting to come in. |
-| A small dot by the current number | Changed since it was stored, or empty with nothing stored. Tempo, AUTO and ORDER don't count as changes. |
+| A small dot by the current number | Changed since it was stored, or empty with nothing stored. Tempo, AUTO, ORDER and KEY EFFECTS don't count as changes. |
 
 When a message at the right leaves no room, the word SCENE goes first, then the numbers. When effect names show, the layer names get shorter to make room.
 
-The layers at the left show that the picture is made of two layers, and which one you're working on. SOURCE underlines A and LAYER underlines B. HOME, EFFECTS, COLOUR and HIT work on the picture the two make together, so one line runs under both.
+The layers at the left show that the picture is made of two layers, and which one you're working on. SOURCE underlines A, and LAYER and row 2 of COLOUR underline B. HOME, EFFECTS, row 1 of COLOUR and HIT work on the picture the two make together, so one line runs under both.
 
-For about a second after you turn a knob, the line moves to the layer that knob works on, such as B for MIX on HOME, or A for ALGO. SEQUENCE, LFO, GROWTH and SETTINGS show no line.
+For about a second after you turn a knob, the line moves to the layer that knob works on, such as B for MIX on HOME, or A for ALGORITHM. SEQUENCE, LFO, GROWTH and SETTINGS show no line.
 
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
+
+On rows 3 and 4 of EFFECTS, the page's name reads KEY EFFECTS.
 
 While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
 ![A held step: the header shows a framed 11, A SOLID and B WAVES, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+
+### At power-on
+
+When you switch it on, Rasterbloom plays a short opening. For about two seconds (one bar at 120 BPM), the picture of the scene it starts with, and the name RASTERBLOOM under it, appear in big blocks that get finer until they are sharp.
+
+The white keys light one by one, and at the end the firmware version shows under the name. Press a button or a key, or turn a knob other than MASTER, and the opening ends at once; what you did works as usual.
+
+The opening shows only on the FM-1's screen, not on the USB camera.
+
+![Partway through the opening: the picture is in big blocks, and under it the name shows as a row of coloured blocks](img/screen-start.png "The opening, half a bar in")
 
 ---
 
@@ -121,16 +133,16 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | --- | --- | --- |
 | 1 | MASTER | The picture's brightness. It can be turned off in SETTINGS (see 11. Settings). |
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
-| 3 | PRESET | Picks a scene (1 to 8). When stopped, it comes in once you stop turning; while playing, at the next first step (see 10. Scenes, growth and AUTO). |
-| 4 | ALGO | Picks the main picture source, from any page. |
+| 3 | PRESETS | Picks a scene (1 to 8). When stopped, it comes in once you stop turning; while playing, at the next first step (see 10. Scenes, growth and AUTO). |
+| 4 | ALGORITHM | Picks the main picture source, from any page. |
 | 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo 0.1 BPM at a time. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time. |
-| 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. |
+| 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
 | 8 | SEL | SOURCE page: the current source's four knobs. |
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
-| 8 | FX | EFFECTS page, two rows. |
-| 8 | EDIT | COLOUR page. |
+| 8 | FX | EFFECTS page, four rows; rows 3 and 4 are KEY EFFECTS. |
+| 8 | EDIT | COLOUR page, two rows. |
 | 8 | ENV | HIT page, two rows: what a step does to the picture (see 8. Steps and hits). |
 | 8 | SEQ | SEQUENCE page. |
 | 8 | LFO | LFO page, two rows. |
@@ -138,12 +150,12 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 | 8 | GLO | SETTINGS. |
 | 9 | SAVE | Press it to store the scene. |
 | 10 | PLAY | Starts and stops the sequencer. |
-| 11 | Black keys | Effects while you hold them. Some can be kept on with a double tap. |
+| 11 | Black keys | Effects while you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2, COLOUR, HIT 1/2, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 means both rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
-The page buttons are shortcuts to places along the way. On a page with two rows, press its button again to move to the other row.
+The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1.
 
 ### What each hand does while playing
 
@@ -151,12 +163,12 @@ While you play, you watch the projector more than the FM-1. The white keys, the 
 
 | Where | Takes care of | What it does |
 | --- | --- | --- |
-| White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock (see 8. Steps and hits). |
-| Left hand: PRESET, ALGO, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap or set the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
+| White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock; hold HOME and press it to clear its locks (see 8. Steps and hits). |
+| Left hand: PRESETS, ALGORITHM, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap or set the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
 | Right hand: K1 to K4 on HOME (SPEED, HUE, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
-| Black keys | The moment | Effects while you hold them; some can be kept on with a double tap (see 7. Effects and colour). |
+| Black keys | The moment | Effects while you hold them (see 7. Effects and colour). |
 
-From any other page, press HOME while you're not holding a step, or turn SELECT all the way left, to get back to HOME.
+From any other page, press HOME, or turn SELECT all the way left, to get back to HOME.
 
 ### Every page's knobs
 
@@ -169,15 +181,18 @@ The pages are listed in the order SELECT visits them.
 | LAYER (REC) | 1 | B SOURCE | B HUE | BLEND | MIX |
 | LAYER (REC) | 2 | Per B's source | Per B's source | Per B's source | Per B's source |
 | EFFECTS (FX) | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
-| EFFECTS (FX) | 2 | MIRROR | MOSAIC | KEY GLITCH | GLITCH |
+| EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
+| EFFECTS (FX) | 3 (KEY EFFECTS) | STROBE | ROLL | RUSH | SMEAR |
+| EFFECTS (FX) | 4 (KEY EFFECTS) | SHAKE | MIRROR | MOSAIC | GLITCH |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
+| COLOUR (EDIT) | 2 | B PALETTE | B HUE | – | – |
 | HIT (ENV) | 1 (HIT 1) | TARGET | DECAY | SHAPE | DEPTH |
 | HIT (ENV) | 2 (HIT 2) | TARGET | DECAY | SHAPE | DEPTH |
 | SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
 | GROWTH (ARP) | 1 | CHANCE | EVOLVE | EVERY | RETURN |
-| GROWTH (ARP) | 2 | AUTO | ORDER | – | CHANGE |
+| GROWTH (ARP) | 2 | AUTO | ORDER | – | GROW |
 | SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
 
 The knobs on SOURCE and on LAYER's second row change their names and jobs with the source (see 6. Picture sources). What changes while you hold a white key is in the table in 8. Steps and hits.
@@ -192,7 +207,7 @@ The knobs on SOURCE and on LAYER's second row change their names and jobs with t
 | White keys | Lit: the step is on. Dim: off. Half lit: off, but with locks. |
 | White keys just after a knob turn | For about a second after you turn a knob without holding a step, only the steps that lock that knob's setting are lit, and the others are dim: you see which steps move with the knob. Then the keys go back to normal. |
 | Playing step | Its key swaps: a lit key goes dark, and others light up. |
-| Black keys | Dim, and lit while held or kept on. |
+| Black keys | Dim, and lit while held. |
 
 White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
@@ -200,7 +215,7 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGO to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL).
+Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL).
 
 | Source | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -232,16 +247,16 @@ Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to 
 
 | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| 1 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | B HUE: 0 to 15, turns B's colours round the palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
+| 1 | B SOURCE: OFF, TUNNEL, PLASMA, TERRAIN, SOLID, GRID, WAVES | B HUE: 0 to 15, turns B's colours round B's palette | BLEND: how B joins the picture | MIX: how much, 0 to 127 |
 | 2 | B's own four knobs | | | |
 
 ![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs B SOURCE GRID, B HUE 8, BLEND ADD and MIX 100](img/screen-layer.png "GRID added over SOLID")
 
 On row 2, the knobs have the names of B's source with "B " in front, such as B SPEED. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
 
-MIX is the same value on HOME and LAYER, and B HUE starts at 8, which sets the two layers' colours apart.
+MIX is the same value on HOME and LAYER, and B HUE starts at 8, which sets the two layers' colours apart. B HUE is also on row 2 of the COLOUR page, where you can give B a palette of its own, too (see 7. Effects and colour).
 
-When B can't be seen, the line above the knobs on the LAYER page says why: MIX 0: B NOT SHOWN, or B SOURCE OFF. A scene saved before there was a layer B comes back with B hidden.
+When B isn't drawn, the line above the knobs says why, on the LAYER page and on row 2 of COLOUR: B SOURCE OFF, or B MIX 0. A scene saved before there was a layer B comes back with B hidden.
 
 | BLEND | What B does to the main picture |
 | --- | --- |
@@ -253,7 +268,7 @@ When B can't be seen, the line above the knobs on the LAYER page says why: MIX 0
 | WARP | B's bright parts push the main picture sideways, and B's colour pushes it up or down. B itself isn't seen. |
 | TINT | B's brightness turns the main picture's colours round. B itself isn't seen. |
 
-Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together (see 7. Effects and colour).
+Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
 
 Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs).
 
@@ -263,7 +278,9 @@ Steps can lock layer B, so it can change from step to step (see 8. Steps and hit
 
 ### Effects
 
-Press FX for the EFFECTS page. FEEDBACK is also on HOME.
+Press FX for the EFFECTS page. It has four rows, and pressing FX again moves to the next. FEEDBACK is also on HOME.
+
+Rows 3 and 4 are KEY EFFECTS, which set how the black keys act (see KEY EFFECTS below).
 
 | Row | Parameter | What it does |
 | --- | --- | --- |
@@ -273,7 +290,6 @@ Press FX for the EFFECTS page. FEEDBACK is also on HOME.
 | 1 | TRAIL HUE | Changes the trails' colour as they fade. Turn it past about 20 either way. |
 | 2 | MIRROR | OFF, SIDE (left to right), FLIP (top to bottom), QUAD (both). |
 | 2 | MOSAIC | Breaks the picture into blocks. It starts from 16. |
-| 2 | KEY GLITCH | How much the GLITCH black key tears the picture, 0 to 127 (110 at the start). |
 | 2 | GLITCH | Tears rows of the picture sideways. |
 
 ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first.
@@ -284,42 +300,73 @@ ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first.
 
 Press EDIT for the COLOUR page.
 
-| Parameter | What it does |
-| --- | --- |
-| PALETTE | SPECTRUM, EMBER, ICE, ACID, NEON, DUSK, MOSS, SIGNAL, DUO, MONO. |
-| HUE | Shifts the palette's colours around. |
-| CYCLE | Keeps the colours moving, either way. 0 holds them still. |
-| LIGHT | High values turn bright parts white sooner. Low values keep colours deeper. |
+| Row | Parameter | What it does |
+| --- | --- | --- |
+| 1 | PALETTE | SPECTRUM, EMBER, ICE, ACID, NEON, DUSK, MOSS, SIGNAL, DUO, MONO. |
+| 1 | HUE | Shifts the palette's colours around. |
+| 1 | CYCLE | Keeps the colours moving, either way. 0 holds them still. |
+| 1 | LIGHT | High values turn bright parts white sooner. Low values keep colours deeper. |
+| 2 | B PALETTE | Layer B's palette: SAME (the default), or one of PALETTE's ten. |
+| 2 | B HUE | Shifts B's colours. The same value as B HUE on the LAYER page. |
 
 ![The COLOUR page: flowing waves in red, orange and yellow, with the knobs PALETTE EMBER, HUE 0, CYCLE 0 and LIGHT 38](img/screen-colour.png "PALETTE set to EMBER")
+
+Press EDIT again for row 2. With B PALETTE at SAME, B uses the same palette as A (the main source). Choose a palette, and B gets colours of its own.
+
+While B uses a palette different from A's, A and B each use 8 of their palette's 16 colours. Choosing the same palette as A is the same as SAME.
+
+B PALETTE shows only while B is drawn (B SOURCE not OFF, and MIX above 0) with a BLEND that shows B's own colours: LIGHTEN, ADD, DIFF or KEY. With MASK, WARP and TINT the picture is in A's colours, so B PALETTE does nothing.
+
+![Row 2 of the COLOUR page: WAVES in ICE over PLASMA in EMBER, with the knobs B PALETTE ICE and B HUE 8](img/screen-bpal.png "B in the ICE palette")
 
 ### Black keys
 
 Hold a black key to add an effect, and let go to take it away. You can hold several at once, and the header names the effects that are on (see 4. The screen).
 
-To keep one on, double tap its key, with the second tap within about 0.3 seconds. A kept key stays lit, and pressing it once turns it off at once. BLACK, STROBE and ROLL can't be kept, because you strike them in time with the music.
-
-Kept effects stay on when you change page or scene. They aren't stored in scenes.
-
 > **Flashing light:** The STROBE and ROLL black keys make the picture flash fast (ROLL rapidly repeats HIT 2, which starts as FLASH). So does a HIT or LFO with FLASH as its TARGET (see 8. Steps and hits). Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
 
 From the left, the black keys sit in groups of 3, 2, 3, 2 and 1. The groups look after light and the beat, time, movement, shape and GLITCH.
 
-| Black key | Effect | What it does | Keep on |
-| --- | --- | --- | --- |
-| 1st (left) | BLACK | Blacks the picture out. | – |
-| 2nd | STROBE | Flashes white on every 1/16 note, whatever the RATE, or on its own beat when stopped. | – |
-| 3rd | ROLL | Repeats the step you pressed it on, with a hit every 1/32 note. | – |
-| 4th | FREEZE | Holds the picture still. Colour changes still work. | Yes |
-| 5th | REVERSE | Runs the picture's motion backwards. The beat, the LFOs and the colour cycling carry on as usual. | Yes |
-| 6th | RUSH | Moves the picture four times as fast. | Yes |
-| 7th | SMEAR | Long trails, drawn inwards in a swirl. The picture also moves twice as fast. | Yes |
-| 8th | SHAKE | Jumps the picture to a new position on every 1/16 note. | Yes |
-| 9th | MIRROR | Mirrors four ways. | Yes |
-| 10th | MOSAIC | Blocks. | Yes |
-| 11th (right) | GLITCH | Heavy tearing. KEY GLITCH on the EFFECTS page sets how heavy, and it is never weaker than the GLITCH knob. | Yes |
+| Black key | Effect | What it does |
+| --- | --- | --- |
+| 1st (left) | BLACK | Blacks the picture out. |
+| 2nd | STROBE | Flashes white. KEY EFFECTS sets how fast (every 1/16 note by default). It follows the tempo, whatever the RATE, even when stopped. |
+| 3rd | ROLL | Stays on the step you pressed it on and repeats its hit, at the rate set in KEY EFFECTS (1/32 by default). |
+| 4th | FREEZE | Holds the picture still. Colour changes still work. |
+| 5th | REVERSE | Runs the picture's motion backwards. The beat, the LFOs and the colour cycling carry on as usual. |
+| 6th | RUSH | Moves the picture faster. KEY EFFECTS sets how much (x4 by default). |
+| 7th | SMEAR | Long trails, drawn inwards in a swirl. The picture also moves twice as fast. KEY EFFECTS sets the length of the trails and the strength of the swirl. |
+| 8th | SHAKE | Jumps the picture to a new position on every 1/16 note. KEY EFFECTS sets how far. |
+| 9th | MIRROR | Mirrors. KEY EFFECTS sets which way (QUAD by default). |
+| 10th | MOSAIC | Blocks. KEY EFFECTS sets their size; never smaller than the MOSAIC knob's. |
+| 11th (right) | GLITCH | Heavy tearing. KEY EFFECTS sets how heavy; never weaker than the GLITCH knob. |
 
-ROLL hits from the moment you press it, even on a step that normally has no hit. The pattern keeps running underneath, so when you let go, the picture carries on from where the pattern is now. When stopped, it hits every 1/32 note at the tempo.
+While you hold ROLL, the picture stays on the step that was playing when you pressed it, locked values included, and that step's hit (see 8. Steps and hits) repeats. It starts at once, even on a step that normally has no hit.
+
+The pattern keeps running underneath, so when you let go, the picture is back on the current step. When stopped, ROLL repeats the hit of the base values, in time with the tempo.
+
+### KEY EFFECTS
+
+Rows 3 and 4 of the EFFECTS page set how the black keys act. The knobs follow the keys' order from the left. BLACK, FREEZE and REVERSE have no setting.
+
+| Row | Knob | What it sets | Values | Default |
+| --- | --- | --- | --- | --- |
+| 3 | STROBE | How fast it flashes | 1/4, 1/8, 1/16 | 1/16 |
+| 3 | ROLL | How fast it repeats | 1/8, 1/16, 1/32 | 1/32 |
+| 3 | RUSH | How many times faster | x2, x4, x8 | x4 |
+| 3 | SMEAR | How long the trails are and how strong the swirl | 0 to 127 | 64 |
+| 4 | SHAKE | How far the picture jumps (127 is about twice as far as 64) | 0 to 127 | 64 |
+| 4 | MIRROR | Which way it mirrors | SIDE, FLIP, QUAD | QUAD |
+| 4 | MOSAIC | Block size | 0 to 127 | 64 |
+| 4 | GLITCH | How heavy the tearing is | 0 to 127 | 110 |
+
+The MOSAIC and GLITCH keys are never weaker than the knobs of the same name on row 2 of EFFECTS.
+
+There is one set of KEY EFFECTS for the whole instrument. It isn't stored in scenes, and changing scenes or resetting a scene leaves it as it is.
+
+It is saved when you move to another page or row, and stays after power off. KEY EFFECTS can't be locked to steps or be the TARGET of an LFO or a hit.
+
+![Row 3 of the EFFECTS page: under a solid ring, the line above the knobs reads KEY EFFECTS, and the knobs are STROBE 1/16, ROLL 1/32, RUSH x4 and SMEAR 64](img/screen-keys.png "Row 3 of KEY EFFECTS")
 
 ---
 
@@ -339,10 +386,10 @@ Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY GLITCH), the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with "B " in front. |
+| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with "B " in front. |
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
 | SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). |
-| DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. It reaches as far as an LFO's DEPTH (see 9. LFOs). |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. It reaches as far as an LFO's DEPTH (see 9. LFOs). |
 
 ![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
@@ -367,22 +414,25 @@ Turning a knob while you hold a step changes the difference shown on the panel. 
 | While holding steps | What happens |
 | --- | --- |
 | Turn K1 to K4 | Locks the values on this row, as differences from the base (or the chosen one, for settings picked by name). Change page or row first to reach others. |
-| Turn ALGO | Locks a different main picture source. |
-| Press HOME | Clears the held steps' locks. |
+| Turn ALGORITHM | Locks a different main picture source. |
 
-Settings you pick by name, such as ALGO (the main source), B SOURCE, PALETTE, MIRROR, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and HOME is the way to remove such a lock.
+To clear a step's locks, hold HOME and press its white key. Keep HOME held and press more keys, or sweep along the keyboard, to clear many at once.
 
-On a step with its own source, locked with ALGO, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
+These key presses don't turn steps on or off, and don't count as holding a step. Since you press HOME, the panel moves to the HOME page. If you hold a step first and then press HOME, you only go to HOME, and no locks are cleared.
+
+Settings you pick by name, such as ALGORITHM (the main source), B SOURCE, PALETTE, B PALETTE, MIRROR, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is, and to remove such a lock, hold HOME and press the step's key.
+
+On a step with its own source, locked with ALGORITHM, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX, and all eight values of HIT 1 and 2. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY GLITCH and the other growth settings can't be locked, so every step is the same length.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX, and all eight values of HIT 1 and 2. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
 
 Scenes saved by earlier versions load with the same picture, except that their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
-Press SEQ for the SEQUENCE page.
+Press SEQ for the SEQUENCE page. The tempo goes back to 120 BPM at power-on.
 
 | Parameter | What it does |
 | --- | --- |
@@ -409,12 +459,14 @@ An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY GLITCH), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with "B " in front. A HIT's are listed with its number, such as H1 DECAY or H2 DEPTH. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with "B " in front. A HIT's are listed with its number, such as H1 DECAY or H2 DEPTH. |
 | RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
-| DEPTH | How far it moves. Negative values go the other way, and 0 does nothing. |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. |
 
 ![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
+
+An LFO swings to both sides of the knob's value, while a hit (see 8. Steps and hits) moves it one way. HUE, B HUE and named choices go round; the others stop at their ends.
 
 The LFOs follow the tempo and line up with the first step when you press PLAY or OCT+.
 
@@ -422,21 +474,21 @@ The LFOs follow the tempo and line up with the first step when you press PLAY or
 
 ## 10. Scenes, growth and AUTO
 
-A scene keeps the steps, the locks and every knob setting, layer B's included. It doesn't keep the tempo, AUTO or ORDER, so those carry on with your music.
+A scene keeps the steps, the locks and every knob setting, layer B's included. It doesn't keep the tempo, AUTO, ORDER or KEY EFFECTS, so those carry on with your music.
 
 | To do this | Do this |
 | --- | --- |
-| Pick a scene | Turn PRESET and stop on the number you want. It comes in after about 0.3 seconds. While playing, a stored scene comes in at the next first step. |
-| Cut to a scene at once | While playing, turn PRESET, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
+| Pick a scene | Turn PRESETS and stop on the number you want. It comes in after about 0.3 seconds. While playing, a stored scene comes in at the next first step. |
+| Cut to a scene at once | While playing, turn PRESETS, then press OCT+ right away. The pattern jumps to the first step and the scene comes in. |
 | Store | Press SAVE. It stores at once, and the header says STORED. |
-| Make a variation | Change the current scene as you like, turn PRESET to an empty scene, and press SAVE. |
+| Make a variation | Change the current scene as you like, turn PRESETS to an empty scene, and press SAVE. |
 | Start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 
 ![The HOME page while playing: a ring on black, and in the header 1 is underlined in white while the picked 2 blinks amber](img/screen-scene-waiting.png "Scene 2 waiting to come in")
 
 An empty scene doesn't change the picture, so its number moves after about 0.3 seconds even while playing. Your changes come with you, and storing them there makes a variation. When a stored scene comes in, it replaces what's playing, and any changes you haven't stored are lost (the dot in the header shows them; see 4. The screen).
 
-Scenes you only pass while turning PRESET aren't loaded, just the one you stop on. To take your changes with you, don't pause on a stored scene on the way.
+Scenes you only pass while turning PRESETS aren't loaded, just the one you stop on. To take your changes with you, don't pause on a stored scene on the way.
 
 When you stop with PLAY, a waiting scene comes in at once. At power-on, the last scene you stored comes back, at 120 BPM with AUTO off.
 
@@ -468,8 +520,8 @@ A step that doesn't happen has no hit and no locks that time round. A change can
 
 | On the GROWTH page | What happens |
 | --- | --- |
-| Turn CHANGE (row 2) right | Changes the pattern right away, one thing per click. CHANGED shows in CHANGE's place for a moment. |
-| Turn CHANGE left, or hold ARP | Goes back to where the growth started. BACK shows in CHANGE's place, or in the header for ARP. With nothing to take back, holding ARP says NOTHING GREW. |
+| Turn GROW (row 2) right | Changes the pattern right away, one thing per click. GREW shows in GROW's place for a moment. |
+| Turn GROW left, or hold ARP | Goes back to where the growth started. BACK shows in GROW's place, or in the header for ARP. With nothing to take back, holding ARP says NOTHING GREW. |
 
 The place you go back to is the pattern as it was before it started changing. If you edit a step or a lock yourself, or a stored scene comes in, growth starts again from there.
 
@@ -507,7 +559,7 @@ Turn K1, K2 or K4 right for ON and left for OFF, and K3 right for SCENE and left
 
 The page also says whether your computer is taking the picture: USB CAMERA: SENDING or NOT TAKEN.
 
-To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sources, layer B, the steps and their locks go back to how they were when Rasterbloom was first installed, while the tempo, AUTO and ORDER stay as they are.
+To start a scene over, turn RESET to SCENE and hold SAVE. Every knob, both sources, layer B, the steps and their locks go back to how they were when Rasterbloom was first installed, while the tempo, AUTO, ORDER and KEY EFFECTS stay as they are.
 
 The stored scene doesn't change until you press SAVE again, which stores the reset scene. RESET goes back to OFF after a reset, when you leave SETTINGS, or when another scene comes in. The page tells you each time what SAVE will do or has done.
 

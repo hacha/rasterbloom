@@ -45,12 +45,15 @@ typedef struct {
     uint8_t sp_b[4];             /* its knobs */
     uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
-    uint8_t split;               /* 1: hues 0..7 A's, 8..15 B's (B's own palette: rb_mix halves them; the trails keep
-                                  * to their half) */
+    uint8_t split;               /* 1: hues 0..11 A's, 12..15 B's (B's own palette: rb_mix narrows them; the trails
+                                  * keep to their layer's) */
     int8_t shake_x, shake_y;     /* the picture moved (pixels, round the edges: the SHAKE key) */
 } rb_frame_t;
 
 extern uint8_t rb_genbuf[FB_N];
+#define RB_SPLIT_A 12u                       /* split: hues 0..11 A's, 12..15 B's */
+extern const uint8_t RB_SPLIT_HUE[16];       /* split: a hue as drawn -> its colour in its layer's palette */
+extern const uint8_t RB_SPLIT_OF_A[16];      /* split: A's hue -> as drawn */
 
 void rb_init(void);                                       /* the tables (app_init) */
 void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev);

@@ -1,11 +1,15 @@
-# The start: the first bar at power on (16 steps of 125 ms), the panel after it; anything touched ends it and does
-# what it always does
+# The start: the first bar at power on (16 steps of 125 ms), its last held 0.8 s (the name read), the panel after
+# it; anything touched ends it and does what it always does
 wait 40
 expect intro 1
 expect uidirty 7
 wait 1000
 expect intro 9
-wait 1100
+wait 1000
+expect intro 17
+wait 600
+expect intro 17
+wait 200
 expect intro 0
 wait 100
 expect uidirty 0
@@ -30,6 +34,14 @@ expect trig 4
 # a button: over (HOME's page)
 reboot
 wait 300
+tap FX
+wait 40
+expect intro 0
+expect page 2
+# held at its last: a key still ends it
+reboot
+wait 2200
+expect intro 17
 tap FX
 wait 40
 expect intro 0

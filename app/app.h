@@ -37,7 +37,7 @@ void app_tick(void);                     /* 1 kHz, in the timer interrupt: the s
  * uidirty (panel rows waiting), lcdbehind (1: the screen more than a picture behind), showfps, showload; playing, step, trig (the steps on, a bit each), bpm (tenths), held,
  * fx (the black keys' effects held, a bit each), scene, next (-1 none), used (the scenes stored, a bit each),
  * grown (a place to go back to), lkS_P (step S's lock of parameter P, -1 none), intro (the start: its step + 1,
- * 0 over), split (B PALETTE as drawn: 0 none, else its palette + 1) */
+ * 17 its last held, 0 over), split (B PALETTE as drawn: 0 none, else its palette + 1) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
 /* its own commands: `slowlcd MS` (the screen busy this long after each part it is sent, as the FM-1's: a band about

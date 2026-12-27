@@ -117,7 +117,7 @@ The knob's bar shows the step's value, and on a knob with a difference, a thin g
 
 When you switch it on, Rasterbloom plays a short opening. The picture of the scene it starts with, and the name RASTERBLOOM under it, appear in big blocks that get finer until they are sharp.
 
-The white keys light one by one, and at the end the firmware version shows under the name. Press a button or a key, or turn a knob other than MASTER, and the opening ends at once; what you did works as usual.
+The white keys light one by one. At the end, the sharp name and the firmware version under it stay still for a moment. Press a button or a key, or turn a knob other than MASTER, and the opening ends at once; what you did works as usual.
 
 The opening shows only on the FM-1's screen, not on the USB camera.
 
@@ -313,7 +313,7 @@ Press EDIT for the COLOUR page.
 
 Press EDIT again for row 2. With B PALETTE at SAME, B uses the same palette as A (the main source). Choose a palette, and B gets colours of its own.
 
-While B uses a palette different from A's, A and B each use 8 of their palette's 16 colours. Choosing the same palette as A is the same as SAME.
+While B uses a palette different from A's, A uses 12 of its palette's 16 colours and B uses 4 of its own. Choosing the same palette as A is the same as SAME.
 
 B PALETTE shows only while B is drawn (B SOURCE not OFF, and MIX above 0) with a BLEND that shows B's own colours: LIGHTEN, ADD, DIFF or KEY. With MASK, WARP and TINT the picture is in A's colours, so B PALETTE does nothing.
 

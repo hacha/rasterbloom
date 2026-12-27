@@ -530,12 +530,25 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
-    uint32_t on, dec_int, dec_frac, hshift, glitch;
-    uint32_t hkeep, hmask;                   /* the trails' hue walk: the bits kept, the bits it walks in */
+    uint32_t on, dec_int, dec_frac, glitch;
+    uint8_t walk[16];                        /* the trails' hue walk this frame: a hue -> the next (split: in its
+                                              * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
 } po;
 static uint8_t mix_ha[16], mix_hb[16];       /* rb_mix: a hue of A's, of B's, as drawn (B's turned by B HUE; split:
-                                              * A's into 0..7, B's into 8..15) */
+                                              * A's into 0..11, B's into 12..15) */
+/* split (B in its own palette): A keeps 12 of its 16 colours, B has 4. A's 2, 6, 10, 14 left out, drawn as the
+ * colour two before (a palette of twos, alternate colours, still exact); B's 0, 5, 10, 15 (two of each alternate),
+ * each hue drawn as the nearest of them of its own alternate (round the ends) */
+const uint8_t RB_SPLIT_HUE[16] = {0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15, 0, 5, 10, 15};
+const uint8_t RB_SPLIT_OF_A[16] = {0, 1, 0, 2, 3, 4, 3, 5, 6, 7, 6, 8, 9, 10, 9, 11};
+static const uint8_t SPLIT_OF_B[16] = {12, 15, 12, 13, 12, 13, 14, 13, 14, 13, 14, 15, 14, 15, 12, 15};
+
+static uint32_t walk_step(uint32_t m, uint32_t n, uint32_t f)   /* hues of n stepped in frame f (of 16) at m 16ths a
+                                                                * frame: as far round as 16 would go */
+{
+    return (m * n * (f + 1u)) / 16u - (m * n * f) / 16u;
+}
 
 static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq, int32_t off)
 {                                            /* one axis: mirror, mosaic, punch (zq Q12, >= 4096), moved by off (round
@@ -601,12 +614,21 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
         po.dec_int = d >> 8;
         po.dec_frac = d & 255u;
     }
-    po.hshift = (uint32_t)(((int32_t)F.fb_hue - 64) / 21) & 15u;   /* -3..3 a frame, as 0..15 */
-    po.hkeep = F.split ? 8u : 0u;            /* (split: round in its half) */
-    po.hmask = F.split ? 7u : 15u;
+    {                                        /* the trails' hue walk: -3..3 hues a frame (split: as far round A's
+                                              * 12 and B's 4 as over 16, the frame's share) */
+        int32_t hs = ((int32_t)F.fb_hue - 64) / 21;
+        uint32_t m = (uint32_t)(hs < 0 ? -hs : hs), f = F.frame & 15u, sa = walk_step(m, RB_SPLIT_A, f) % RB_SPLIT_A,
+                 sb = walk_step(m, 16u - RB_SPLIT_A, f) % (16u - RB_SPLIT_A);
+        if (hs < 0)
+            sa = (RB_SPLIT_A - sa) % RB_SPLIT_A, sb = (16u - RB_SPLIT_A - sb) % (16u - RB_SPLIT_A);
+        for (i = 0; i < 16u; i++)
+            po.walk[i] = (uint8_t)(!F.split ? (i + (uint32_t)hs) & 15u
+                                   : i < RB_SPLIT_A ? (i + sa) % RB_SPLIT_A
+                                                    : RB_SPLIT_A + (i - RB_SPLIT_A + sb) % (16u - RB_SPLIT_A));
+    }
     for (i = 0; i < 16u; i++) {              /* rb_mix's hues: A's, B's (turned) */
-        mix_ha[i] = (uint8_t)(F.split ? i >> 1 : i);
-        mix_hb[i] = (uint8_t)(F.split ? 8u | ((i + F.hue_b) & 15u) >> 1 : (i + F.hue_b) & 15u);
+        mix_ha[i] = (uint8_t)(F.split ? RB_SPLIT_OF_A[i] : i);
+        mix_hb[i] = (uint8_t)(F.split ? SPLIT_OF_B[(i + F.hue_b) & 15u] : (i + F.hue_b) & 15u);
     }
     zf = 1.0f + ((float)F.fb_zoom - 64.0f) * (0.06f / 64.0f);
     rf = ((float)F.fb_rot - 64.0f) * (0.05f / 64.0f);
@@ -723,13 +745,13 @@ void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             int32_t qx = ((int32_t)CX << 16) + rx * po.ax - ry * po.ay + 32768;
             int32_t qy = ((int32_t)CY << 16) + rx * po.ay + ry * po.ax + 32768;
             const uint8_t *bay = BAYER + (y & 3u) * 4u;
-            uint32_t off = F.frame * 37u & 255u, fr = po.dec_frac, hs = po.hshift;   /* the fraction: dithered */
+            uint32_t off = F.frame * 37u & 255u, fr = po.dec_frac;   /* the fraction: dithered */
             for (x = 0; x < FB_W; x++) {
                 uint32_t gv = g[cm[x]], px = (uint32_t)(qx >> 16), py = (uint32_t)(qy >> 16), fv = 0;
                 if (px < FB_W && py < FB_H) {
                     uint32_t p = PREV[py * FB_W + px], s = p >> 4, d = po.dec_int + (((bay[x & 3u] + off) & 255u) < fr);
                     if (s > d)
-                        fv = (s - d) << 4 | (p & po.hkeep) | ((p + hs) & po.hmask);
+                        fv = (s - d) << 4 | po.walk[p & 15u];
                 }
                 o[x] = (uint8_t)((gv >> 4) >= (fv >> 4) ? gv : fv);
                 qx += po.ax;

@@ -1204,13 +1204,13 @@ static uint16_t bpal[256];                   /* the screen's: RGB565, byte-swapp
 static uint8_t prgb[256][3];                 /* the camera's: 8-bit RGB (the JPEG's table) */
 static uint64_t pal_key;                     /* what the last build was from (a change: build again) */
 static uint32_t split_bp;                    /* B PALETTE as the picture is drawn: 0 the hues A's 16, else B's
-                                              * palette + 1 (A 0..7, B 8..15) */
+                                              * palette + 1 (A 0..11, B 12..15) */
 static float hue_acc;
 
 static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32_t bp)
 {                                            /* flash 0..32: towards white; bp 0, A's palette over 16 hues, else B's
-                                              * (B PALETTE): hues 0..7 A's, 8..15 B's, each 8 of its 16 colours (0 3
-                                              * 4 7 8 11 12 15: across it, and a palette of twos still in twos) */
+                                              * (B PALETTE): hues 0..11 A's (12 of its 16 colours), 12..15 B's (4 of
+                                              * its): RB_SPLIT_HUE */
     const uint32_t *P = PALS[ev[P_PALETTE] % NPAL], *PB = bp ? PALS[(bp - 1u) % NPAL] : P;
     uint64_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24
                    | (uint64_t)bp << 32;
@@ -1220,7 +1220,7 @@ static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32
         return;
     pal_key = key;
     for (h = 0; h < 16u; h++) {
-        uint32_t j = h & 7u, c = !bp ? P[(h + hoff) & 15u] : (h < 8u ? P : PB)[(2u * j + (j & 1u) + hoff) & 15u];
+        uint32_t c = !bp ? P[(h + hoff) & 15u] : (h < RB_SPLIT_A ? P : PB)[(RB_SPLIT_HUE[h] + hoff) & 15u];
         uint32_t cr = c >> 16 & 255u, cg = c >> 8 & 255u, cb = c & 255u;
         for (s = 0; s < 16u; s++) {
             uint32_t r, g, b, i = s << 4 | h;
@@ -1366,7 +1366,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
                 uint8_t *q = frm[shown];
                 uint32_t i;
                 for (i = 0; i < FB_N; i++)
-                    q[i] = (uint8_t)((q[i] & 0xF0u) | (sp ? (q[i] & 15u) >> 1 : (q[i] & 7u) << 1));
+                    q[i] = (uint8_t)((q[i] & 0xF0u) | (sp ? RB_SPLIT_OF_A[q[i] & 15u] : RB_SPLIT_HUE[q[i] & 15u]));
             }
             split_bp = sp;
         }
@@ -1460,6 +1460,7 @@ static struct {
  * alone (the camera gets the picture as it is). Whatever is touched ends it, and does what it always does */
 #define IN_STEP_MS 125u
 #define IN_STEPS 16u
+#define IN_HOLD_MS 800u                      /* then the last, sharp, held: the name read */
 static const uint8_t IN_BLK[IN_STEPS] = {40, 32, 26, 21, 17, 14, 11, 9, 7, 6, 5, 4, 3, 2, 2, 1};   /* the picture's
                                                                                                * pixels a block */
 #define IN_NAME_Y 152u                       /* the name's canvas on the screen (under the picture) */
@@ -1467,6 +1468,7 @@ static const uint8_t IN_BLK[IN_STEPS] = {40, 32, 26, 21, 17, 14, 11, 9, 7, 6, 5,
 static struct {
     uint8_t on, step, drawn;                 /* running (from app_init: the boot's alone); its step; the name drawn
                                               * at (step + 1) */
+    uint8_t hold;                            /* the bar played: its last step held */
     uint32_t t0;
 } intro;
 
@@ -1527,13 +1529,16 @@ static void intro_end(void)
     scr.ui_dirty |= UI_ALL;
 }
 
-static void intro_run(void)                  /* each pass: the step from the clock; the bar played, the panel */
+static void intro_run(void)                  /* each pass: the step from the clock; the bar played, its last held;
+                                              * then the panel */
 {
-    uint32_t s = (plat_ms() - intro.t0) / IN_STEP_MS;
-    if (s >= IN_STEPS)
+    uint32_t ms = plat_ms() - intro.t0, s = ms / IN_STEP_MS;
+    if (ms >= IN_STEPS * IN_STEP_MS + IN_HOLD_MS)
         intro_end();
-    else
-        intro.step = (uint8_t)s;
+    else {
+        intro.hold = s >= IN_STEPS;
+        intro.step = (uint8_t)(intro.hold ? IN_STEPS - 1u : s);
+    }
 }
 
 #define SET_DIM 88u                          /* SETTINGS: the picture behind its words, this much of 256 as bright */
@@ -2491,15 +2496,17 @@ static void lights(void)
     uint32_t i, lit = 1u << PAGE_BTN[ui.page], dim, klit = 0, kdim = 0, kmid = 0, len = pv[P_LENGTH] + 1u;
     int lane = lane_p();
     mids = 0;
-    if (intro.on) {                          /* the start: its step lit, the ones before at the third level */
+    if (intro.on) {                          /* the start: its step lit, the ones before at the third level (held:
+                                              * all at it) */
         for (i = 0; i < NSTEP; i++)
-            if (i < intro.step)
+            if (i < intro.step || intro.hold)
                 kmid |= 1u << WK[i];
             else if (i > intro.step)
                 kdim |= 1u << WK[i];
         for (i = 0; i < FX_N; i++)
             kdim |= 1u << BK[i];
-        plat_lights(0, 1u << WK[intro.step], (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN, kdim, 2);
+        plat_lights(0, intro.hold ? 0u : 1u << WK[intro.step], (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN,
+                    kdim, 2);
         plat_lights_mid(0, kmid);
         return;
     }
@@ -2718,6 +2725,7 @@ void app_ui_init(void)
     pal_key = ~0ull;
     intro.t0 = plat_ms();
     intro.step = 0;
+    intro.hold = 0;
     intro.drawn = 0;
 }
 
@@ -2871,7 +2879,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "split"))         /* B PALETTE as drawn: 0 none, else its palette + 1 */
         *got = (int)split_bp;
     else if (!strcmp(what, "intro"))         /* the start running: its step + 1 (0: over) */
-        *got = intro.on ? intro.step + 1 : 0;
+        *got = intro.on ? intro.step + 1 + intro.hold : 0;
     else if (!strcmp(what, "showfps"))
         *got = set.show_fps;
     else if (!strcmp(what, "showload"))

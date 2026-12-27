@@ -63,7 +63,7 @@ key b8 up
 key b10 up
 wait 50
 expect fx 0
-# KEY EFFECTS (FX rows 3, 4; p55..p62): STROBE 1/16, ROLL 1/32, RUSH x4, SMEAR 64, SHAKE 64, MIRROR QUAD, MOSAIC 64,
+# KEY EFFECTS (FX rows 3, 4; p57..p64): STROBE 1/16, ROLL 1/32, RUSH x4, SMEAR 64, SHAKE 64, MIRROR QUAD, MOSAIC 64,
 # GLITCH 110 at first (as before them)
 tap FX
 wait 50
@@ -73,24 +73,24 @@ tap FX
 wait 50
 expect row 2
 shot fx-keys1.png
-expect p55 2
-expect p56 2
-expect p57 1
-expect p58 64
+expect p57 2
+expect p58 2
+expect p59 1
+expect p60 64
 tap FX
 wait 50
 expect row 3
-expect p59 64
-expect p60 2
 expect p61 64
-expect p62 110
+expect p62 2
+expect p63 64
+expect p64 110
 shot fx-keys2.png
 # MIRROR SIDE, GLITCH 70: the keys so, GLITCH not less than the EFFECTS knob
 turn K2 -2
 turn K4 -40
 wait 50
-expect p60 0
-expect p62 70
+expect p62 0
+expect p64 70
 key b8 down
 key b10 down
 wait 50
@@ -103,16 +103,16 @@ wait 50
 turn PRESET 1
 wait 400
 expect scene 1
-expect p60 0
-expect p62 70
+expect p62 0
+expect p64 70
 turn PRESET -1
 wait 400
 expect scene 0
 reboot
 wait 2300
-expect p60 0
-expect p62 70
-expect p55 2
+expect p62 0
+expect p64 70
+expect p57 2
 tap GLO
 wait 50
 turn K3 1
@@ -120,8 +120,8 @@ press SAVE
 wait 800
 release SAVE
 wait 100
-expect p60 0
-expect p62 70
+expect p62 0
+expect p64 70
 tap FX
 wait 50
 expect page 2

@@ -531,8 +531,11 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
     uint32_t on, dec_int, dec_frac, hshift, glitch;
+    uint32_t hkeep, hmask;                   /* the trails' hue walk: the bits kept, the bits it walks in */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
 } po;
+static uint8_t mix_ha[16], mix_hb[16];       /* rb_mix: a hue of A's, of B's, as drawn (B's turned by B HUE; split:
+                                              * A's into 0..7, B's into 8..15) */
 
 static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq, int32_t off)
 {                                            /* one axis: mirror, mosaic, punch (zq Q12, >= 4096), moved by off (round
@@ -599,6 +602,12 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
         po.dec_frac = d & 255u;
     }
     po.hshift = (uint32_t)(((int32_t)F.fb_hue - 64) / 21) & 15u;   /* -3..3 a frame, as 0..15 */
+    po.hkeep = F.split ? 8u : 0u;            /* (split: round in its half) */
+    po.hmask = F.split ? 7u : 15u;
+    for (i = 0; i < 16u; i++) {              /* rb_mix's hues: A's, B's (turned) */
+        mix_ha[i] = (uint8_t)(F.split ? i >> 1 : i);
+        mix_hb[i] = (uint8_t)(F.split ? 8u | ((i + F.hue_b) & 15u) >> 1 : (i + F.hue_b) & 15u);
+    }
     zf = 1.0f + ((float)F.fb_zoom - 64.0f) * (0.06f / 64.0f);
     rf = ((float)F.fb_rot - 64.0f) * (0.05f / 64.0f);
     po.ax = (int32_t)(fm_cosf(rf) / zf * 65536.0f);
@@ -634,6 +643,7 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u;   /* 1..128 */
+    const uint8_t *ha = mix_ha, *hbt = mix_hb;
     for (y = first_unit(a, part, n); y < b; y += n) {
         const uint8_t *ra = rb_genbuf + y * FB_W;
         uint8_t *rv = genbuf_b + y * FB_W;
@@ -641,26 +651,26 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         case BL_LIGHTEN:                     /* the brighter wins */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x], vb = rv[x], sb = (vb >> 4) * amt >> 7;
-                rv[x] = (uint8_t)(sb > va >> 4 ? sb << 4 | ((vb + hb) & 15u) : va);
+                rv[x] = (uint8_t)(sb > va >> 4 ? sb << 4 | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
             }
             break;
         case BL_ADD:                         /* the shades added; the hue the brighter's */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7, s = sa + sb;
-                rv[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | (sb > sa ? (vb + hb) & 15u : va & 15u));
+                rv[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
         case BL_DIFF:                        /* the shades apart: where they match, black */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7;
-                rv[x] = (uint8_t)((sa > sb ? sa - sb : sb - sa) << 4 | (sb > sa ? (vb + hb) & 15u : va & 15u));
+                rv[x] = (uint8_t)((sa > sb ? sa - sb : sb - sa) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
         case BL_KEY: {                       /* A's dark parts show B: more amount, brighter parts too */
             uint32_t thr = amt >> 3;         /* 0..16 shades */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x], vb = rv[x];
-                rv[x] = (uint8_t)((va >> 4) < thr ? (vb & 0xF0u) | ((vb + hb) & 15u) : va);
+                rv[x] = (uint8_t)((va >> 4) < thr ? (vb & 0xF0u) | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
             }
             break;
         }
@@ -719,7 +729,7 @@ void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                 if (px < FB_W && py < FB_H) {
                     uint32_t p = PREV[py * FB_W + px], s = p >> 4, d = po.dec_int + (((bay[x & 3u] + off) & 255u) < fr);
                     if (s > d)
-                        fv = (s - d) << 4 | ((p + hs) & 15u);
+                        fv = (s - d) << 4 | (p & po.hkeep) | ((p + hs) & po.hmask);
                 }
                 o[x] = (uint8_t)((gv >> 4) >= (fv >> 4) ? gv : fv);
                 qx += po.ax;

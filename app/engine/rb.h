@@ -45,6 +45,8 @@ typedef struct {
     uint8_t sp_b[4];             /* its knobs */
     uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
+    uint8_t split;               /* 1: hues 0..7 A's, 8..15 B's (B's own palette: rb_mix halves them; the trails keep
+                                  * to their half) */
     int8_t shake_x, shake_y;     /* the picture moved (pixels, round the edges: the SHAKE key) */
 } rb_frame_t;
 

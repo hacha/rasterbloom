@@ -51,14 +51,15 @@ wait 50
 key w0 up
 release HOME
 expect lk0_47 -1
-# the TARGETs: a HIT's never a HIT's nor CHANCE (far end: B HUE); an LFO's any that locks, a HIT's knobs too
+# the TARGETs: a HIT's never a HIT's nor CHANCE (far end: B PALETTE); an LFO's any that locks, a HIT's knobs too (far
+# end: B PALETTE)
 tap HOME
 tap ENV
 expect row 0
 turn K1 60
-expect p47 46
+expect p47 57
 tap LFO
 turn K1 80
-expect p24 55
+expect p24 57
 turn K1 -80
 expect p24 0

@@ -1,0 +1,141 @@
+# B PALETTE (COLOUR row 2 K1, p56; B HUE K2): SAME at first (A's palette over both, as before); another: A's hues
+# 0..7, B's 8..15, each 8 of its palette's colours. Only while B is drawn (a source, MIX over 0), its colours shown
+# (LIGHTEN ADD DIFF KEY) and the palette not A's. The rule says why not drawn. (pictures: app/build/shots)
+master 4096
+wait 2300
+tap EDIT
+wait 50
+turn K1 1
+wait 50
+expect p1 1
+tap EDIT
+wait 50
+expect page 3
+expect row 1
+expect p56 0
+shot bpal-off.png
+# ICE for B: no B yet, so not split
+turn K1 3
+wait 50
+expect p56 3
+expect split 0
+# B: WAVES, MIX 100 (LIGHTEN): split, B in ICE, A in EMBER
+tap REC
+wait 50
+turn K1 6
+turn K4 100
+wait 300
+expect split 3
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+wait 50
+expect row 1
+shot bpal-ice.png
+# B HUE turns B within its own palette
+turn K2 3
+wait 300
+shot bpal-ice-hue.png
+turn K2 -3
+# A's own palette (EMBER) for B: not split
+turn K1 -1
+wait 50
+expect p56 2
+expect split 0
+turn K1 1
+wait 50
+expect split 3
+# DUO for B (a palette of twos): still two colours
+turn K1 6
+wait 300
+expect p56 9
+expect split 9
+shot bpal-duo.png
+# TINT (A's colours only): not split; KEY: split
+tap REC
+wait 50
+turn K3 6
+wait 50
+expect split 0
+turn K3 -3
+wait 300
+expect split 9
+shot bpal-key.png
+turn K3 -3
+# trails walking their hue (TRAIL HUE): in their half
+tap FX
+wait 50
+turn K3 110
+turn K4 40
+wait 800
+expect split 9
+shot bpal-trails.png
+turn K3 -110
+turn K4 -40
+# MIX 0: not split, the rule says so
+tap REC
+wait 50
+turn K4 -100
+wait 50
+expect split 0
+tap EDIT
+tap EDIT
+wait 50
+shot bpal-mix0.png
+tap REC
+wait 50
+turn K4 100
+wait 50
+expect split 9
+# FREEZE held: the layout as the held picture's (B PALETTE turned meanwhile: after)
+key b3 down
+wait 50
+tap EDIT
+tap EDIT
+wait 50
+turn K1 -7
+wait 50
+expect p56 2
+expect split 9
+key b3 up
+wait 50
+expect split 0
+# a step locks it: playing, the layout changes with the steps
+turn K1 3
+wait 50
+expect split 5
+key w0 down
+turn K1 2
+key w0 up
+wait 50
+expect lk0_56 7
+tapkey w0
+tapkey w8
+wait 50
+tap PLAY
+wait 60
+expect split 7
+wait 1000
+expect split 5
+tap PLAY
+# SAME again: as before B PALETTE
+turn K1 -10
+wait 50
+expect p56 0
+expect split 0
+# a scene stored by the version with KEY GLITCH (110 in parameter 55, none in 56): B PALETTE SAME, 55 unused (0), the
+# scene not changed
+oldscenes 4
+press SAVE
+wait 100
+release SAVE
+wait 300
+oldscenes 0
+reboot
+wait 2300
+expect p55 0
+expect p56 0
+expect split 0
+wait 300
+expect changed 0

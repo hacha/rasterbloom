@@ -12,8 +12,8 @@
  *
  * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (the source's knobs; ALGO picks the source
  * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (four rows, FX again: the effects;
- * KEY EFFECTS, how the black keys act), EDIT (colour), ENV (what a step's hit does), SEQ (tempo, length, swing,
- * rate), LFO, ARP (what changes by itself), GLO (settings).
+ * KEY EFFECTS, how the black keys act), EDIT (colour; row 2 layer B's palette), ENV (what a step's hit does), SEQ
+ * (tempo, length, swing, rate), LFO, ARP (what changes by itself), GLO (settings).
  * SELECT goes along every page and row in turn (WALK; the rule over the knobs shows where); the buttons are short
  * cuts. K1..K4 the page's knobs (a wide value further a detent as they are spun: knob_pace); MASTER the picture's
  * brightness (SETTINGS K4 OFF: none).
@@ -48,6 +48,8 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
+    P_SPARE,                                 /* (KEY GLITCH once, a scene's: its place kept, unused, always 0) */
+    P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -67,6 +69,8 @@ typedef struct {
 #define NPAL 10u
 static const char *const PAL_NAME[NPAL] = {"SPECTRUM", "EMBER", "ICE", "ACID", "NEON", "DUSK", "MOSS", "SIGNAL", "DUO",
                                            "MONO"};
+static const char *const BPAL_NAME[NPAL + 1u] = {"SAME", "SPECTRUM", "EMBER", "ICE", "ACID", "NEON", "DUSK", "MOSS",
+                                                 "SIGNAL", "DUO", "MONO"};
 static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
 static const char *const KSTROBE_NAME[3] = {"1/4", "1/8", "1/16"};
 static const char *const KROLL_NAME[3] = {"1/8", "1/16", "1/32"};
@@ -141,6 +145,8 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
+    [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
+    [P_BPAL] = {"B PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_KSTROBE] = {"STROBE", 2, 2, PK_ENUM, KSTROBE_NAME, 0, 0},   /* (the first ones as they were before them) */
     [P_KROLL] = {"ROLL", 2, 2, PK_ENUM, KROLL_NAME, 0, 0},
     [P_KRUSH] = {"RUSH", 2, 1, PK_ENUM, KRUSH_NAME, 0, 0},
@@ -204,7 +210,8 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH},
                {P_KSTROBE, P_KROLL, P_KRUSH, P_KSMEAR}, {P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH}},   /* (rows 3, 4:
                                               * KEY EFFECTS, the black keys in their order) */
-    [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_BPAL, P_BHUE, P_NONE, P_NONE}},   /* (row 2: layer B's;
+                                              * B HUE where LAYER has it too) */
     [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -213,12 +220,12 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 1, 2, 1, 1, 2, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 2, 1, 1, 2, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
-                                  {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_SEQ, 0},
-                                  {PG_LFO, 0}, {PG_LFO, 1}, {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
+                                  {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1},
+                                  {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -1001,8 +1008,8 @@ static void scenes_load(void)                /* every object into scenes[] (an a
             c->trig = (uint16_t)(b[1] | b[2] << 8);
             c->bpm10 = (uint16_t)clamp(b[3] | b[4] << 8, 400, 2400);
             b += 5;
-            for (i = 0; i < P_N; i++)        /* (parameters it did not have yet: their defaults) */
-                c->pv[i] = i < np ? b[i] : PDEF[i].def;
+            for (i = 0; i < P_N; i++)        /* (parameters it did not have yet, or out of range: their defaults) */
+                c->pv[i] = i < np && (b[i] <= PDEF[i].max || PDEF[i].kind == PK_TEMPO) ? b[i] : PDEF[i].def;
             b += np;
             for (i = 0; i < SRC_N; i++)
                 for (k = 0; k < 4u; k++) {
@@ -1029,6 +1036,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         np = P_RATE;
     if (sim_oldfmt == 3u)                    /* (`oldscenes 3`: as the version before HIT 1 and 2) */
         np = P_H1DEST;
+    if (sim_oldfmt == 4u)                    /* (`oldscenes 4`: as the version with KEY GLITCH, 110, in 55) */
+        np = P_BPAL;
 #endif
     sc_io[0] = (uint8_t)SC_MAGIC;
     sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
@@ -1054,6 +1063,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
 #ifdef PLAT_HOST
             if (np <= P_H1DEST && i >= P_PUNCH && i <= P_DECAY)
                 sc_io[at - 1u] = sim_oldhit[i - P_PUNCH];
+            if (sim_oldfmt == 4u && i == P_SPARE)
+                sc_io[at - 1u] = 110;
 #endif
         }
         for (i = 0; i < SRC_N; i++)
@@ -1191,20 +1202,26 @@ static const uint32_t PALS[NPAL][16] = {
 };
 static uint16_t bpal[256];                   /* the screen's: RGB565, byte-swapped for the panel */
 static uint8_t prgb[256][3];                 /* the camera's: 8-bit RGB (the JPEG's table) */
-static uint32_t pal_key;                     /* what the last build was from (a change: build again) */
+static uint64_t pal_key;                     /* what the last build was from (a change: build again) */
+static uint32_t split_bp;                    /* B PALETTE as the picture is drawn: 0 the hues A's 16, else B's
+                                              * palette + 1 (A 0..7, B 8..15) */
 static float hue_acc;
 
-static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash)
-{                                            /* flash 0..32: towards white */
-    const uint32_t *P = PALS[ev[P_PALETTE] % NPAL];
-    uint32_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24;
+static void palette_build(uint32_t hoff, uint32_t master, uint32_t flash, uint32_t bp)
+{                                            /* flash 0..32: towards white; bp 0, A's palette over 16 hues, else B's
+                                              * (B PALETTE): hues 0..7 A's, 8..15 B's, each 8 of its 16 colours (0 3
+                                              * 4 7 8 11 12 15: across it, and a palette of twos still in twos) */
+    const uint32_t *P = PALS[ev[P_PALETTE] % NPAL], *PB = bp ? PALS[(bp - 1u) % NPAL] : P;
+    uint64_t key = hoff | (uint32_t)ev[P_PALETTE] << 4 | (uint32_t)ev[P_LIGHT] << 8 | (master >> 4) << 15 | flash << 24
+                   | (uint64_t)bp << 32;
     uint32_t knee = 14u - ev[P_LIGHT] * 10u / 127u, s, h;   /* 14..4: the shade where the colour is reached (more
                                                             * LIGHT: whiter sooner) */
     if (key == pal_key)
         return;
     pal_key = key;
     for (h = 0; h < 16u; h++) {
-        uint32_t c = P[(h + hoff) & 15u], cr = c >> 16 & 255u, cg = c >> 8 & 255u, cb = c & 255u;
+        uint32_t j = h & 7u, c = !bp ? P[(h + hoff) & 15u] : (h < 8u ? P : PB)[(2u * j + (j & 1u) + hoff) & 15u];
+        uint32_t cr = c >> 16 & 255u, cg = c >> 8 & 255u, cb = c & 255u;
         for (s = 0; s < 16u; s++) {
             uint32_t r, g, b, i = s << 4 | h;
             if (s <= knee) {
@@ -1341,8 +1358,20 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
                 fl = 32u;
         }
         master_used = set.no_master ? 4096u : plat_master();
+        if (!(fx >> FX_FREEZE & 1u)) {       /* B PALETTE: B drawn, its colours shown (LIGHTEN, ADD, DIFF, KEY), a
+                                              * palette not A's: the hues split (FREEZE: the picture's as it is) */
+            uint32_t bp = ev[P_BPAL], sp = bp && ev[P_BSRC] && ev[P_MIX] && ev[P_BLEND] <= BL_KEY
+                                           && bp - 1u != ev[P_PALETTE] ? bp : 0u;
+            if (!sp != !split_bp) {          /* the picture shown (fed back, on the screen) into the new layout */
+                uint8_t *q = frm[shown];
+                uint32_t i;
+                for (i = 0; i < FB_N; i++)
+                    q[i] = (uint8_t)((q[i] & 0xF0u) | (sp ? (q[i] & 15u) >> 1 : (q[i] & 7u) << 1));
+            }
+            split_bp = sp;
+        }
         palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc) & 15u, fx >> FX_BLACK & 1u ? 0u : master_used,
-                      fl);
+                      fl, split_bp);
     }
     f.src = ev[P_SRC];
     f.frame = frame_no++;
@@ -1370,6 +1399,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.blend = ev[P_BLEND];
     f.mix = ev[P_MIX];
     f.hue_b = ev[P_BHUE];
+    f.split = split_bp != 0u;
     f.shake_x = f.shake_y = 0;
     if (fx_held >> FX_SHAKE & 1u) {          /* SHAKE: the picture somewhere else each 1/16 */
         uint32_t h = (uint32_t)(seq.beat * 4.0f) * 2654435761u;
@@ -1761,8 +1791,8 @@ static void draw_rule(void)
     const char *ctx = 0, *name = ui.page == PG_FX && ui.row >= 2u ? "KEY EFFECTS" : PAGE_NAME[ui.page];
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
-    if (ui.page == PG_LAYER)
-        ctx = !shown_val(P_BSRC) ? "B SOURCE OFF" : !shown_val(P_MIX) ? "MIX 0: B NOT SHOWN" : 0;
+    if (ui.page == PG_LAYER || (ui.page == PG_COLOR && ui.row == 1u))   /* (B's: not drawn, and why) */
+        ctx = !shown_val(P_BSRC) ? "B SOURCE OFF" : !shown_val(P_MIX) ? "B MIX 0" : 0;
     if (ctx)
         xs = cv_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
     if (xt - 6 > xs)
@@ -1784,7 +1814,7 @@ static uint32_t layers_of(uint32_t p)        /* the layers a parameter acts on (
 {
     if (p == P_SRC || (p >= P_S1 && p <= P_S4))
         return LY_A;
-    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_BHUE)
+    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_BHUE || p == P_BPAL)
         return LY_B;
     return PDEF[p].lock && p != P_CHANCE ? LY_A | LY_B : 0u;
 }
@@ -1794,7 +1824,7 @@ static uint32_t layers_lit(void)             /* a knob just turned: its layers; 
     uint32_t pg = ui.page;
     if (ui.touch && plat_ms() - ui.touch_ms < LANE_MS && layers_of(ui.touch - 1u))
         return layers_of(ui.touch - 1u);
-    return pg == PG_SRC ? LY_A : pg == PG_LAYER ? LY_B
+    return pg == PG_SRC ? LY_A : pg == PG_LAYER || (pg == PG_COLOR && ui.row == 1u) ? LY_B
          : pg == PG_HOME || pg == PG_FX || pg == PG_COLOR || pg == PG_ENV ? LY_A | LY_B : 0u;
 }
 
@@ -2685,7 +2715,7 @@ void app_ui_init(void)
     scr.t_sec = plat_ticks24();
     frame_dt();
     scr.ui_dirty = UI_ALL;
-    pal_key = 0xFFFFFFFFu;
+    pal_key = ~0ull;
     intro.t0 = plat_ms();
     intro.step = 0;
     intro.drawn = 0;
@@ -2832,6 +2862,8 @@ int app_expect(const char *what, int *got)
         *got = (int)vid.q;
     else if (!strcmp(what, "vframes"))
         *got = plat_video_frames() > 0u;
+    else if (!strcmp(what, "split"))         /* B PALETTE as drawn: 0 none, else its palette + 1 */
+        *got = (int)split_bp;
     else if (!strcmp(what, "intro"))         /* the start running: its step + 1 (0: over) */
         *got = intro.on ? intro.step + 1 : 0;
     else if (!strcmp(what, "showfps"))

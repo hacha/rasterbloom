@@ -1,4 +1,4 @@
-# ARP (GROWTH): CHANCE, EVOLVE, EVERY, RETURN; ARP again the second row: AUTO, ORDER, and CHANGE (K4: right, the
+# ARP (GROWTH): CHANCE, EVOLVE, EVERY, RETURN; ARP again the second row: AUTO, ORDER, and GROW (K4: right, the
 # pattern changed now, one a detent; left, back). A long ARP takes it back too
 wait 300
 tapkey w0
@@ -12,7 +12,7 @@ wait 50
 expect page 8
 expect row 0
 expect grown 0
-# the second row; CHANGE by hand: something changed, and a place to go back to; CHANGED in CHANGE's place a moment
+# the second row; GROW by hand: something changed, and a place to go back to; GREW in GROW's place a moment
 # (0.6 s), nothing in the header (its scenes stay)
 tap ARP
 wait 50
@@ -34,7 +34,7 @@ expect grown 0
 expect row 1
 expect trig 4369
 expect lk0_16 -1
-# and with CHANGE turned left: BACK in its place (the long ARP's BACK, in the header, gone first)
+# and with GROW turned left: BACK in its place (the long ARP's BACK, in the header, gone first)
 wait 1200
 expect msg 0
 turn K4 1

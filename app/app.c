@@ -23,7 +23,7 @@
  * locks). PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
- * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and CHANGE (K4: right, changed now; left,
+ * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and GROW (K4: right, grown now; left,
  * back). ARP again the other row, as the other pages' buttons; a long ARP takes growth back to where it grew from.
  *
  * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and lcd.c are in scope. */
@@ -193,7 +193,7 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
-    [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: CHANGE,
+    [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
@@ -213,7 +213,7 @@ static struct {
                                               * (SETTINGS has no header: the word on its page) */
     uint32_t lane, lane_ms;                  /* a lockable knob just turned (not a step's): its parameter + 1, when */
     uint32_t touch, touch_ms;
-    const char *chg_word;                    /* CHANGE turned: CHANGED or BACK in its place, a moment (CHG_MS) */
+    const char *chg_word;                    /* GROW turned: GREW or BACK in its place, a moment (CHG_MS) */
     uint32_t chg_ms;                /* any knob just turned (a step's too, ALGO): its parameter + 1, when */
 } ui;
 
@@ -445,7 +445,7 @@ static void step_nudge(uint32_t s, uint32_t p, int32_t d)   /* step s's lock of 
     pat.lk[s][p] = o ? (uint8_t)(o + LK_ZERO) : (uint8_t)NO_LOCK;
 }
 
-#define CHG_MS 600u                          /* CHANGE's word, how long */
+#define CHG_MS 600u                          /* GROW's word, how long */
 #define GRAB_MS 200u                         /* a step key held this long (or a knob turned) shows the step's picture */
 static int32_t show_step(void)               /* the step the panel and the picture show: the first held, or -1 */
 {
@@ -728,7 +728,7 @@ static struct {
     uint8_t lk[NSTEP][P_N];
 } grow;
 
-static void grow_change(uint32_t n, int hand)   /* n changes now (by hand, CHANGE: never a step put back) */
+static void grow_change(uint32_t n, int hand)   /* n changes now (by hand, GROW: never a step put back) */
 {
     uint32_t i, k, len = pv[P_LENGTH] + 1u;
     if (!grow.on) {
@@ -1960,9 +1960,9 @@ static void ui_draw(uint32_t part)
                         v == 1u ? C_HI : v == 0u ? C_WHITE : C_DIM);
                 continue;
             }
-            if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE (knob_turn): just turned, what it
+            if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* GROW (knob_turn): just turned, what it
                                                                   * did, a moment */
-                cv_text(x, 22, &FONT_XS, "CHANGE", C_GRAY);
+                cv_text(x, 22, &FONT_XS, "GROW", C_GRAY);
                 cv_text(x, 40, &FONT_S, ui.chg_word ? ui.chg_word : "-", ui.chg_word ? C_HI : C_DIM);
                 continue;
             }
@@ -2304,11 +2304,11 @@ static void knob_turn(uint32_t k, int32_t d)
         ui_draw(UI_KNOBS);
         return;
     }
-    if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* CHANGE: right, the pattern changed now (one a
+    if (ui.page == PG_GROW && ui.row == 1u && k == 3u) {   /* GROW: right, the pattern grown now (one a
                                                          * detent); left, back to where it grew from */
-        if (d > 0) {                         /* (the word in CHANGE's place a moment: the header's scenes stay) */
+        if (d > 0) {                         /* (the word in GROW's place a moment: the header's scenes stay) */
             grow_change((uint32_t)d, 1);
-            ui.chg_word = "CHANGED";
+            ui.chg_word = "GREW";
             ui.chg_ms = plat_ms();
         } else if (grow.on) {                /* (nothing grown: nothing to say) */
             grow_back();
@@ -2810,7 +2810,7 @@ int app_expect(const char *what, int *got)
         *got = (int)hit_fires;
     else if (!strcmp(what, "grown"))
         *got = (int)grow.on;
-    else if (!strcmp(what, "chg"))           /* CHANGE's word showing (CHANGED, BACK) */
+    else if (!strcmp(what, "chg"))           /* GROW's word showing (GREW, BACK) */
         *got = ui.chg_word != 0;
     else if (!strcmp(what, "scene"))
         *got = (int)scn.cur;

@@ -11,8 +11,9 @@
  * steps, the four knobs), each part sent when the screen has taken the last one, so neither waits for the other.
  *
  * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (the source's knobs; ALGO picks the source
- * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (two rows: FX again), EDIT (colour),
- * ENV (what a step's hit does), SEQ (tempo, length, swing, rate), LFO, ARP (what changes by itself), GLO (settings).
+ * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (four rows, FX again: the effects;
+ * KEY EFFECTS, how the black keys act), EDIT (colour), ENV (what a step's hit does), SEQ (tempo, length, swing,
+ * rate), LFO, ARP (what changes by itself), GLO (settings).
  * SELECT goes along every page and row in turn (WALK; the rule over the knobs shows where); the buttons are short
  * cuts. K1..K4 the page's knobs (a wide value further a detent as they are spun: knob_pace); MASTER the picture's
  * brightness (SETTINGS K4 OFF: none).
@@ -47,9 +48,12 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
-    P_GKEY,                                  /* the GLITCH black key's amount (not lockable: no TARGET either) */
-    P_N, P_NONE = 255                        /* (new ones at the end only: the scenes keep them by number) */
+    P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
+    P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
+                                              * black keys act; not a scene's, the settings' (one for all) */
+    P_NALL, P_NONE = 255
 };
+#define NKEYP (P_NALL - P_N)
 enum { PK_NUM, PK_CENTER, PK_ENUM, PK_TEMPO, PK_DEST };   /* shown as 0..max (+ show), as -64..63, as a name, as
                                                           * BPM, as a parameter's name (0: OFF) */
 typedef struct {
@@ -64,6 +68,9 @@ typedef struct {
 static const char *const PAL_NAME[NPAL] = {"SPECTRUM", "EMBER", "ICE", "ACID", "NEON", "DUSK", "MOSS", "SIGNAL", "DUO",
                                            "MONO"};
 static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
+static const char *const KSTROBE_NAME[3] = {"1/4", "1/8", "1/16"};
+static const char *const KROLL_NAME[3] = {"1/8", "1/16", "1/32"};
+static const char *const KRUSH_NAME[3] = {"x2", "x4", "x8"};
 #define NRATE 8u
 static const char *const RATE_NAME[NRATE] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
 static const float RATE_BEATS[NRATE] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
@@ -78,7 +85,7 @@ static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 
 static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
-static const pdef_t PDEF[P_N] = {
+static const pdef_t PDEF[P_NALL] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0, 1},
     [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME, 0, 1},
     [P_HUE] = {"HUE", 15, 0, PK_NUM, 0, 0, 1},
@@ -134,10 +141,17 @@ static const pdef_t PDEF[P_N] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
-    [P_GKEY] = {"KEY GLITCH", 127, 110, PK_NUM, 0, 0, 0},
+    [P_KSTROBE] = {"STROBE", 2, 2, PK_ENUM, KSTROBE_NAME, 0, 0},   /* (the first ones as they were before them) */
+    [P_KROLL] = {"ROLL", 2, 2, PK_ENUM, KROLL_NAME, 0, 0},
+    [P_KRUSH] = {"RUSH", 2, 1, PK_ENUM, KRUSH_NAME, 0, 0},
+    [P_KSMEAR] = {"SMEAR", 127, 64, PK_NUM, 0, 0, 0},
+    [P_KSHAKE] = {"SHAKE", 127, 64, PK_NUM, 0, 0, 0},
+    [P_KMIRROR] = {"MIRROR", 2, 2, PK_ENUM, MIRROR_NAME + 1, 0, 0},
+    [P_KMOSAIC] = {"MOSAIC", 127, 64, PK_NUM, 0, 0, 0},
+    [P_KGLITCH] = {"GLITCH", 127, 110, PK_NUM, 0, 0, 0},
 };
 
-static uint8_t pv[P_N];                      /* the values (P_S1..P_S4: the current source's, from sv) */
+static uint8_t pv[P_NALL];                    /* the values (P_S1..P_S4: the current source's, from sv) */
 static uint8_t ev[P_N];                      /* this frame's: pv, the playing (or held) step's locks over it */
 static uint8_t sv[SRC_N][4];                 /* each source's own four */
 static uint8_t svb[SRC_N][4];                /* and on layer B (P_B1..P_B4: its current source's, from svb) */
@@ -183,11 +197,13 @@ static void params_default(void)
 enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_GROW, PG_LAYER, PG_N };
 static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS",
                                             "LFO", "GROWTH", "LAYER"};
-#define PG_ROWS 2u
+#define PG_ROWS 4u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_GKEY, P_GLITCH}},
+    [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH},
+               {P_KSTROBE, P_KROLL, P_KRUSH, P_KSMEAR}, {P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH}},   /* (rows 3, 4:
+                                              * KEY EFFECTS, the black keys in their order) */
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
@@ -197,12 +213,12 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 2, 1, 2, 1, 1, 2, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 1, 2, 1, 1, 2, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
-                                  {PG_COLOR, 0}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1},
-                                  {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
+                                  {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_SEQ, 0},
+                                  {PG_LFO, 0}, {PG_LFO, 1}, {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -693,25 +709,36 @@ typedef struct {
     uint8_t show_fps, show_load;             /* in the panel's header */
     uint8_t scene;                           /* the last one stored (the start loads it) */
     uint8_t no_master;                       /* 1: MASTER leaves the picture as it is (K4 OFF) */
+    uint8_t key[NKEYP];                      /* KEY EFFECTS (P_KSTROBE..: pv's, here when stored) */
 } settings_t;
+#define SET_OLD_SZ 8u                        /* (the record before KEY EFFECTS: theirs the defaults) */
 static settings_t set;
 static uint8_t set_dirty;
 static uint32_t master_used;                 /* the picture's brightness from MASTER (4096: full) */
 
-static void settings_load(void)
+static void settings_load(void)               /* (and KEY EFFECTS into pv) */
 {
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.show_fps > 1u || set.show_load > 1u || set.no_master > 1u) {
+    int n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
+    uint32_t k;
+    if ((n != (int)sizeof set && n != (int)SET_OLD_SZ) || set.magic != SET_MAGIC || set.show_fps > 1u
+        || set.show_load > 1u || set.no_master > 1u) {
         set.magic = SET_MAGIC;
         set.show_fps = set.show_load = 0;
         set.scene = set.no_master = 0;
+        n = 0;
     }
     if (set.scene >= NSCENE)                 /* (stored last in 9..16, when there were 16) */
         set.scene = 0;
+    for (k = 0; k < NKEYP; k++)
+        pv[P_N + k] = n == (int)sizeof set && set.key[k] <= PDEF[P_N + k].max ? set.key[k] : PDEF[P_N + k].def;
 }
 
-static void settings_save(void)              /* leaving the page: written if changed (no job outstanding then) */
+static void settings_save(void)              /* leaving the page or row: written if changed (no job outstanding
+                                              * then) */
 {
+    uint32_t k;
+    for (k = 0; k < NKEYP; k++)
+        set.key[k] = pv[P_N + k];
     if (set_dirty && plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0)
         set_dirty = 0;
 }
@@ -1283,9 +1310,9 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     rb_frame_t f;
     beat_advance(dt);
     ev_build();
-    if (fx_held >> FX_ROLL & 1u) {           /* ROLL: its step's hits again each 1/32 (stopped: the base's, at the
-                                              * tempo), the first at once */
-        uint32_t n = (uint32_t)(seq.beat * 8.0f);
+    if (fx_held >> FX_ROLL & 1u) {           /* ROLL: its step's hits again each 1/8, 1/16, 1/32 (KEY EFFECTS;
+                                              * stopped: the base's, at the tempo), the first at once */
+        uint32_t n = (uint32_t)(seq.beat * (float)(2u << pv[P_KROLL]));
         if (n != roll_n) {
             roll_n = n;
             hit_fire(sq.playing ? roll_step : NSTEP, plat_ms());
@@ -1299,10 +1326,12 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         hue_acc += 16.0f;
     {
         uint32_t fl = ev[P_FLASH] * 32u / 127u, fx = fx_held;   /* (FLASH, PUNCH: 0 but for a hit, an LFO) */
-        if ((fx >> FX_STROBE & 1u) && sq.playing && seq.beat * 4.0f - fm_floorf(seq.beat * 4.0f) < 0.5f)
-            fl = 32u;                        /* (white the first half of each 1/16, whatever RATE) */
-        if ((fx >> FX_STROBE & 1u) && !sq.playing)
-            fl = (plat_ms() / 63u & 1u) ? 32u : 0u;
+        if (fx >> FX_STROBE & 1u) {          /* (white the first half of each 1/4, 1/8, 1/16, whatever RATE;
+                                              * stopped: at the tempo) */
+            float b = seq.beat * (float)(1u << pv[P_KSTROBE]);
+            if (b - fm_floorf(b) < 0.5f)
+                fl = 32u;
+        }
         master_used = set.no_master ? 4096u : plat_master();
         palette_build((uint32_t)((int32_t)ev[P_HUE] + (int32_t)hue_acc) & 15u, fx >> FX_BLACK & 1u ? 0u : master_used,
                       fl);
@@ -1310,9 +1339,9 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.src = ev[P_SRC];
     f.frame = frame_no++;
     f.dt = dt * (float)ev[P_SPEED] * (1.0f / 64.0f);
-    if (fx_held >> FX_RUSH & 1u)             /* RUSH: four times as fast; SMEAR: twice; REVERSE: backwards (the
+    if (fx_held >> FX_RUSH & 1u)             /* RUSH: 2, 4, 8 times as fast; SMEAR: twice; REVERSE: backwards (the
                                               * picture's time only: not the beat's, the hues', the LFOs') */
-        f.dt *= 4.0f;
+        f.dt *= (float)(2u << pv[P_KRUSH]);
     if (fx_held >> FX_SMEAR & 1u)
         f.dt *= 2.0f;
     if (fx_held >> FX_REVERSE & 1u)
@@ -1339,20 +1368,24 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         h ^= h >> 13;
         h *= 2246822519u;
         h ^= h >> 16;
-        f.shake_x = (int8_t)((int32_t)(h % 33u) - 16);
-        f.shake_y = (int8_t)((int32_t)(h >> 8 & 15u) + (int32_t)(h >> 12 & 3u) - 9);
+        f.shake_x = (int8_t)(((int32_t)(h % 33u) - 16) * (int32_t)pv[P_KSHAKE] / 64);   /* (64: as far as
+                                              * 16 across, 9 down; 127 twice that) */
+        f.shake_y = (int8_t)(((int32_t)(h >> 8 & 15u) + (int32_t)(h >> 12 & 3u) - 9) * (int32_t)pv[P_KSHAKE] / 64);
     }
-    if (fx_held >> FX_SMEAR & 1u) {          /* SMEAR: long trails, drawn in and round (and the picture faster) */
-        f.fb_amt = 124;
-        f.fb_zoom = 92;
-        f.fb_rot = 80;
+    if (fx_held >> FX_SMEAR & 1u) {          /* SMEAR: long trails, drawn in and round (and the picture faster);
+                                              * KEY EFFECTS' SMEAR how much (64: trails 124, in 92, round 80) */
+        uint32_t a = pv[P_KSMEAR], fb = 96u + a * 28u / 64u;
+        f.fb_amt = (uint8_t)(fb > 126u ? 126u : fb);
+        f.fb_zoom = (uint8_t)(64u + a * 28u / 64u);
+        f.fb_rot = (uint8_t)(64u + a * 16u / 64u);
     }
-    if (fx_held >> FX_MIRROR & 1u)
-        f.mirror = 3;
-    if (fx_held >> FX_MOSAIC & 1u)
-        f.mosaic = f.mosaic > 64u ? f.mosaic : 64u;
-    if ((fx_held >> FX_GLITCH & 1u) && f.glitch < ev[P_GKEY])
-        f.glitch = ev[P_GKEY];               /* (as much as KEY GLITCH, never less than GLITCH) */
+    if (fx_held >> FX_MIRROR & 1u)           /* (KEY EFFECTS' MIRROR, MOSAIC, GLITCH: how; never less than the
+                                              * EFFECTS knobs') */
+        f.mirror = (uint8_t)(pv[P_KMIRROR] + 1u);
+    if ((fx_held >> FX_MOSAIC & 1u) && f.mosaic < pv[P_KMOSAIC])
+        f.mosaic = pv[P_KMOSAIC];
+    if ((fx_held >> FX_GLITCH & 1u) && f.glitch < pv[P_KGLITCH])
+        f.glitch = pv[P_KGLITCH];
     if (fx_held >> FX_FREEZE & 1u)
         return;                              /* the picture held (the palette still moves) */
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
@@ -1663,7 +1696,7 @@ static void out_flush(void)
 static uint32_t shown_val(uint32_t p)        /* the panel's value: the held step's, or the base */
 {
     int32_t s = show_step();
-    return s < 0 ? pv[p] : step_val((uint32_t)s, p);
+    return s < 0 || p >= P_N ? pv[p] : step_val((uint32_t)s, p);
 }
 
 static const char *pname(uint32_t p)         /* a knob's name: the (shown) source's own for P_S1..P_S4, B's */
@@ -1717,7 +1750,7 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
  * a little brighter */
 static void draw_rule(void)
 {
-    const char *ctx = 0, *name = PAGE_NAME[ui.page];
+    const char *ctx = 0, *name = ui.page == PG_FX && ui.row >= 2u ? "KEY EFFECTS" : PAGE_NAME[ui.page];
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
     if (ui.page == PG_LAYER)
@@ -2226,7 +2259,7 @@ static void draw_settings(void)              /* the picture goes on under the wo
 /* ------------------------------------------------------------------- input --- */
 static void page_to(uint32_t pg, uint32_t row)
 {
-    if (ui.page == PG_SET && pg != PG_SET)
+    if (set_dirty && (pg != ui.page || row != ui.row))   /* (SETTINGS, KEY EFFECTS) */
         settings_save();
     ui.reset = 0;
     ui.touch = 0;                            /* (the header's layers: the new page's) */
@@ -2371,6 +2404,8 @@ static void knob_turn(uint32_t k, int32_t d)
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
     if (PDEF[p].lock)
         lane_set(p);
+    if (p >= P_N)                            /* KEY EFFECTS: the settings' */
+        set_dirty = 1;
     if (p == P_LENGTH || p == P_SWING || p == P_RATE)
         seq_set();
     scr.ui_dirty |= UI_KNOBS | (p == P_LENGTH ? UI_STEPS : 0u) | (p == P_AUTO ? UI_HEAD : 0u);
@@ -2771,7 +2806,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "row"))
         *got = (int)ui.row;
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
-        *got = pv[(uint32_t)atoi(what + 1) % P_N];
+        *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')
         *got = ev[(uint32_t)atoi(what + 1) % P_N];
     else if (!strcmp(what, "pics"))

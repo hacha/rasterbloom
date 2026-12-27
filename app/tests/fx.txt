@@ -63,11 +63,65 @@ key b8 up
 key b10 up
 wait 50
 expect fx 0
-# KEY GLITCH (FX row 2 K3): how much GLITCH the key gives (110 at first; not less than GLITCH itself)
+# KEY EFFECTS (FX rows 3, 4; p55..p62): STROBE 1/16, ROLL 1/32, RUSH x4, SMEAR 64, SHAKE 64, MIRROR QUAD, MOSAIC 64,
+# GLITCH 110 at first (as before them)
 tap FX
 wait 50
 expect page 2
 expect row 1
-expect p55 110
-turn K3 -40
-expect p55 70
+tap FX
+wait 50
+expect row 2
+shot fx-keys1.png
+expect p55 2
+expect p56 2
+expect p57 1
+expect p58 64
+tap FX
+wait 50
+expect row 3
+expect p59 64
+expect p60 2
+expect p61 64
+expect p62 110
+shot fx-keys2.png
+# MIRROR SIDE, GLITCH 70: the keys so, GLITCH not less than the EFFECTS knob
+turn K2 -2
+turn K4 -40
+wait 50
+expect p60 0
+expect p62 70
+key b8 down
+key b10 down
+wait 50
+shot fx-key-side.png
+key b8 up
+key b10 up
+# not a scene's: a scene picked, RESET, a power off and on, they stay; nor does a change mark the scene changed
+tap HOME
+wait 50
+turn PRESET 1
+wait 400
+expect scene 1
+expect p60 0
+expect p62 70
+turn PRESET -1
+wait 400
+expect scene 0
+reboot
+wait 2300
+expect p60 0
+expect p62 70
+expect p55 2
+tap GLO
+wait 50
+turn K3 1
+press SAVE
+wait 800
+release SAVE
+wait 100
+expect p60 0
+expect p62 70
+tap FX
+wait 50
+expect page 2

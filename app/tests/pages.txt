@@ -1,4 +1,4 @@
-# The pages and their knobs: HOME, SEL (the source's), FX (two rows: FX again), EDIT (colour); SELECT along every
+# The pages and their knobs: HOME, SEL (the source's), FX (four rows: FX again), EDIT (colour); SELECT along every
 # page; ALGO the source from any page; the camera gets frames
 wait 600
 expect vframes 1
@@ -26,7 +26,7 @@ turn ALGO -1
 wait 50
 expect src 0
 expect p6 74
-# FX: row 1 ZOOM ROTATE FEEDBACK TRAIL HUE; row 2 MIRROR MOSAIC - GLITCH
+# FX: row 1 ZOOM ROTATE FEEDBACK TRAIL HUE; row 2 MIRROR MOSAIC - GLITCH; rows 3, 4 KEY EFFECTS; FX again round
 tap FX
 wait 50
 expect page 2
@@ -40,9 +40,21 @@ expect row 1
 turn K1 1
 wait 50
 expect p13 1
-# SELECT: one road through every page and row (FX 2/2 -> 1/2 -> 2/2 -> COLOUR; from the right end SETTINGS, GROWTH 2/2
-# and 1/2, LFO 2/2 and 1/2, SEQUENCE (one row), HIT), stopping at its ends: far left
-# HOME, far right SETTINGS
+tap FX
+wait 50
+expect row 2
+tap FX
+wait 50
+expect row 3
+tap FX
+wait 50
+expect row 0
+tap FX
+wait 50
+expect row 1
+# SELECT: one road through every page and row (FX 2/4 -> 1/4 -> 2/4 -> 3/4 -> 4/4 -> COLOUR; from the right end
+# SETTINGS, GROWTH 2/2 and 1/2, LFO 2/2 and 1/2, SEQUENCE (one row), HIT), stopping at its ends: far left HOME, far
+# right SETTINGS
 turn SELECT -1
 wait 50
 expect page 2
@@ -50,6 +62,12 @@ expect row 0
 turn SELECT 1
 wait 50
 expect row 1
+turn SELECT 1
+wait 50
+expect row 2
+turn SELECT 1
+wait 50
+expect row 3
 turn SELECT 1
 wait 50
 expect page 3

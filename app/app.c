@@ -1824,7 +1824,7 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 {
     if (PDEF[p].kind == PK_TEMPO)
         return (uint32_t)(pat.bpm10 - 400u) * 52u / 2000u;
-    return shown_val(p) * 52u / PDEF[p].max;
+    return named_pos(p, shown_val(p)) * 52u / PDEF[p].max;   /* (a source: its place in the knob's order) */
 }
 
 /* the rule over the knobs (as HYP-1's, PaperLagoon's): at its left what the page needs saying (LAYER: B not drawn),
@@ -2112,7 +2112,8 @@ static void ui_draw(uint32_t part)
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
                 if (ofs)
-                    cv_rect(x + (int32_t)(step_base((uint32_t)st, pp) * 51u / PDEF[pp].max), 58, 1, 8, C_GRAY);
+                    cv_rect(x + (int32_t)(named_pos(pp, step_base((uint32_t)st, pp)) * 51u / PDEF[pp].max), 58, 1, 8,
+                            C_GRAY);
             }
         }
         cv_blit(0, PIC_H + 36u);

@@ -724,7 +724,7 @@ static void gates_prepare(float dt)
     int32_t i;
     T->pos = wrap(T->pos + dt * (float)SP[0] * 0.03f / gap, 16.0f);
     T->turn = wrap(T->turn + dt * tw * 1.5f, TAU);
-    T->sway = wrap(T->sway + dt * (0.3f + (float)SP[0] * 0.006f), TAU);
+    T->sway = wrap(T->sway + dt * (0.3f + (float)SP[0] * 0.006f), TAU * 5.0f);   /* (5 turns: 0.8 of it whole too) */
     g0 = (uint32_t)T->pos;
     fr = T->pos - (float)g0;
     step = TAU / (float)sides;
@@ -732,7 +732,9 @@ static void gates_prepare(float dt)
     for (i = (int32_t)NGATE - 1; i >= 0; i--) {   /* far to near */
         float z = gap * ((float)i + 1.0f - fr), b = 1.0f - z / zfar, iz;
         float rot = T->turn + tw * z * 0.5f + 1.5707963f + step * 0.5f;   /* (64: a flat top) */
-        float ox = 0.3f * fm_sinf(0.45f * z + T->sway), oy = 0.22f * fm_cosf(0.35f * z + T->sway * 0.8f);
+        float ox = 0.3f * (fm_sinf(0.45f * z + T->sway) - fm_sinf(T->sway));   /* (the sway 0 at the eye: the
+                                                                         * near frames round it, off the screen) */
+        float oy = 0.22f * (fm_cosf(0.35f * z + T->sway * 0.8f) - fm_cosf(T->sway * 0.8f));
         uint32_t hue = ((g0 + (uint32_t)i + 1u) * 3u) & 15u;
         if (z < 0.3f)
             continue;
@@ -770,8 +772,10 @@ static void tile_one(float cx, float cy, const float *vx, const float *vy, uint3
                      float dx, float dy, float ph, uint32_t hue)
 {
     float p = kw * ((cx - (float)CX) * dx + (cy - (float)CY) * dy) - ph, ang = amt * (0.5f - 0.5f * fm_cosf(p));
-    float ca = fm_cosf(ang), sq = 1.0f - ca, tx[3], ty[3], ux[6], uy[6];
+    float ca = fm_cosf(ang), sq = 1.0f - ca, tx[3], ty[3], ux[6], uy[6], m = fm_fabsf(vx[0]) + fm_fabsf(vy[0]);
     uint32_t k;
+    if (cx < -m || cx > (float)FB_W + m || cy < -m || cy > (float)FB_H + m)
+        return;                              /* (off the screen: the finest hexagons within PL_MAX) */
     for (k = 0; k < nv; k++) {               /* squashed across the wave's front: turned that far */
         float o = vx[k] * dx + vy[k] * dy;
         ux[k] = cx + (vx[k] - sq * o * dx) * 0.86f;

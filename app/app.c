@@ -1516,7 +1516,8 @@ static void intro_name(void)                 /* the name, its letters in the pal
     }
     if (k > 1u)
         in_blocks(k);
-    if (IN_BLK[intro.step] <= 2u) {
+    if (IN_BLK[intro.step] <= 2u && !(APP_VERSION[0] == 'D' && APP_VERSION[1] == 'E' && APP_VERSION[2] == 'V'
+                                      && !APP_VERSION[3])) {   /* (a release's: not a build's own DEV) */
         int32_t w = text_w(&FONT_XS, APP_VERSION);
         cv_text((240 - w) / 2, 44, &FONT_XS, APP_VERSION, C_GRAY);
     }

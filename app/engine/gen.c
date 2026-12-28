@@ -1155,12 +1155,14 @@ static void wire_prepare(float dt)
 /* ----------------------------------------------------------------- stars --- */
 /* stars streaming out of the middle at the eye: each at a fixed place in a long tube, its distance from the phase
  * (no state but the phase: backwards too), a new place a lap; a streak back along its way (STREAK), a spiral and a
- * spin (TWIST, 64 still). Far ones fade in; at the eye a star is off the screen */
-#define NST 240u
+ * spin (TWIST, 64 still). Far ones fade in; at the eye a star is off the screen. The lap is longer than the tube by
+ * the longest streak: a star goes round only once its tail has passed the eye too */
+#define NST 320u
 #define ST_Z 6.0f
+#define ST_LAP 8.2f
 #define ST_NEAR 0.25f
 typedef struct {
-    float pos, roll;                         /* pos: round ST_Z, a lap a turn of it */
+    float pos, roll;                         /* pos: round ST_LAP, a lap a turn of it */
     uint32_t lap;
 } sta_t;
 static sta_t sz_[2];
@@ -1178,26 +1180,26 @@ static void stars_prepare(float dt)
     sta_t *T = &sz_[LY];
     float tw = ((float)SP[1] - 64.0f) * (1.0f / 64.0f), L = 0.12f + (float)SP[3] * (2.0f / 127.0f);
     float focal = (float)FB_H * 1.1f;
-    uint32_t n = 24u + (uint32_t)SP[2] * 216u / 127u, i;
+    uint32_t n = 32u + (uint32_t)SP[2] * 288u / 127u, i;
     T->pos += dt * (float)SP[0] * 0.035f;
-    while (T->pos >= ST_Z) {
-        T->pos -= ST_Z;
+    while (T->pos >= ST_LAP) {
+        T->pos -= ST_LAP;
         T->lap++;
     }
     while (T->pos < 0.0f) {
-        T->pos += ST_Z;
+        T->pos += ST_LAP;
         T->lap--;
     }
     T->roll = wrap(T->roll + dt * tw * 1.2f, TAU);
     pl_n = 0;
     for (i = 0; i < n; i++) {
-        float q = T->pos + st_o[i] * ST_Z, z, zt, a, r, ah, at, b, w;
+        float q = T->pos + st_o[i] * ST_LAP, z, zt, a, r, ah, at, b, w;
         uint32_t lap = T->lap, salt;
-        if (q >= ST_Z) {
-            q -= ST_Z;
+        if (q >= ST_LAP) {
+            q -= ST_LAP;
             lap++;
         }
-        z = ST_Z - q;
+        z = ST_Z - q;                        /* (down to ST_Z - ST_LAP: past the eye, the tail following) */
         zt = z + L;
         if (zt < ST_NEAR)
             continue;
@@ -1294,15 +1296,20 @@ static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             } else if (bh) {                 /* a wall where the ray comes in, then the roof if under the eye */
                 float yt = (float)CT_HOR - (h - CT_EYE) * focal / t, u, rows = t / focal;
                 int32_t top = yt < 0.0f ? 0 : (int32_t)(yt + 0.5f), v, dv, wcol, lit;
-                uint32_t hue = bh >> 16 & 15u, wall, win, inband;
+                uint32_t hue = bh >> 16 & 15u, wall, win, dark, inband;
                 fog = 1.0f - t * (1.0f / CT_FAR);
                 fog *= fog;
                 u = side ? camz + dz * t : camx + dx * t;   /* (along the wall: a side's z, a front's x) */
                 u = (u - fm_floorf(u)) * 3.0f;
                 wcol = (int32_t)u;
                 inband = u - (float)wcol > 0.22f && u - (float)wcol < 0.78f && t < 10.0f;
-                wall = (uint32_t)(fog * (side ? 4.0f : 6.0f) + 0.5f);
-                win = (uint32_t)(fog * (t < 10.0f ? 15.0f : 7.0f) + 0.5f);
+                {                            /* far off, one even shade; the windows coming in from 10 to 7 */
+                    float wl = fog * (side ? 4.0f : 6.0f), av = wl + fog * 3.5f;
+                    float k = fm_clampf((10.0f - t) * (1.0f / 3.0f), 0.0f, 1.0f);
+                    wall = (uint32_t)(av + (wl - av) * k + 0.5f);
+                    win = (uint32_t)(av + (fog * 15.0f - av) * k + 0.5f);
+                    dark = (uint32_t)(av + (wl + 1.0f - av) * k + 0.5f);
+                }
                 v = (int32_t)((CT_EYE + ((float)CT_HOR - ((float)cur - 0.5f)) * rows) * 4.0f * 65536.0f);
                 dv = (int32_t)(rows * 4.0f * 65536.0f);
                 for (y = cur - 1; y >= top; y--, v += dv) {   /* (up the wall: v, the floors from the ground, Q16) */
@@ -1310,9 +1317,8 @@ static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                     if (inband && (v & 0xFFFF) > 0x4000 && (v & 0xFFFF) < 0xC000) {
                         lit = (int32_t)(hash32(bh + (uint32_t)(v >> 16) * 0x632BE5ABu + (uint32_t)wcol * 0x9E3779B9u)
                                         & 3u);
-                        s = lit ? win : wall + 1u;
-                    } else if (!inband && t >= 10.0f)
-                        s = wall + (win >> 1);
+                        s = lit ? win : dark;
+                    }
                     col[(uint32_t)y * FB_W] = (uint8_t)((s > 15u ? 15u : s) << 4 | hue);
                 }
                 if (top < cur)
@@ -1356,11 +1362,37 @@ static void dist_init(void)
             md[y][x] = (uint16_t)(fm_sqrtf((float)(x * x + y * y)) * 16.0f + 0.5f);
 }
 
-static inline uint32_t dist_at(int32_t dx, int32_t dy)   /* (whole pixels, clamped to the table) */
+typedef struct {
+    const uint16_t *r0, *r1;                 /* the two table rows round an offset down */
+    int32_t fy;                              /* how far between them, 1/16 */
+} drow_t;
+
+static inline drow_t dist_row(int32_t dy)    /* (1/16 pixels) */
 {
-    dx = dx < 0 ? -dx : dx;
-    dy = dy < 0 ? -dy : dy;
-    return md[dy >= (int32_t)FB_H ? FB_H - 1u : (uint32_t)dy][dx >= (int32_t)FB_W ? FB_W - 1u : (uint32_t)dx];
+    uint32_t a = (uint32_t)(dy < 0 ? -dy : dy), iy = a >> 4;
+    drow_t r;
+    r.fy = (int32_t)(a & 15u);
+    if (iy > FB_H - 2u) {
+        iy = FB_H - 2u;
+        r.fy = 15;
+    }
+    r.r0 = md[iy];
+    r.r1 = md[iy + 1u];
+    return r;
+}
+
+static inline uint32_t dist_q4(const drow_t *r, int32_t dx)   /* the distance (1/16 px) to an offset (1/16 px) across
+                                                                * on row r, between the table's points */
+{
+    uint32_t a = (uint32_t)(dx < 0 ? -dx : dx), ix = a >> 4;
+    int32_t fx = (int32_t)(a & 15u), d0, d1;
+    if (ix > FB_W - 2u) {
+        ix = FB_W - 2u;
+        fx = 15;
+    }
+    d0 = r->r0[ix] + (((int32_t)r->r0[ix + 1u] - (int32_t)r->r0[ix]) * fx >> 4);
+    d1 = r->r1[ix] + (((int32_t)r->r1[ix + 1u] - (int32_t)r->r1[ix]) * fx >> 4);
+    return (uint32_t)(d0 + ((d1 - d0) * r->fy >> 4));
 }
 
 /* ----------------------------------------------------------------- moire --- */
@@ -1369,7 +1401,8 @@ static inline uint32_t dist_at(int32_t dx, int32_t dy)   /* (whole pixels, clamp
  * move, SCALE the rings' spacing. The hue follows the bands (the two phases' difference) */
 typedef struct {
     float ph, m[3];
-    int32_t cx[3], cy[3], k, lx, ly, l2x, l2y;   /* k: the rings' phase a 1/16 pixel (Q12); lines: Q8 a pixel */
+    int32_t cx[3], cy[3], k, lx, ly, l2x, l2y;   /* the centres (1/16 px); k: the rings' phase a 1/16 pixel (Q12);
+                                                 * lines: Q8 a pixel */
     uint32_t p, form;
 } moi_t;
 static moi_t mo[2];
@@ -1387,8 +1420,8 @@ static void moire_prepare(float dt)
     T->form = (uint32_t)SP[3] * 4u / 128u;
     for (i = 0; i < 3u; i++) {               /* the centres round the middle, a third (two: a half) apart */
         float o = (float)i * (T->form == 1u ? TAU / 3.0f : TAU / 2.0f);
-        T->cx[i] = (int32_t)CX + (int32_t)(sp * 70.0f * fm_cosf(T->m[0] + o));
-        T->cy[i] = (int32_t)CY + (int32_t)(sp * 38.0f * fm_sinf(T->m[1] + o));
+        T->cx[i] = (int32_t)(((float)CX + sp * 70.0f * fm_cosf(T->m[0] + o)) * 16.0f);
+        T->cy[i] = (int32_t)(((float)CY + sp * 38.0f * fm_sinf(T->m[1] + o)) * 16.0f);
     }
     T->k = (int32_t)(65536.0f / per);
     th = T->m[2];
@@ -1412,23 +1445,23 @@ static void moire_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     for (y = first_unit(a, part, n); y < b; y += n) {
         uint8_t *o = G + y * FB_W;
         int32_t dy = (int32_t)y - (int32_t)CY, l1 = ((0 - (int32_t)CX) * T->lx + dy * T->ly),
-                l2 = ((0 - (int32_t)CX) * T->l2x + dy * T->l2y);
-        for (x = 0; x < FB_W; x++, l1 += T->lx, l2 += T->l2x) {
+                l2 = ((0 - (int32_t)CX) * T->l2x + dy * T->l2y), x16 = 0;
+        drow_t d0 = dist_row((int32_t)y * 16 - T->cy[0]), d1 = dist_row((int32_t)y * 16 - T->cy[1]),
+               d2 = dist_row((int32_t)y * 16 - T->cy[2]);
+        for (x = 0; x < FB_W; x++, l1 += T->lx, l2 += T->l2x, x16 += 16) {
             uint32_t p1, p2, s;
             if (T->form <= 2u)
-                p1 = (uint32_t)((int32_t)(dist_at((int32_t)x - T->cx[0], (int32_t)y - T->cy[0]) * (uint32_t)T->k >> 12)
-                                - (int32_t)T->p);
+                p1 = (uint32_t)((int32_t)(dist_q4(&d0, x16 - T->cx[0]) * (uint32_t)T->k >> 12) - (int32_t)T->p);
             else
                 p1 = (uint32_t)((l1 >> 8) - (int32_t)T->p);
             if (T->form <= 1u)
-                p2 = (uint32_t)((int32_t)(dist_at((int32_t)x - T->cx[1], (int32_t)y - T->cy[1]) * (uint32_t)T->k >> 12)
-                                - (int32_t)T->p);
+                p2 = (uint32_t)((int32_t)(dist_q4(&d1, x16 - T->cx[1]) * (uint32_t)T->k >> 12) - (int32_t)T->p);
             else
                 p2 = (uint32_t)((l2 >> 8) - (int32_t)T->p);
             s = tri16(p1) * tri16(p2);
             if (T->form == 1u) {
-                uint32_t r3 = dist_at((int32_t)x - T->cx[2], (int32_t)y - T->cy[2]);
-                uint32_t p3 = (uint32_t)((int32_t)(r3 * (uint32_t)T->k >> 12) - (int32_t)T->p);
+                uint32_t p3 = (uint32_t)((int32_t)(dist_q4(&d2, x16 - T->cx[2]) * (uint32_t)T->k >> 12)
+                                         - (int32_t)T->p);
                 s = s * tri16(p3) / 12u;
                 p2 = (p2 + p3) >> 1;
             }
@@ -1508,8 +1541,11 @@ static void maze_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             } else {
                 ax = rx - T->h16; ay = ry + T->h16; bx = rx + T->h16; by = ry - T->h16;
             }
-            da = (int32_t)dist_at((ax + 8) >> 4, (ay + 8) >> 4) - T->h16;
-            db = (int32_t)dist_at((bx + 8) >> 4, (by + 8) >> 4) - T->h16;
+            {
+                drow_t ra = dist_row(ay), rb = dist_row(by);
+                da = (int32_t)dist_q4(&ra, ax) - T->h16;
+                db = (int32_t)dist_q4(&rb, bx) - T->h16;
+            }
             da = da < 0 ? -da : da;
             db = db < 0 ? -db : db;
             d = da < db ? da : db;

@@ -14,16 +14,19 @@ wait 2000
 key b6 up
 key b10 up
 expect vover 0
-# and a second layer on it: PLASMA, every knob up, in DIFF (edges where the two meet), with SMEAR and GLITCH
-tap SEL
-turn K1 2
-turn K2 2
-turn K3 31
-tap SEL
-turn K1 127
-turn K2 127
-turn K3 127
-turn K4 127
+# and a second layer on it: PLASMA, every knob up, in DIFF (edges where the two meet), all of it, with SMEAR and
+# GLITCH (p38 B SOURCE, p39..p42 its knobs, p43 BLEND, p44 MIX)
+bsrc 2
+set 39 127
+set 40 127
+set 41 127
+set 42 127
+set 43 2
+set 44 127
+wait 100
+expect p38 2
+expect p43 2
+expect p44 127
 wait 3000
 expect vover 0
 key b6 down

@@ -18,11 +18,11 @@ expect page 1
 turn K2 2
 wait 50
 expect p6 74
-turn ALGO 4
+turn ALGO 6
 wait 50
 expect src 1
 expect p6 50
-turn ALGO -4
+turn ALGO -6
 wait 50
 expect src 0
 expect p6 74

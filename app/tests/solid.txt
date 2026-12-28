@@ -1,6 +1,6 @@
 # The solid at a few moments (pictures only): ./build.sh --host, then
 #   app/build/host/rasterbloom_host app/tests/solid.txt app/build/shots
-turn ALGO -2
+src 3
 expect src 3
 wait 300
 shot solid-a.png

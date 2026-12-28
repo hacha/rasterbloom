@@ -17,6 +17,14 @@ expect src 7
 wait 800
 shot gates.png
 turn ALGO 1
+expect src 9
+wait 800
+shot city.png
+turn ALGO 1
+expect src 10
+wait 800
+shot stars.png
+turn ALGO 1
 expect src 1
 wait 800
 shot plasma.png
@@ -29,6 +37,14 @@ expect src 8
 wait 800
 shot tiles.png
 turn ALGO 1
+expect src 11
+wait 800
+shot moire.png
+turn ALGO 1
+expect src 12
+wait 800
+shot maze.png
+turn ALGO 1
 expect src 3
 wait 800
 shot solid.png
@@ -36,8 +52,16 @@ turn ALGO 1
 expect src 6
 wait 800
 shot shards.png
+turn ALGO 1
+expect src 13
+wait 800
+shot crystal.png
+turn ALGO 1
+expect src 14
+wait 800
+shot wire.png
 # the solid with feedback, turning trails
-turn ALGO -1
+turn ALGO -3
 expect src 3
 tap FX
 turn K3 30
@@ -45,7 +69,7 @@ turn K2 10
 wait 1500
 shot solid-feedback.png
 # the tunnel, mirrored four ways, a mosaic, glitch
-turn ALGO 2
+turn ALGO 4
 expect src 0
 tap FX
 turn K1 2

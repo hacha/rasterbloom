@@ -225,11 +225,11 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
-| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES |
-| 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS |
+| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE |
+| 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE |
 
-立体のソースと GATES は背景が黒いため、レイヤー B に使うと、多くの重ね方でまわりに A が見えます（下の「レイヤー B」）。
+立体のソース、GATES、STARS、MAZE は背景が黒く、CITY は空が黒いため、レイヤー B に使うと、多くの重ね方でまわりに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
@@ -237,6 +237,8 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![濃紺の空の下に朱色の丘が続き、手前は白っぽい斜面](img/src-terrain.png "TERRAIN")
 ![暗い背景に、色とりどりの線でできた床と天井が奥へ続く](img/src-grid.png "GRID")
 ![黒い背景に、朱色や緑の四角い枠が奥へ重なって続く](img/src-gates.png "GATES")
+![黒い空の下、大通りの両側に青や橙や緑のビルが並び、窓に明かりがともる](img/src-city.png "CITY")
+![黒い背景に、色とりどりの光の筋が中心から外へ伸びる](img/src-stars.png "STARS")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -244,28 +246,38 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | TERRAIN | SPEED・HEIGHT・TURN・HAZE | 丘の上を飛ぶ眺め。HEIGHT で丘が高くなり、TURN で向きを変え（64 で直進）、HAZE で遠くがかすむ |
 | GRID | SPEED・TURN・DENSITY・HEIGHT | 格子の床と天井。TURN で回り（64 で静止）、DENSITY で線が密になり、HEIGHT で床と天井が離れる |
 | GATES | SPEED・TWIST・GAP・FORM | 枠が次々に手前へ流れてくる通路。枠のあいだは黒い。TWIST で枠が回り（64 で静止）、GAP で枠の間隔が開き、FORM で枠の形が三角、四角、六角、八角の順に変わる |
+| CITY | SPEED・HEIGHT・TURN・DENSITY | 夜の街の大通りを低く飛ぶ眺め。両側のビルには明かりのついた窓が並ぶ。HEIGHT でビルが高くなり、TURN で見る向きを変え（64 で正面）、DENSITY で区画を埋めるビルが増える |
+| STARS | SPEED・TWIST・COUNT・STREAK | 中心からこちらへ流れてくる星。背景は黒い。TWIST で流れが渦を巻いて回り（64 で静止）、COUNT で星が増え、STREAK で尾が長くなる |
 
 ### 模様
 
 ![黒地の上で、水色・ピンク・黄の輪郭をもつ斑点がうねる](img/src-plasma.png "PLASMA")
 ![波打つ縞が並び、縁に虹色がにじむ](img/src-waves.png "WAVES")
 ![黒い地に六角形のタイルが並び、いくつかは裏返る途中で細く見える](img/src-tiles.png "TILES")
+![黒い地に、重なった輪が色とりどりの干渉の模様を作る](img/src-moire.png "MOIRE")
+![黒い背景に、色とりどりの曲がった帯がつながって広がる](img/src-maze.png "MAZE")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
 | PLASMA | SPEED・SCALE・WARP・BANDS | うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える |
 | WAVES | SPEED・ACROSS・DOWN・BEND | 交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる |
 | TILES | SPEED・SCALE・FLIP・FORM | 敷き詰めたタイルが、流れる波に合わせて裏返る。裏は別の色。SCALE でタイルが細かくなり、FLIP で裏返る深さが増え（0 で平らなまま）、FORM で三角、四角、六角の順に変わる |
+| MOIRE | SPEED・SCALE・SPREAD・FORM | 細かい輪を重ねると現れる干渉の縞。SCALE で輪が細かくなり、SPREAD で輪の中心が離れて縞が増え（0 では輪のまま）、FORM で 2 組の輪、3 組の輪、輪と直線、2 組の直線の順に変わる |
+| MAZE | SPEED・SCALE・WIDTH・CHANGE | 四分の一の円弧を描いたタイルがつながってできる、曲がりくねった帯。背景は黒い。SCALE でタイルが細かくなり、WIDTH で帯が太くなり、CHANGE でときどきタイルが回って道筋が変わる（0 で変わらない） |
 
 ### 立体
 
 ![黒い背景に浮かぶ、色とりどりの平らな面でできたリング](img/src-solid.png "SOLID")
 ![黒い背景に、色とりどりの細い三角の破片が集まって浮かぶ](img/src-shards.png "SHARDS")
+![黒い背景に浮かぶ、色とりどりの面でできた立体](img/src-crystal.png "CRYSTAL")
+![黒い背景に、白、緑、紫の線でできた立体が入れ子になって浮かぶ](img/src-wire.png "WIRE")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
 | SOLID | SPIN・SIZE・WOBBLE・TILT | 黒い背景で回るリング。残像がよく映える。SIZE で大きく、WOBBLE で波打ち、TILT は 64 から左右に回すと回転が加わる |
 | SHARDS | SPEED・SPREAD・COUNT・SIZE | 回る破片の群れ。SPREAD で散らばり（0 でひとつの塊）、COUNT で数が増え、SIZE で破片が大きくなる |
+| CRYSTAL | SPIN・SIZE・SPIKE・FORM | 回る正多面体。SIZE で大きくなり、SPIKE で各面が尖って突き出て星の形になり、FORM で面の数が 4、6、8、12、20 の順に変わる |
+| WIRE | SPIN・SIZE・COPIES・FORM | 線だけでできた立体が入れ子になり、それぞれ別の向きに回る。SIZE で大きくなり、COPIES で数が決まり（1〜6 個）、FORM で面の数が 4、6、8、12、20 の順に変わる |
 
 ### レイヤー B
 

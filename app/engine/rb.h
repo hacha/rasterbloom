@@ -20,7 +20,7 @@
 #define FB_N (FB_W * FB_H)
 
 enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_SHARDS, SRC_GATES, SRC_TILES,
-       SRC_N };                              /* (new ones at the end: the scenes keep them by number) */
+       SRC_CITY, SRC_STARS, SRC_MOIRE, SRC_MAZE, SRC_CRYSTAL, SRC_WIRE, SRC_N };                              /* (new ones at the end: the scenes keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
 extern const char *const SRC_KNOB[SRC_N][4];   /* the source's four knobs */
 extern const uint8_t SRC_ORDER[SRC_N];       /* the order the knobs go through them: by kind (spaces, patterns,

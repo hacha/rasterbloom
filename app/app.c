@@ -165,7 +165,8 @@ static uint8_t svb[SRC_N][4];                /* and on layer B (P_B1..P_B4: its 
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
     {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50}, {40, 30, 20, 40},
-    {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100},
+    {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100}, {50, 70, 64, 90}, {60, 64, 100, 40}, {40, 70, 60, 0},
+    {40, 60, 60, 50}, {50, 75, 60, 110}, {40, 70, 60, 40},
 };
 static uint8_t SRC_RANK[SRC_N];              /* a source's place in SRC_ORDER (app_init) */
 
@@ -2883,6 +2884,20 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         sim_oldhit[3] = (uint8_t)atoi(d);
     } else if (!strcmp(cmd, "oldhitlock")) {
         sim_oldlk[0] = atoi(a), sim_oldlk[1] = atoi(b), sim_oldlk[2] = atoi(c);
+    }
+    else if (!strcmp(cmd, "src")) {         /* `src N`: SOURCE to source N (its number), as ALGORITHM would */
+        src_set((uint32_t)atoi(a));
+        lane_set(P_SRC);
+        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    } else if (!strcmp(cmd, "set")) {        /* `set N V`: parameter N to V (not SOURCE, B SOURCE: src, bsrc) */
+        uint32_t pn = (uint32_t)atoi(a);
+        if (pn < P_N && pn != P_SRC && pn != P_BSRC)
+            pv[pn] = (uint8_t)clamp(atoi(b), 0, (int32_t)PDEF[pn].max);
+        scr.ui_dirty |= UI_ALL;
+    } else if (!strcmp(cmd, "bsrc")) {       /* `bsrc N`: B SOURCE to N (0 OFF, else source N - 1) */
+        bsrc_set((uint32_t)atoi(a));
+        lane_set(P_BSRC);
+        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
     }
     else if (!strcmp(cmd, "rates")) {        /* `rates USB LCD CPU0 CPU1`: the header's, as a device shows them (tenths,
                                               * %; till the next second's) */

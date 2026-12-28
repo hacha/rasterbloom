@@ -1,5 +1,5 @@
 # WAVES (pictures only): plain, then bent
-turn ALGO -4
+src 5
 expect src 5
 tap SEL
 wait 800

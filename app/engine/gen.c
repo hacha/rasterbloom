@@ -11,7 +11,7 @@
 #include "rb.h"
 
 const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES", "SHARDS", "GATES",
-                                     "TILES"};
+                                     "TILES", "CITY", "STARS", "MOIRE", "MAZE", "CRYSTAL", "WIRE"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
@@ -22,10 +22,16 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "SPREAD", "COUNT", "SIZE"},
     {"SPEED", "TWIST", "GAP", "FORM"},
     {"SPEED", "SCALE", "FLIP", "FORM"},
+    {"SPEED", "HEIGHT", "TURN", "DENSITY"},
+    {"SPEED", "TWIST", "COUNT", "STREAK"},
+    {"SPEED", "SCALE", "SPREAD", "FORM"},
+    {"SPEED", "SCALE", "WIDTH", "CHANGE"},
+    {"SPIN", "SIZE", "SPIKE", "FORM"},
+    {"SPIN", "SIZE", "COPIES", "FORM"},
 };
-const uint8_t SRC_ORDER[SRC_N] = {SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES,   /* spaces */
-                                  SRC_PLASMA, SRC_WAVES, SRC_TILES,              /* patterns */
-                                  SRC_SOLID, SRC_SHARDS};                        /* objects */
+const uint8_t SRC_ORDER[SRC_N] = {SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS,   /* spaces */
+                                  SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE,              /* patterns */
+                                  SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE};                      /* objects */
 
 uint8_t rb_genbuf[FB_N] PLAT_POOL;
 static uint8_t genbuf_b[FB_N] PLAT_POOL;     /* layer B's; then A and B together (rb_mix) */
@@ -535,8 +541,9 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 }
 
 /* -------------------------------------------------------------- polygons --- */
-/* the other polygon sources' triangles (SHARDS, GATES, TILES): made once a frame (prepare), in pixels, sorted far
- * to near by a key; each core fills its own rows from them, as the solid's (tri_fill). Black around */
+/* the other polygon sources' triangles (SHARDS, GATES, TILES, STARS, CRYSTAL, WIRE): made once a frame (prepare), in
+ * pixels, sorted far to near by a key; each core fills its own rows from them, as the solid's (tri_fill). Black
+ * around */
 #define PL_MAX 1024u
 typedef struct {
     int16_t x[3], y[3];                      /* 1/16 pixels */
@@ -843,6 +850,675 @@ static void tiles_prepare(float dt)
     pl_sort();
 }
 
+/* -------------------------------------------------------------- the lines --- */
+/* a line as two thin triangles (STARS, WIRE), cut to the screen and a little round it first (pl_add would leave out
+ * a triangle with a corner far off it): at least w across, a dot a square */
+static void pl_line(float x0, float y0, float x1, float y1, float w, uint32_t shade, uint32_t hue, uint32_t key)
+{
+    float dx = x1 - x0, dy = y1 - y0, t0 = 0.0f, t1 = 1.0f, p[4], q[4], l, nx, ny, tx[3], ty[3];
+    uint32_t k;
+    p[0] = -dx; q[0] = x0 + 8.0f;
+    p[1] = dx; q[1] = (float)FB_W + 8.0f - x0;
+    p[2] = -dy; q[2] = y0 + 8.0f;
+    p[3] = dy; q[3] = (float)FB_H + 8.0f - y0;
+    for (k = 0; k < 4u; k++) {
+        float r;
+        if (p[k] == 0.0f) {
+            if (q[k] < 0.0f)
+                return;
+            continue;
+        }
+        r = q[k] / p[k];
+        if (p[k] < 0.0f) {
+            if (r > t1)
+                return;
+            if (r > t0)
+                t0 = r;
+        } else {
+            if (r < t0)
+                return;
+            if (r < t1)
+                t1 = r;
+        }
+    }
+    x1 = x0 + dx * t1;
+    y1 = y0 + dy * t1;
+    x0 += dx * t0;
+    y0 += dy * t0;
+    dx = x1 - x0;
+    dy = y1 - y0;
+    l = dx * dx + dy * dy;
+    if (l < 0.01f) {                         /* a dot */
+        x0 -= w * 0.5f;
+        x1 = x0 + w;
+        dx = w;
+        dy = 0.0f;
+        l = w * w;
+    }
+    l = fm_rsqrtf(l) * w * 0.5f;
+    nx = -dy * l;
+    ny = dx * l;
+    tx[0] = x0 + nx; ty[0] = y0 + ny; tx[1] = x1 + nx; ty[1] = y1 + ny; tx[2] = x1 - nx; ty[2] = y1 - ny;
+    pl_add(tx, ty, shade, hue, key);
+    tx[1] = x0 - nx; ty[1] = y0 - ny;
+    pl_add(tx, ty, shade, hue, key);
+}
+
+/* ------------------------------------------------------------- polyhedra --- */
+/* the five regular solids (CRYSTAL, WIRE: FORM), their corners on the unit sphere; the faces found from them once (a
+ * plane through three corners with all the others behind it), each face's corners in turn round its outward normal;
+ * the edges from the faces */
+#define PH_N 5u
+#define PH_V 20u
+#define PH_F 20u
+#define PH_E 30u
+typedef struct {
+    uint32_t nv, nf, ne;
+    float v[PH_V][3], c[PH_F][3];            /* the corners; the faces' centres */
+    uint8_t fn[PH_F], f[PH_F][5], e[PH_E][2];
+} poly_t;
+static poly_t phd[PH_N];
+
+static void ph_put(poly_t *P, float x, float y, float z)
+{
+    float l = fm_rsqrtf(x * x + y * y + z * z);
+    P->v[P->nv][0] = x * l;
+    P->v[P->nv][1] = y * l;
+    P->v[P->nv][2] = z * l;
+    P->nv++;
+}
+
+static void ph_signs(poly_t *P, float a, float b, float c, uint32_t turns)   /* (a, b, c) with each sign of its non-zero
+                                                                             * parts, turned round 1 or 3 ways */
+{
+    uint32_t r, s;
+    for (r = 0; r < turns; r++)
+        for (s = 0; s < 8u; s++) {
+            float x = s & 1u ? -a : a, y = s & 2u ? -b : b, z = s & 4u ? -c : c;
+            if (((s & 1u) && a == 0.0f) || ((s & 2u) && b == 0.0f) || ((s & 4u) && c == 0.0f))
+                continue;
+            if (r == 0u)
+                ph_put(P, x, y, z);
+            else if (r == 1u)
+                ph_put(P, z, x, y);
+            else
+                ph_put(P, y, z, x);
+        }
+}
+
+static void ph_faces(poly_t *P)
+{
+    uint32_t i, j, k, m, q;
+    for (i = 0; i < P->nv; i++)
+        for (j = i + 1u; j < P->nv; j++)
+            for (k = j + 1u; k < P->nv; k++) {
+                const float *a = P->v[i], *b = P->v[j], *c = P->v[k];
+                float ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], gx = c[0] - a[0], gy = c[1] - a[1],
+                      gz = c[2] - a[2], n[3], l, d, ctr[3], u[3], w[3], ang[5];
+                uint8_t idx[5];
+                uint32_t cnt = 0;
+                n[0] = ey * gz - ez * gy;
+                n[1] = ez * gx - ex * gz;
+                n[2] = ex * gy - ey * gx;
+                l = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+                if (l < 1e-6f)
+                    continue;
+                l = fm_rsqrtf(l);
+                n[0] *= l; n[1] *= l; n[2] *= l;
+                d = n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
+                if (d < 0.0f) {
+                    n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2];
+                    d = -d;
+                }
+                if (d < 1e-3f)
+                    continue;
+                for (m = 0; m < P->nv; m++)
+                    if (n[0] * P->v[m][0] + n[1] * P->v[m][1] + n[2] * P->v[m][2] > d + 1e-3f)
+                        break;
+                if (m < P->nv)
+                    continue;
+                for (q = 0; q < P->nf; q++) {    /* (found already, from another three of its corners) */
+                    const float *fc = P->c[q];
+                    if ((n[0] * fc[0] + n[1] * fc[1] + n[2] * fc[2]) * fm_rsqrtf(fc[0] * fc[0] + fc[1] * fc[1]
+                                                                                   + fc[2] * fc[2]) > 0.999f)
+                        break;
+                }
+                if (q < P->nf || P->nf >= PH_F)
+                    continue;
+                ctr[0] = ctr[1] = ctr[2] = 0.0f;
+                for (m = 0; m < P->nv && cnt < 5u; m++)
+                    if (fm_fabsf(n[0] * P->v[m][0] + n[1] * P->v[m][1] + n[2] * P->v[m][2] - d) < 1e-3f) {
+                        idx[cnt++] = (uint8_t)m;
+                        ctr[0] += P->v[m][0]; ctr[1] += P->v[m][1]; ctr[2] += P->v[m][2];
+                    }
+                ctr[0] /= (float)cnt; ctr[1] /= (float)cnt; ctr[2] /= (float)cnt;
+                u[0] = P->v[idx[0]][0] - ctr[0]; u[1] = P->v[idx[0]][1] - ctr[1]; u[2] = P->v[idx[0]][2] - ctr[2];
+                w[0] = n[1] * u[2] - n[2] * u[1];
+                w[1] = n[2] * u[0] - n[0] * u[2];
+                w[2] = n[0] * u[1] - n[1] * u[0];
+                for (m = 0; m < cnt; m++) {
+                    const float *v = P->v[idx[m]];
+                    float px = v[0] - ctr[0], py = v[1] - ctr[1], pz = v[2] - ctr[2];
+                    ang[m] = atan2_approx(px * w[0] + py * w[1] + pz * w[2], px * u[0] + py * u[1] + pz * u[2]);
+                }
+                for (m = 1; m < cnt; m++)        /* in turn round the normal */
+                    for (q = m; q > 0u && ang[q - 1u] > ang[q]; q--) {
+                        float t = ang[q];
+                        uint8_t ti = idx[q];
+                        ang[q] = ang[q - 1u]; idx[q] = idx[q - 1u];
+                        ang[q - 1u] = t; idx[q - 1u] = ti;
+                    }
+                P->fn[P->nf] = (uint8_t)cnt;
+                for (m = 0; m < cnt; m++)
+                    P->f[P->nf][m] = idx[m];
+                P->c[P->nf][0] = ctr[0]; P->c[P->nf][1] = ctr[1]; P->c[P->nf][2] = ctr[2];
+                P->nf++;
+            }
+    for (q = 0; q < P->nf; q++)
+        for (m = 0; m < P->fn[q]; m++) {
+            uint32_t e0 = P->f[q][m], e1 = P->f[q][(m + 1u) % P->fn[q]], lo = e0 < e1 ? e0 : e1, hi = e0 ^ e1 ^ lo;
+            for (k = 0; k < P->ne; k++)
+                if (P->e[k][0] == lo && P->e[k][1] == hi)
+                    break;
+            if (k == P->ne && P->ne < PH_E) {
+                P->e[P->ne][0] = (uint8_t)lo;
+                P->e[P->ne][1] = (uint8_t)hi;
+                P->ne++;
+            }
+        }
+}
+
+static void poly_init(void)
+{
+    const float G1 = 1.6180340f, G0 = 0.6180340f;   /* the golden ratio, its inverse */
+    uint32_t i;
+    for (i = 0; i < PH_N; i++)
+        phd[i].nv = phd[i].nf = phd[i].ne = 0;
+    ph_put(&phd[0], 1.0f, 1.0f, 1.0f);       /* tetrahedron */
+    ph_put(&phd[0], 1.0f, -1.0f, -1.0f);
+    ph_put(&phd[0], -1.0f, 1.0f, -1.0f);
+    ph_put(&phd[0], -1.0f, -1.0f, 1.0f);
+    ph_signs(&phd[1], 1.0f, 1.0f, 1.0f, 1u); /* cube */
+    ph_signs(&phd[2], 1.0f, 0.0f, 0.0f, 3u); /* octahedron */
+    ph_signs(&phd[3], 1.0f, 1.0f, 1.0f, 1u); /* dodecahedron */
+    ph_signs(&phd[3], 0.0f, G0, G1, 3u);
+    ph_signs(&phd[4], 0.0f, 1.0f, G1, 3u);   /* icosahedron */
+    for (i = 0; i < PH_N; i++)
+        ph_faces(&phd[i]);
+}
+
+typedef struct {
+    float x, y, z;
+} v3_t;
+
+static v3_t turn_xy(const float *v, float s, float cx, float sx, float cy, float sy, float dist)   /* scaled, turned
+                                                                                     * about y then x, put at dist */
+{
+    float x = v[0] * s, y = v[1] * s, z = v[2] * s, x1 = x * cy + z * sy, z1 = z * cy - x * sy;
+    v3_t r;
+    r.x = x1;
+    r.y = y * cx - z1 * sx;
+    r.z = y * sx + z1 * cx + dist;
+    return r;
+}
+
+/* --------------------------------------------------------------- crystal --- */
+/* a regular solid (FORM: 4, 6, 8, 12, 20 faces) turning, each face a low pyramid that SPIKE draws out into a star; lit
+ * as the solid's, a hue a face */
+typedef struct {
+    float ax, ay;
+} cry_t;
+static cry_t cr[2] = {{0.5f, 0.2f}, {0.5f, 0.2f}};
+
+static void crystal_prepare(float dt)
+{
+    cry_t *T = &cr[LY];
+    const poly_t *P = &phd[(uint32_t)SP[3] * PH_N / 128u];
+    float R = 0.55f + (float)SP[1] * (0.75f / 127.0f), spike = (float)SP[2] * (0.9f / 127.0f);
+    float focal = (float)FB_H * 1.1f, dist = 4.0f, cx, sx, cy, sy, px[PH_V], py[PH_V];
+    v3_t p[PH_V];
+    uint32_t i, k;
+    T->ay = wrap(T->ay + dt * (float)SP[0] * 0.02f, TAU);
+    T->ax = wrap(T->ax + dt * (float)SP[0] * 0.009f, TAU);
+    cx = fm_cosf(T->ax); sx = fm_sinf(T->ax); cy = fm_cosf(T->ay); sy = fm_sinf(T->ay);
+    for (i = 0; i < P->nv; i++) {
+        p[i] = turn_xy(P->v[i], R, cx, sx, cy, sy, dist);
+        px[i] = (float)CX + p[i].x * focal / p[i].z;
+        py[i] = (float)CY - p[i].y * focal / p[i].z;
+    }
+    pl_n = 0;
+    for (i = 0; i < P->nf; i++) {
+        const float *c = P->c[i];
+        float cl = fm_sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]), ap[3], qx, qy;
+        v3_t a;
+        ap[0] = c[0] * (1.0f + spike / cl);
+        ap[1] = c[1] * (1.0f + spike / cl);
+        ap[2] = c[2] * (1.0f + spike / cl);
+        a = turn_xy(ap, R, cx, sx, cy, sy, dist);
+        qx = (float)CX + a.x * focal / a.z;
+        qy = (float)CY - a.y * focal / a.z;
+        for (k = 0; k < P->fn[i]; k++) {     /* the pyramid's sides, towards the eye */
+            uint32_t i1 = P->f[i][k], i2 = P->f[i][(k + 1u) % P->fn[i]];
+            float e1x = p[i1].x - a.x, e1y = p[i1].y - a.y, e1z = p[i1].z - a.z, e2x = p[i2].x - a.x,
+                  e2y = p[i2].y - a.y, e2z = p[i2].z - a.z;
+            float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x, l, zc;
+            float tx[3], ty[3];
+            if (nx * a.x + ny * a.y + nz * a.z >= 0.0f)
+                continue;
+            l = (-nx * 0.4f + ny * 0.5f - nz * 0.77f) * fm_rsqrtf(nx * nx + ny * ny + nz * nz + 1e-12f);
+            zc = (a.z + p[i1].z + p[i2].z) * (1.0f / 3.0f);
+            tx[0] = qx; ty[0] = qy; tx[1] = px[i1]; ty[1] = py[i1]; tx[2] = px[i2]; ty[2] = py[i2];
+            pl_add(tx, ty, 2u + (uint32_t)(fm_fabsf(l) * 13.0f), i * 5u + 2u,
+                   (uint32_t)fm_clampf((zc - 1.5f) * 12.0f, 0.0f, 63.0f));
+        }
+    }
+    pl_sort();
+}
+
+/* ------------------------------------------------------------------ wire --- */
+/* a regular solid's edges (FORM), up to six copies one inside the other (COPIES), each turning its own way: whole
+ * turns of one phase, so the lot comes round together. Nearer edges brighter and wider */
+typedef struct {
+    float a;                                 /* round 2 turns: the copies' halves of it whole too */
+} wir_t;
+static wir_t wi[2];
+static const int8_t WIRE_M[6] = {1, -1, 2, -2, 3, -3}, WIRE_K[6] = {1, 2, -1, 3, -2, 1};
+
+static void wire_prepare(float dt)
+{
+    wir_t *T = &wi[LY];
+    const poly_t *P = &phd[(uint32_t)SP[3] * PH_N / 128u];
+    float R = 0.8f + (float)SP[1] * (1.0f / 127.0f), focal = (float)FB_H * 1.1f, dist = 4.0f, px[PH_V], py[PH_V];
+    v3_t p[PH_V];
+    uint32_t copies = 1u + (uint32_t)SP[2] * 5u / 127u, c, i;
+    T->a = wrap(T->a + dt * (float)SP[0] * 0.012f, TAU * 2.0f);
+    pl_n = 0;
+    for (c = 0; c < copies; c++) {
+        float ay = T->a * 0.5f * (float)WIRE_M[c], ax = T->a * 0.5f * (float)WIRE_K[c] + 0.4f;
+        float s = R * (1.0f - 0.14f * (float)c);
+        float cx = fm_cosf(ax), sx = fm_sinf(ax), cy = fm_cosf(ay), sy = fm_sinf(ay);
+        for (i = 0; i < P->nv; i++) {
+            p[i] = turn_xy(P->v[i], s, cx, sx, cy, sy, dist);
+            px[i] = (float)CX + p[i].x * focal / p[i].z;
+            py[i] = (float)CY - p[i].y * focal / p[i].z;
+        }
+        for (i = 0; i < P->ne; i++) {
+            uint32_t e0 = P->e[i][0], e1 = P->e[i][1];
+            float zc = (p[e0].z + p[e1].z) * 0.5f, fr = fm_clampf((dist - zc) / (2.0f * s) + 0.5f, 0.0f, 1.0f);
+            pl_line(px[e0], py[e0], px[e1], py[e1], 1.3f + fr * 0.8f, 4u + (uint32_t)(fr * 11.0f + 0.5f),
+                    c * 5u + 1u, (uint32_t)fm_clampf((zc - 2.0f) * 14.0f, 0.0f, 63.0f));
+        }
+    }
+    pl_sort();
+}
+
+/* ----------------------------------------------------------------- stars --- */
+/* stars streaming out of the middle at the eye: each at a fixed place in a long tube, its distance from the phase
+ * (no state but the phase: backwards too), a new place a lap; a streak back along its way (STREAK), a spiral and a
+ * spin (TWIST, 64 still). Far ones fade in; at the eye a star is off the screen */
+#define NST 240u
+#define ST_Z 6.0f
+#define ST_NEAR 0.25f
+typedef struct {
+    float pos, roll;                         /* pos: round ST_Z, a lap a turn of it */
+    uint32_t lap;
+} sta_t;
+static sta_t sz_[2];
+static float st_o[NST];                      /* each star's place along the tube, 0..1 */
+
+static void stars_init(void)
+{
+    uint32_t i;
+    for (i = 0; i < NST; i++)
+        st_o[i] = frand(i, 4242u);
+}
+
+static void stars_prepare(float dt)
+{
+    sta_t *T = &sz_[LY];
+    float tw = ((float)SP[1] - 64.0f) * (1.0f / 64.0f), L = 0.12f + (float)SP[3] * (2.0f / 127.0f);
+    float focal = (float)FB_H * 1.1f;
+    uint32_t n = 24u + (uint32_t)SP[2] * 216u / 127u, i;
+    T->pos += dt * (float)SP[0] * 0.035f;
+    while (T->pos >= ST_Z) {
+        T->pos -= ST_Z;
+        T->lap++;
+    }
+    while (T->pos < 0.0f) {
+        T->pos += ST_Z;
+        T->lap--;
+    }
+    T->roll = wrap(T->roll + dt * tw * 1.2f, TAU);
+    pl_n = 0;
+    for (i = 0; i < n; i++) {
+        float q = T->pos + st_o[i] * ST_Z, z, zt, a, r, ah, at, b, w;
+        uint32_t lap = T->lap, salt;
+        if (q >= ST_Z) {
+            q -= ST_Z;
+            lap++;
+        }
+        z = ST_Z - q;
+        zt = z + L;
+        if (zt < ST_NEAR)
+            continue;
+        if (z < ST_NEAR)                     /* (off the screen there: r at least 0.3) */
+            z = ST_NEAR;
+        salt = lap * 0x2545F491u + 77u;
+        a = TAU * frand(i, salt);
+        r = fm_sqrtf(0.09f + frand(i, salt + 1u) * 15.9f);
+        ah = a + T->roll + tw * z * 0.35f;
+        at = a + T->roll + tw * zt * 0.35f;
+        b = 1.0f - z * (1.0f / ST_Z);
+        w = 1.3f + 1.5f / z;
+        pl_line((float)CX + r * fm_cosf(ah) * focal / z, (float)CY - r * fm_sinf(ah) * focal / z,
+                (float)CX + r * fm_cosf(at) * focal / zt, (float)CY - r * fm_sinf(at) * focal / zt, w > 5.0f ? 5.0f : w,
+                (uint32_t)(fm_minf(1.0f, b * 5.0f) * (3.0f + b * 12.0f) + 0.5f), hash32(i * 31u + lap * 7u),
+                (uint32_t)(z * (63.0f / ST_Z)));   /* (the far fifth fading in) */
+    }
+    pl_sort();
+}
+
+/* ------------------------------------------------------------------ city --- */
+/* low down an avenue between towers, at night: a grid of lots (avenues two cells wide every six, streets every six
+ * along), a building on a lot by a fixed hash (DENSITY its share, HEIGHT their heights), lit windows. Column by
+ * column, a ray through the grid near to far: the ground up to each cell's far side, a wall where a lot has a building
+ * (its windows by the height of each row on it), its roof if under the eye; fading into the dark. TURN: where the
+ * eye looks (64 ahead) */
+#define CT_LEN 240                           /* the city's length in cells, round which it repeats (whole blocks) */
+#define CT_FAR 28.0f
+#define CT_EYE 0.45f
+#define CT_HOR 46
+typedef struct {
+    float z, cy, sy, hs;
+    uint32_t dens;
+    uint8_t ground[FB_H];                    /* the ground's colour a row (by its distance) */
+} cit_t;
+static cit_t ct[2];
+
+static void city_prepare(float dt)
+{
+    cit_t *T = &ct[LY];
+    float yaw = ((float)SP[2] - 64.0f) * (0.8f / 64.0f), focal = (float)FB_H * 1.1f;
+    uint32_t y;
+    T->z = wrap(T->z + dt * (float)SP[0] * 0.05f, (float)CT_LEN);
+    T->cy = fm_cosf(yaw);
+    T->sy = fm_sinf(yaw);
+    T->hs = 0.2f + (float)SP[1] * (1.6f / 127.0f);
+    T->dens = 40u + (uint32_t)SP[3] * 216u / 127u;
+    for (y = 0; y < FB_H; y++) {
+        float t = (int32_t)y < CT_HOR ? CT_FAR : CT_EYE * focal / ((float)y + 0.5f - (float)CT_HOR);
+        float f = 1.0f - t * (1.0f / CT_FAR);
+        T->ground[y] = (uint8_t)((f > 0.0f ? (uint32_t)(f * f * 2.0f + 0.5f) : 0u) << 4 | 10u);
+    }
+}
+
+static uint32_t city_lot(const cit_t *T, int32_t ix, int32_t iz, float *h)   /* the building there: its hash; 0 none */
+{
+    int32_t mx = ((ix % 6) + 6) % 6, mz = ((iz % CT_LEN) + CT_LEN) % CT_LEN;
+    uint32_t k;
+    if (mx < 2 || mz % 6 == 0)
+        return 0;
+    k = hash32((uint32_t)(ix & 1023) * 0x9E3779B1u ^ (uint32_t)mz * 0x85EBCA77u);
+    if ((k & 255u) >= T->dens)
+        return 0;
+    *h = (0.35f + (float)(k >> 8 & 255u) * (2.4f / 255.0f)) * T->hs;
+    return k | 1u;
+}
+
+static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    const cit_t *T = &ct[LY];
+    const float focal = (float)FB_H * 1.1f, camx = 1.0f;
+    uint32_t x;
+    for (x = first_unit(a, part, n); x < b; x += n) {
+        float k = ((float)x + 0.5f - (float)CX) / focal, dx = T->sy + T->cy * k, dz = T->cy - T->sy * k;
+        float tdx = dx != 0.0f ? fm_fabsf(1.0f / dx) : 1e9f, tdz = dz != 0.0f ? fm_fabsf(1.0f / dz) : 1e9f;
+        float camz = T->z, t = 0.0f, tmx, tmz;
+        int32_t ix = 1, iz = (int32_t)fm_floorf(camz), sx = dx > 0.0f ? 1 : -1, sz = dz > 0.0f ? 1 : -1;
+        int32_t cur = (int32_t)FB_H, y, side = 0;
+        uint8_t *col = G + x;
+        tmx = dx > 0.0f ? ((float)ix + 1.0f - camx) * tdx : (camx - (float)ix) * tdx;
+        tmz = dz > 0.0f ? ((float)iz + 1.0f - camz) * tdz : (camz - (float)iz) * tdz;
+        while (cur > 0) {
+            float tn = tmx < tmz ? tmx : tmz, h = 0.0f, fog;
+            uint32_t bh;
+            if (tn > CT_FAR)
+                tn = CT_FAR;
+            bh = t > 0.05f ? city_lot(T, ix, iz, &h) : 0u;
+            if (!bh && tn > 0.02f) {         /* the ground up to the cell's far side (none if the eye is on it) */
+                int32_t yg = CT_HOR + (int32_t)(CT_EYE * focal / tn + 0.999f);
+                for (y = cur - 1; y >= yg && y >= 0; y--)
+                    col[(uint32_t)y * FB_W] = T->ground[y];
+                if (yg < cur)
+                    cur = yg < 0 ? 0 : yg;
+            } else if (bh) {                 /* a wall where the ray comes in, then the roof if under the eye */
+                float yt = (float)CT_HOR - (h - CT_EYE) * focal / t, u, rows = t / focal;
+                int32_t top = yt < 0.0f ? 0 : (int32_t)(yt + 0.5f), v, dv, wcol, lit;
+                uint32_t hue = bh >> 16 & 15u, wall, win, inband;
+                fog = 1.0f - t * (1.0f / CT_FAR);
+                fog *= fog;
+                u = side ? camz + dz * t : camx + dx * t;   /* (along the wall: a side's z, a front's x) */
+                u = (u - fm_floorf(u)) * 3.0f;
+                wcol = (int32_t)u;
+                inband = u - (float)wcol > 0.22f && u - (float)wcol < 0.78f && t < 10.0f;
+                wall = (uint32_t)(fog * (side ? 4.0f : 6.0f) + 0.5f);
+                win = (uint32_t)(fog * (t < 10.0f ? 15.0f : 7.0f) + 0.5f);
+                v = (int32_t)((CT_EYE + ((float)CT_HOR - ((float)cur - 0.5f)) * rows) * 4.0f * 65536.0f);
+                dv = (int32_t)(rows * 4.0f * 65536.0f);
+                for (y = cur - 1; y >= top; y--, v += dv) {   /* (up the wall: v, the floors from the ground, Q16) */
+                    uint32_t s = wall;
+                    if (inband && (v & 0xFFFF) > 0x4000 && (v & 0xFFFF) < 0xC000) {
+                        lit = (int32_t)(hash32(bh + (uint32_t)(v >> 16) * 0x632BE5ABu + (uint32_t)wcol * 0x9E3779B9u)
+                                        & 3u);
+                        s = lit ? win : wall + 1u;
+                    } else if (!inband && t >= 10.0f)
+                        s = wall + (win >> 1);
+                    col[(uint32_t)y * FB_W] = (uint8_t)((s > 15u ? 15u : s) << 4 | hue);
+                }
+                if (top < cur)
+                    cur = top;
+                if (h < CT_EYE && cur > 0) {
+                    int32_t yr = CT_HOR + (int32_t)((CT_EYE - h) * focal / tn + 0.999f);
+                    uint8_t rc = (uint8_t)((uint32_t)(fog * 5.0f + 0.5f) << 4 | hue);
+                    for (y = cur - 1; y >= yr && y >= 0; y--)
+                        col[(uint32_t)y * FB_W] = rc;
+                    if (yr < cur)
+                        cur = yr < 0 ? 0 : yr;
+                }
+            }
+            if (tn >= CT_FAR)
+                break;
+            t = tn;
+            if (tmx < tmz) {
+                ix += sx;
+                tmx += tdx;
+                side = 1;
+            } else {
+                iz += sz;
+                tmz += tdz;
+                side = 0;
+            }
+        }
+        for (y = 0; y < cur; y++)            /* the sky: dark */
+            col[(uint32_t)y * FB_W] = 0;
+    }
+}
+
+/* -------------------------------------------------------------- distances --- */
+/* how far each pixel's offset is from 0 (1/16 pixels; MOIRE's rings, MAZE's arcs) */
+static uint16_t md[FB_H][FB_W] PLAT_POOL;
+
+static void dist_init(void)
+{
+    uint32_t x, y;
+    for (y = 0; y < FB_H; y++)
+        for (x = 0; x < FB_W; x++)
+            md[y][x] = (uint16_t)(fm_sqrtf((float)(x * x + y * y)) * 16.0f + 0.5f);
+}
+
+static inline uint32_t dist_at(int32_t dx, int32_t dy)   /* (whole pixels, clamped to the table) */
+{
+    dx = dx < 0 ? -dx : dx;
+    dy = dy < 0 ? -dy : dy;
+    return md[dy >= (int32_t)FB_H ? FB_H - 1u : (uint32_t)dy][dx >= (int32_t)FB_W ? FB_W - 1u : (uint32_t)dx];
+}
+
+/* ----------------------------------------------------------------- moire --- */
+/* fine rings (or lines) laid over each other: where they fall together, bright bands; where they cross, dark. FORM:
+ * two ring centres, three, rings and lines, two sets of lines; SPREAD how far apart the centres (the lines' angles)
+ * move, SCALE the rings' spacing. The hue follows the bands (the two phases' difference) */
+typedef struct {
+    float ph, m[3];
+    int32_t cx[3], cy[3], k, lx, ly, l2x, l2y;   /* k: the rings' phase a 1/16 pixel (Q12); lines: Q8 a pixel */
+    uint32_t p, form;
+} moi_t;
+static moi_t mo[2];
+
+static void moire_prepare(float dt)
+{
+    moi_t *T = &mo[LY];
+    float per = 24.0f - (float)SP[1] * (20.0f / 127.0f), sp = (float)SP[2] * (1.0f / 127.0f), th, th2;
+    uint32_t i;
+    T->ph = wrap(T->ph + dt * (float)SP[0] * 1.5f, 256.0f);
+    T->m[0] = wrap(T->m[0] + dt * (float)SP[0] * 0.011f, TAU);
+    T->m[1] = wrap(T->m[1] + dt * (float)SP[0] * 0.007f, TAU);
+    T->m[2] = wrap(T->m[2] + dt * (float)SP[0] * 0.004f, TAU);
+    T->p = (uint32_t)(int32_t)T->ph & 255u;
+    T->form = (uint32_t)SP[3] * 4u / 128u;
+    for (i = 0; i < 3u; i++) {               /* the centres round the middle, a third (two: a half) apart */
+        float o = (float)i * (T->form == 1u ? TAU / 3.0f : TAU / 2.0f);
+        T->cx[i] = (int32_t)CX + (int32_t)(sp * 70.0f * fm_cosf(T->m[0] + o));
+        T->cy[i] = (int32_t)CY + (int32_t)(sp * 38.0f * fm_sinf(T->m[1] + o));
+    }
+    T->k = (int32_t)(65536.0f / per);
+    th = T->m[2];
+    th2 = th + 0.08f + sp * 0.6f;
+    T->lx = (int32_t)(fm_cosf(th) * 256.0f / per * 256.0f);
+    T->ly = (int32_t)(fm_sinf(th) * 256.0f / per * 256.0f);
+    T->l2x = (int32_t)(fm_cosf(th2) * 256.0f / per * 256.0f);
+    T->l2y = (int32_t)(fm_sinf(th2) * 256.0f / per * 256.0f);
+}
+
+static inline uint32_t tri16(uint32_t p)    /* 0..15 and back, 256 a period */
+{
+    p &= 255u;
+    return (p < 128u ? p : 255u - p) >> 3;
+}
+
+static void moire_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    const moi_t *T = &mo[LY];
+    uint32_t y, x;
+    for (y = first_unit(a, part, n); y < b; y += n) {
+        uint8_t *o = G + y * FB_W;
+        int32_t dy = (int32_t)y - (int32_t)CY, l1 = ((0 - (int32_t)CX) * T->lx + dy * T->ly),
+                l2 = ((0 - (int32_t)CX) * T->l2x + dy * T->l2y);
+        for (x = 0; x < FB_W; x++, l1 += T->lx, l2 += T->l2x) {
+            uint32_t p1, p2, s;
+            if (T->form <= 2u)
+                p1 = (uint32_t)((int32_t)(dist_at((int32_t)x - T->cx[0], (int32_t)y - T->cy[0]) * (uint32_t)T->k >> 12)
+                                - (int32_t)T->p);
+            else
+                p1 = (uint32_t)((l1 >> 8) - (int32_t)T->p);
+            if (T->form <= 1u)
+                p2 = (uint32_t)((int32_t)(dist_at((int32_t)x - T->cx[1], (int32_t)y - T->cy[1]) * (uint32_t)T->k >> 12)
+                                - (int32_t)T->p);
+            else
+                p2 = (uint32_t)((l2 >> 8) - (int32_t)T->p);
+            s = tri16(p1) * tri16(p2);
+            if (T->form == 1u) {
+                uint32_t r3 = dist_at((int32_t)x - T->cx[2], (int32_t)y - T->cy[2]);
+                uint32_t p3 = (uint32_t)((int32_t)(r3 * (uint32_t)T->k >> 12) - (int32_t)T->p);
+                s = s * tri16(p3) / 12u;
+                p2 = (p2 + p3) >> 1;
+            }
+            s = s / 12u;
+            o[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | ((p1 - p2) >> 5 & 15u));
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ maze --- */
+/* arc tiles: a quarter circle round each of two opposite corners of a square, the squares turned either way at random
+ * so the arcs join into endless winding ribbons (black between). The tiles drift (SPEED); now and then one turns a
+ * quarter, smoothly, to the other way (CHANGE how often: 0 never). SCALE the tiles' size, WIDTH the ribbons'. The hue
+ * runs across the picture with the tiles */
+typedef struct {
+    float px, py, turn, ft;                  /* the place, in tiles (round 256); the turns, in tile-turns (round 256);
+                                              * ft: the share of one a turn takes (0.35 s: none at CHANGE 0) */
+    int32_t inv, s16, h16, hw16, u0, v0;     /* inv: tiles a pixel (Q16); s16, h16, hw16: the tile, its half, the
+                                              * ribbon's half width (1/16 pixels); u0, v0: the tile at pixel 0 (Q16) */
+} maz_t;
+static maz_t mz[2];
+
+static void maze_prepare(float dt)
+{
+    maz_t *T = &mz[LY];
+    float S = 28.0f - (float)SP[1] * (18.0f / 127.0f), rate = (float)SP[3] * (0.5f / 127.0f);
+    T->px = wrap(T->px + dt * (float)SP[0] * 0.010f, 256.0f);
+    T->py = wrap(T->py + dt * (float)SP[0] * 0.006f, 256.0f);
+    T->turn = wrap(T->turn + dt * rate, 256.0f);
+    T->ft = rate * 0.35f;
+    T->inv = (int32_t)(65536.0f / S);
+    T->s16 = (int32_t)(S * 16.0f);
+    T->h16 = T->s16 / 2;
+    T->hw16 = (int32_t)(S * 16.0f * (0.03f + (float)SP[2] * (0.22f / 127.0f)));
+    T->u0 = (int32_t)(T->px * 65536.0f) - (int32_t)CX * T->inv;
+    T->v0 = (int32_t)(T->py * 65536.0f) - (int32_t)CY * T->inv;
+}
+
+static void maze_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    const maz_t *T = &mz[LY];
+    uint32_t y, x;
+    for (y = first_unit(a, part, n); y < b; y += n) {
+        uint8_t *o = G + y * FB_W;
+        int32_t v = T->v0 + (int32_t)y * T->inv, j = v >> 16;
+        int32_t ly = (int32_t)((uint32_t)(v & 0xFFFF) * (uint32_t)T->s16 >> 16) - T->h16;
+        int32_t u = T->u0, ci = 0x7FFFFFFF, cs = 4096, sn = 0, flip = 0;
+        uint32_t turning = 0;
+        for (x = 0; x < FB_W; x++, u += T->inv) {
+            int32_t i = u >> 16, lx = (int32_t)((uint32_t)(u & 0xFFFF) * (uint32_t)T->s16 >> 16) - T->h16;
+            int32_t rx, ry, ax, bx, ay, by, da, db, d;
+            if (i != ci) {                   /* a new tile: which way it lies, whether it is turning */
+                uint32_t hc = hash32((uint32_t)(i & 255) * 0x9E3779B1u ^ (uint32_t)(j & 255) * 0x85EBCA77u), o0, o1;
+                float e = T->turn + (float)(hc >> 8) * (1.0f / 16777216.0f), f;
+                uint32_t ne = (uint32_t)e;
+                f = e - (float)ne;
+                o1 = hash32(hc + (ne & 255u) * 0x632BE5ABu) & 1u;
+                o0 = hash32(hc + ((ne - 1u) & 255u) * 0x632BE5ABu) & 1u;
+                ci = i;
+                turning = o0 != o1 && f < T->ft;
+                flip = (int32_t)(turning ? o0 : o1);
+                if (turning) {
+                    float s = f / T->ft, th = 1.5707963f * s * s * (3.0f - 2.0f * s);
+                    cs = (int32_t)(fm_cosf(th) * 4096.0f);
+                    sn = (int32_t)(fm_sinf(th) * 4096.0f);
+                }
+            }
+            if (turning) {
+                rx = (lx * cs - ly * sn) >> 12;
+                ry = (lx * sn + ly * cs) >> 12;
+            } else {
+                rx = lx;
+                ry = ly;
+            }
+            if (!flip) {                     /* round (-h, -h) and (h, h); the other way: (h, -h) and (-h, h) */
+                ax = rx + T->h16; ay = ry + T->h16; bx = rx - T->h16; by = ry - T->h16;
+            } else {
+                ax = rx - T->h16; ay = ry + T->h16; bx = rx + T->h16; by = ry - T->h16;
+            }
+            da = (int32_t)dist_at((ax + 8) >> 4, (ay + 8) >> 4) - T->h16;
+            db = (int32_t)dist_at((bx + 8) >> 4, (by + 8) >> 4) - T->h16;
+            da = da < 0 ? -da : da;
+            db = db < 0 ? -db : db;
+            d = da < db ? da : db;
+            o[x] = d < T->hw16 ? (uint8_t)((uint32_t)(15 - d * 12 / T->hw16) << 4 | ((uint32_t)(u + v) >> 15 & 15u))
+                               : 0u;
+        }
+    }
+}
+
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
@@ -892,6 +1568,12 @@ static void src_prepare(float dt)
     case SRC_SHARDS: shards_prepare(dt); break;
     case SRC_GATES: gates_prepare(dt); break;
     case SRC_TILES: tiles_prepare(dt); break;
+    case SRC_CITY: city_prepare(dt); break;
+    case SRC_STARS: stars_prepare(dt); break;
+    case SRC_MOIRE: moire_prepare(dt); break;
+    case SRC_MAZE: maze_prepare(dt); break;
+    case SRC_CRYSTAL: crystal_prepare(dt); break;
+    case SRC_WIRE: wire_prepare(dt); break;
     default: waves_prepare(dt); break;
     }
 }
@@ -964,8 +1646,8 @@ int rb_layer_b(void)
     return 1;
 }
 
-uint32_t rb_units(void) { return CUR == SRC_TERRAIN ? FB_W : FB_H; }
-uint32_t rb_round(void) { return CUR == SRC_TERRAIN ? 40u : 15u; }
+uint32_t rb_units(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? FB_W : FB_H; }
+uint32_t rb_round(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? 40u : 15u; }
 
 void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
@@ -977,7 +1659,13 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_GRID: grid_rows(a, b, part, n); break;
     case SRC_SHARDS:
     case SRC_GATES:
-    case SRC_TILES: poly_rows(a, b, part, n); break;
+    case SRC_TILES:
+    case SRC_STARS:
+    case SRC_CRYSTAL:
+    case SRC_WIRE: poly_rows(a, b, part, n); break;
+    case SRC_CITY: city_cols(a, b, part, n); break;
+    case SRC_MOIRE: moire_rows(a, b, part, n); break;
+    case SRC_MAZE: maze_rows(a, b, part, n); break;
     default: waves_rows(a, b, part, n); break;
     }
 }
@@ -1092,4 +1780,7 @@ void rb_init(void)
     terrain_init();
     solid_init();
     shards_init();
+    poly_init();
+    stars_init();
+    dist_init();
 }

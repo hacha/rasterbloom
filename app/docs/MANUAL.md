@@ -225,11 +225,11 @@ The sources fall into three kinds by how they look.
 
 | Kind | What it's like | Sources |
 | --- | --- | --- |
-| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES |
-| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES |
-| Objects | A shape turning on a black background. | SOLID, SHARDS |
+| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE |
+| Objects | A shape turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE |
 
-The objects and GATES have a black background, so when you use one as layer B, A shows through around it with most blends (see Layer B below).
+The objects, GATES, STARS and MAZE have a black background and CITY has a black sky, so when you use one as layer B, A shows through around it with most blends (see Layer B below).
 
 ### Spaces
 
@@ -237,6 +237,8 @@ The objects and GATES have a black background, so when you use one as layer B, A
 ![Vermilion hills under a dark navy sky, with pale slopes in front](img/src-terrain.png "TERRAIN")
 ![A floor and ceiling of coloured lines running into the distance on a dark background](img/src-grid.png "GRID")
 ![Square frames in orange, green and violet, one behind another into the dark](img/src-gates.png "GATES")
+![A night avenue lined with blue, orange and green buildings with lit windows under a black sky](img/src-city.png "CITY")
+![Streaks of many-coloured light running outward from the centre on black](img/src-stars.png "STARS")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -244,28 +246,38 @@ The objects and GATES have a black background, so when you use one as layer B, A
 | TERRAIN | SPEED, HEIGHT, TURN, HAZE | A flight over hills. HEIGHT raises the hills, TURN steers (64 is straight), and HAZE hides more of the distance. |
 | GRID | SPEED, TURN, DENSITY, HEIGHT | A grid floor and ceiling. TURN rotates it (64 is still), DENSITY packs the lines closer, and HEIGHT moves the floor and ceiling further apart. |
 | GATES | SPEED, TWIST, GAP, FORM | A corridor of frames coming at you one after another, black between them. TWIST turns the frames (64 is still), GAP spaces them further apart, and FORM goes from triangles to squares, hexagons and octagons. |
+| CITY | SPEED, HEIGHT, TURN, DENSITY | A low flight down a city avenue at night, between buildings with lit windows. HEIGHT makes the buildings taller, TURN turns where you look (64 is straight ahead), and DENSITY fills the lots with more buildings. |
+| STARS | SPEED, TWIST, COUNT, STREAK | Stars streaming out from the centre towards you, on black. TWIST makes the stream spiral and spin (64 is still), COUNT adds more stars, and STREAK lengthens their trails. |
 
 ### Patterns
 
 ![Blobs with cyan, pink and yellow outlines flowing over black](img/src-plasma.png "PLASMA")
 ![Rows of wavy stripes with rainbow fringes at their edges](img/src-waves.png "WAVES")
 ![Hexagonal tiles in pastel colours on black, some turned edge-on into thin slivers](img/src-tiles.png "TILES")
+![Overlapping rings making a many-coloured interference pattern on black](img/src-moire.png "MOIRE")
+![Curving ribbons of many colours joining up across a black background](img/src-maze.png "MAZE")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
 | PLASMA | SPEED, SCALE, WARP, BANDS | Flowing waves of colour. SCALE makes them finer, WARP bends them, and BANDS adds more stripes. |
 | WAVES | SPEED, ACROSS, DOWN, BEND | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
 | TILES | SPEED, SCALE, FLIP, FORM | Tiles covering the screen turn over as a wave runs across them, a different colour on the back. SCALE makes the tiles smaller, FLIP turns them further (0 keeps them flat), and FORM goes from triangles to squares and hexagons. |
+| MOIRE | SPEED, SCALE, SPREAD, FORM | Interference bands from fine rings laid over each other. SCALE makes the rings finer, SPREAD moves their centres apart for more bands (just rings at 0), and FORM goes from two sets of rings to three sets of rings, rings and lines, and two sets of lines. |
+| MAZE | SPEED, SCALE, WIDTH, CHANGE | Winding ribbons made from tiles of quarter-circle arcs that join up, on black. SCALE makes the tiles smaller, WIDTH makes the ribbons wider, and CHANGE turns a tile now and then so the paths change (0: they never do). |
 
 ### Objects
 
 ![A ring of many-coloured flat faces on black](img/src-solid.png "SOLID")
 ![A cluster of thin, many-coloured triangular shards floating on black](img/src-shards.png "SHARDS")
+![A solid with many-coloured flat faces floating on black](img/src-crystal.png "CRYSTAL")
+![Solids of white, green and purple lines, nested one inside another on black](img/src-wire.png "WIRE")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
 | SOLID | SPIN, SIZE, WOBBLE, TILT | A tumbling ring on black, good for showing off trails. SIZE makes it bigger, WOBBLE ripples it, and TILT adds tumble either way from 64. |
 | SHARDS | SPEED, SPREAD, COUNT, SIZE | A swarm of tumbling shards. SPREAD scatters them (0 packs them into one cluster), COUNT adds more, and SIZE makes each shard bigger. |
+| CRYSTAL | SPIN, SIZE, SPIKE, FORM | A turning regular solid. SIZE makes it bigger, SPIKE draws each face out into a point for a star shape, and FORM goes from 4 faces to 6, 8, 12 and 20. |
+| WIRE | SPIN, SIZE, COPIES, FORM | Solids made of lines only, nested inside each other, each turning its own way. SIZE makes them bigger, COPIES sets how many (1 to 6), and FORM goes from 4 faces to 6, 8, 12 and 20. |
 
 ### Layer B
 

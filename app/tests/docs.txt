@@ -5,10 +5,8 @@ master 4096
 wait 300
 # the solid, in NEON, with turning trails
 wait 100
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 3
+wait 200
 expect src 3
 tap EDIT
 turn K1 1
@@ -86,8 +84,8 @@ expect playing 0
 reboot
 wait 300
 wait 100
-turn ALGO 1
-wait 20
+src 2
+wait 100
 expect src 2
 tap SEL
 turn K2 30
@@ -100,13 +98,12 @@ shot screen-source.png
 reboot
 wait 300
 wait 100
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 3
+wait 200
 expect src 3
 tap REC
-turn K1 -3
+bsrc 5
+wait 240
 wait 20
 turn K3 1
 wait 20
@@ -119,14 +116,8 @@ expect p44 100
 shot screen-layer.png
 # COLOUR: PLASMA in EMBER
 reboot
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
+src 1
+wait 400
 expect src 1
 tap EDIT
 turn K1 1
@@ -139,10 +130,8 @@ shot screen-colour.png
 reboot
 wait 300
 wait 100
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 3
+wait 200
 expect src 3
 tap FX
 tap FX
@@ -153,14 +142,8 @@ expect row 2
 shot screen-keys.png
 # B PALETTE: PLASMA in EMBER, the WAVES over it in ICE
 reboot
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
+src 1
+wait 400
 expect src 1
 tap EDIT
 turn K1 1
@@ -218,10 +201,8 @@ tap PLAY
 reboot
 wait 300
 wait 200
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
+src 4
+wait 200
 expect src 4
 tapkey w0
 tapkey w4
@@ -251,10 +232,8 @@ tap PLAY
 reboot
 wait 300
 wait 100
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 3
+wait 200
 expect src 3
 tap FX
 turn K3 112
@@ -273,14 +252,8 @@ shot screen-lfo.png
 reboot
 wait 300
 wait 40
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 5
+wait 400
 expect src 5
 tapkey w0
 tapkey w4
@@ -304,10 +277,8 @@ tap PLAY
 reboot
 wait 300
 wait 100
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 3
+wait 200
 expect src 3
 tapkey w0
 tapkey w4
@@ -319,14 +290,8 @@ wait 100
 release SAVE
 turn PRESET 1
 wait 400
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
-turn ALGO 1
-wait 20
+src 4
+wait 400
 expect src 4
 tap EDIT
 turn K1 1
@@ -351,10 +316,8 @@ tap PLAY
 # FPS and LOAD on, with a device's numbers (the host has none)
 reboot
 wait 300
-turn ALGO -1
-wait 20
-turn ALGO -1
-wait 20
+src 0
+wait 200
 expect src 0
 tap GLO
 turn K1 1
@@ -423,6 +386,18 @@ expect intro 0
 shot src-gates.png
 turn ALGO 1
 wait 20
+expect src 9
+wait 1500
+expect intro 0
+shot src-city.png
+turn ALGO 1
+wait 20
+expect src 10
+wait 1500
+expect intro 0
+shot src-stars.png
+turn ALGO 1
+wait 20
 expect src 1
 wait 1500
 expect intro 0
@@ -441,6 +416,18 @@ expect intro 0
 shot src-tiles.png
 turn ALGO 1
 wait 20
+expect src 11
+wait 1500
+expect intro 0
+shot src-moire.png
+turn ALGO 1
+wait 20
+expect src 12
+wait 1500
+expect intro 0
+shot src-maze.png
+turn ALGO 1
+wait 20
 expect src 3
 wait 1500
 expect intro 0
@@ -451,3 +438,15 @@ expect src 6
 wait 1500
 expect intro 0
 shot src-shards.png
+turn ALGO 1
+wait 20
+expect src 13
+wait 1500
+expect intro 0
+shot src-crystal.png
+turn ALGO 1
+wait 20
+expect src 14
+wait 1500
+expect intro 0
+shot src-wire.png

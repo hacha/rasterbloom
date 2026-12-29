@@ -51,6 +51,8 @@ enum {
     P_SPARE,                                 /* (KEY GLITCH once, a scene's: its place kept, unused, always 0) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
+    P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH,   /* HIT 3 (as 1 and 2; and from here a DEPTH on a few values counts
+                                              * them) */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -84,6 +86,16 @@ static const char *const RATE_NAME[NRATE] = {
     "24 BARS", "25 BARS", "26 BARS", "27 BARS", "28 BARS", "29 BARS", "30 BARS", "31 BARS", "32 BARS"};
 #define NLFO 3u
 static const uint8_t LFO_P[NLFO] = {P_L1DEST, P_L2DEST, P_L3DEST};   /* each LFO's first (TARGET, RATE, SHAPE, DEPTH) */
+#define NHIT 3u
+static const uint8_t HIT_P[NHIT] = {P_H1DEST, P_H2DEST, P_H3DEST};   /* each HIT's first (TARGET, DECAY, SHAPE, DEPTH) */
+static uint32_t hit_of(uint32_t p)           /* p one of a HIT's: which (1..), else 0 */
+{
+    uint32_t h;
+    for (h = 0; h < NHIT; h++)
+        if (p >= HIT_P[h] && p < HIT_P[h] + 4u)
+            return h + 1u;
+    return 0;
+}
 #define RATE_OLD_N 8u
 static const uint8_t RATE_OLD[RATE_OLD_N] = {0, 1, 2, 3, 4, 5, 7, 11};   /* (a scene's from before: 1/16 .. 8 BARS) */
 static uint32_t rate_16ths(uint32_t r)       /* an LFO's cycle in 1/16s */
@@ -102,6 +114,7 @@ static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 
 static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
+#define LAYER_B "\001"                       /* (a name's start: layer B's, its B boxed, lb_text) */
 static const pdef_t PDEF[P_NALL] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0, 1},
     [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME, 0, 1},
@@ -141,14 +154,14 @@ static const pdef_t PDEF[P_NALL] = {
     [P_ELASTIC] = {"RETURN", 127, 40, PK_NUM, 0, 0, 0},
     [P_AUTO] = {"AUTO", 5, 0, PK_ENUM, AUTO_NAME, 0, 0},
     [P_ORDER] = {"ORDER", 1, 0, PK_ENUM, ORDER_NAME, 0, 0},
-    [P_BSRC] = {"B SOURCE", SRC_N, SRC_WAVES + 1u, PK_ENUM, BSRC_NAME, 0, 1},   /* (MIX 0: not drawn till MIX) */
+    [P_BSRC] = {LAYER_B "SOURCE", SRC_N, SRC_WAVES + 1u, PK_ENUM, BSRC_NAME, 0, 1},   /* (MIX 0: not drawn till MIX) */
     [P_B1] = {"B1", 127, 40, PK_NUM, 0, 0, 1},   /* (WAVES's own, SRC_DEF) */
     [P_B2] = {"B2", 127, 30, PK_NUM, 0, 0, 1},
     [P_B3] = {"B3", 127, 20, PK_NUM, 0, 0, 1},
     [P_B4] = {"B4", 127, 40, PK_NUM, 0, 0, 1},
     [P_BLEND] = {"BLEND", BL_N - 1u, BL_LIGHTEN, PK_ENUM, BLEND_NAME, 0, 1},
     [P_MIX] = {"MIX", 127, 0, PK_NUM, 0, 0, 1},
-    [P_BHUE] = {"B HUE", 15, 8, PK_NUM, 0, 0, 1},
+    [P_BHUE] = {LAYER_B "HUE", 15, 8, PK_NUM, 0, 0, 1},
     [P_RATE] = {"RATE", NSRATE - 1u, 1, PK_ENUM, SRATE_NAME, 0, 0},
     [P_H1DEST] = {"TARGET", P_N, P_PUNCH + 1u, PK_DEST, 0, 0, 1},   /* (as PUNCH 40 and FLASH 24 were) */
     [P_H1DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
@@ -159,11 +172,15 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
     [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
-    [P_BPAL] = {"B PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
+    [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
     [P_L3RATE] = {"RATE", NRATE - 1u, 11, PK_ENUM, RATE_NAME, 0, 0},
     [P_L3SHAPE] = {"SHAPE", 5, 1, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L3DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
+    [P_H3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 1},
+    [P_H3DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
+    [P_H3SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
+    [P_H3DEPTH] = {"DEPTH", 127, 84, PK_CENTER, 0, 0, 1},
     [P_KSTROBE] = {"STROBE", 2, 2, PK_ENUM, KSTROBE_NAME, 0, 0},   /* (the first ones as they were before them) */
     [P_KROLL] = {"ROLL", 2, 2, PK_ENUM, KROLL_NAME, 0, 0},
     [P_KRUSH] = {"RUSH", 2, 1, PK_ENUM, KRUSH_NAME, 0, 0},
@@ -255,7 +272,8 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                               * KEY EFFECTS, the black keys in their order) */
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_BPAL, P_BHUE, P_NONE, P_NONE}},   /* (row 2: layer B's;
                                               * B HUE where LAYER has it too) */
-    [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
+    [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH},
+                {P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH},
@@ -264,13 +282,13 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 2, 1, 1, 3, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 3, 1, 1, 3, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
                                   {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1},
-                                  {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0}, {PG_GROW, 1},
-                                  {PG_SET, 0}};
+                                  {PG_ENV, 2}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0},
+                                  {PG_GROW, 1}, {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -654,6 +672,31 @@ static uint32_t mod_fit(uint32_t p, int32_t v)   /* a value moved (an LFO, a hit
     return (uint32_t)clamp(v, 0, n - 1);
 }
 
+static uint32_t few_n(uint32_t p)            /* p (a TARGET) has few values, the names and the hues: how many; else 0 */
+{
+    return PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE ? PDEF[p].max + 1u : 0u;
+}
+
+static int32_t depth_of(uint32_t t, uint32_t v)   /* a DEPTH's value v for TARGET t (a parameter + 1; 0 OFF): -64..63;
+                                                  * on few values (few_n) how many of them, as far as all of them
+                                                  * (half either way: they go round) */
+{
+    int32_t d = (int32_t)v - 64, m = t ? (int32_t)few_n(t - 1u) / 2 : 0;
+    return m ? clamp(d, -m, m) : d;
+}
+
+static uint32_t depth_target(uint32_t p)     /* p an LFO's or a HIT's DEPTH: its TARGET (the parameter); else P_NONE */
+{
+    uint32_t i;
+    for (i = 0; i < NLFO; i++)
+        if (p == LFO_P[i] + 3u)
+            return LFO_P[i];
+    for (i = 0; i < NHIT; i++)
+        if (p == HIT_P[i] + 3u)
+            return HIT_P[i];
+    return P_NONE;
+}
+
 static int dest_ok(uint32_t p, uint32_t t)   /* t (a parameter + 1; 0 OFF) a TARGET for p (an LFO's or a HIT's):
                                               * what locks, but not a TARGET; a HIT not a HIT's, nor CHANCE (it
                                               * decides before the hit) */
@@ -663,22 +706,27 @@ static int dest_ok(uint32_t p, uint32_t t)   /* t (a parameter + 1; 0 OFF) a TAR
         return 1;
     if (q >= P_N || !PDEF[q].lock || PDEF[q].kind == PK_DEST)
         return 0;
-    return p < P_H1DEST || p > P_H2DEPTH || (q != P_CHANCE && (q < P_H1DEST || q > P_H2DEPTH));
+    return !hit_of(p) || (q != P_CHANCE && !hit_of(q));
 }
 
 static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it (several:
                                                   * added) */
 {
-    uint32_t l, max = PDEF[p].max;
+    uint32_t l, max = PDEF[p].max, n = few_n(p);
     int32_t v = (int32_t)named_pos(p, v0);
     for (l = 0; l < NLFO; l++) {
         uint32_t base = LFO_P[l], len = rate_16ths(pv[base + 1u]);
-        int32_t depth = (int32_t)pv[base + 3u] - 64;
+        int32_t depth = depth_of(p + 1u, pv[base + 3u]);
         float w;
         if (pv[base] != p + 1u || !depth)
             continue;
         w = lfo_wave(pv[base + 2u], (int32_t)(seq.b16 / len), ((float)(seq.b16 % len) + seq.bph) / (float)len, l);
-        v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
+        if (n) {                             /* few values: DEPTH of them either way, each as long (all: each once) */
+            int32_t r = depth < 0 ? -depth : depth, bins = 2 * r + 1 < (int32_t)n ? 2 * r + 1 : (int32_t)n;
+            int32_t i = (int32_t)(((depth < 0 ? -w : w) + 1.0f) * 0.5f * (float)bins);
+            v += (i < bins ? i : bins - 1) - r;
+        } else
+            v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
     return named_at(p, mod_fit(p, v));
 }
@@ -699,7 +747,6 @@ static void lfo_apply(void)                  /* the LFOs over this frame's value
 /* The hits: a step that plays (on, its CHANCE passed) fires HIT 1 and 2, each moving its TARGET by DEPTH for a while
  * (DECAY), in its SHAPE, over the step's value and the LFOs (as an LFO would: the same reach). What a hit is, the
  * step's TARGET, DECAY, SHAPE, DEPTH (an LFO on them too), is kept from its start to its end, past the step */
-#define NHIT 2u
 static struct {
     uint32_t on, t0, dest, decay, shape;
     int32_t depth;
@@ -712,12 +759,12 @@ static void hit_fire(uint32_t s, uint32_t t0)   /* s: a step, or NSTEP: the base
     uint32_t h;
     hit_fires++;
     for (h = 0; h < NHIT; h++) {
-        uint32_t b = P_H1DEST + h * 4u;
+        uint32_t b = HIT_P[h];
 #define HV(q) (s < NSTEP ? step_val(s, q) : pv[q])
         hit[h].dest = HV(b);
         hit[h].decay = lfo_mod(b + 1u, HV(b + 1u));
         hit[h].shape = lfo_mod(b + 2u, HV(b + 2u));
-        hit[h].depth = (int32_t)lfo_mod(b + 3u, HV(b + 3u)) - 64;
+        hit[h].depth = depth_of(hit[h].dest, lfo_mod(b + 3u, HV(b + 3u)));
 #undef HV
         hit[h].t0 = t0;
         hit[h].on = hit[h].dest && hit[h].depth && dest_ok(b, hit[h].dest);
@@ -754,13 +801,18 @@ static void hit_apply(void)                  /* the hits over this frame's value
     uint32_t h;
     for (h = 0; h < NHIT; h++) {
         uint32_t p = hit[h].dest - 1u;
+        int32_t d = hit[h].depth, o;
         float e;
         if (!hit[h].on)
             continue;
         e = hit_level(h);
-        ev[p] = (uint8_t)named_at(p, mod_fit(p, (int32_t)named_pos(p, ev[p])
-                                                    + (int32_t)(e * (float)hit[h].depth * (float)(PDEF[p].max + 1u)
-                                                                * (1.0f / 64.0f))));
+        if (few_n(p)) {                      /* few values: DEPTH of them at the top, one less each equal part down */
+            o = (int32_t)(e * (float)((d < 0 ? -d : d) + 1));
+            o = o > (d < 0 ? -d : d) ? (d < 0 ? -d : d) : o;
+            o = d < 0 ? -o : o;
+        } else
+            o = (int32_t)(e * (float)d * (float)(PDEF[p].max + 1u) * (1.0f / 64.0f));
+        ev[p] = (uint8_t)named_at(p, mod_fit(p, (int32_t)named_pos(p, ev[p]) + o));
     }
 }
 
@@ -1039,6 +1091,32 @@ static void scene_hits(scene_t *c)          /* a scene from before HIT 1 and 2: 
             c->lk[s][i] = NO_LOCK;
 }
 
+static uint8_t depth_was(uint32_t t, uint32_t v)   /* a DEPTH as it was before HIT 3 (63: TARGET t's whole range,
+                                                    * what it reached cut toward 0) as it is now (depth_of) */
+{
+    int32_t d = (int32_t)v - 64, n = t ? (int32_t)few_n(t - 1u) : 0, r;
+    if (!n)
+        return (uint8_t)v;
+    r = (d < 0 ? -d : d) * n / 64;
+    return (uint8_t)(64 + depth_of(t, (uint32_t)(64 + (d < 0 ? -r : r))));
+}
+
+static void scene_depths(scene_t *c)         /* a scene from before HIT 3: the DEPTHs on few values (few_n) counting
+                                              * them, as far as they went (a HIT's steps' too, their TARGETs') */
+{
+    uint32_t i, s;
+    for (i = 0; i < NLFO; i++)
+        c->pv[LFO_P[i] + 3u] = depth_was(c->pv[LFO_P[i]], c->pv[LFO_P[i] + 3u]);
+    for (i = 0; i < NHIT; i++) {
+        uint32_t b = HIT_P[i], t0 = c->pv[b], d0 = c->pv[b + 3u], n0 = depth_was(t0, d0);
+        for (s = 0; s < NSTEP; s++)
+            if (c->lk[s][b] != NO_LOCK || c->lk[s][b + 3u] != NO_LOCK)
+                c->lk[s][b + 3u] = lk_make(b + 3u, n0, depth_was(lk_over(b, t0, c->lk[s][b]),
+                                                                 lk_over(b + 3u, d0, c->lk[s][b + 3u])));
+        c->pv[b + 3u] = n0;
+    }
+}
+
 static void scenes_load(void)                /* every object into scenes[] (an absent or foreign one: empty) */
 {
     uint32_t o, j, i, k;
@@ -1083,6 +1161,8 @@ static void scenes_load(void)                /* every object into scenes[] (an a
             if (np <= P_L3DEST)              /* (before LFO 3: RATE's 8 steps, 1/16 .. 8 BARS) */
                 for (i = 0; i < 2u; i++)
                     c->pv[LFO_P[i] + 1u] = RATE_OLD[c->pv[LFO_P[i] + 1u] % RATE_OLD_N];
+            if (np <= P_H3DEST)              /* (before HIT 3: a DEPTH all of the range) */
+                scene_depths(c);
         }
     }
 }
@@ -1099,6 +1179,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         np = P_BPAL;
     if (sim_oldfmt == 5u)                    /* (`oldscenes 5`: as the version before LFO 3) */
         np = P_L3DEST;
+    if (sim_oldfmt == 6u)                    /* (`oldscenes 6`: as the version before HIT 3, the DEPTHs as they are) */
+        np = P_H3DEST;
 #endif
     sc_io[0] = (uint8_t)SC_MAGIC;
     sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
@@ -1837,7 +1919,7 @@ static const char *pname(uint32_t p)         /* a knob's name: the (shown) sourc
 static void put_pname(char **q, uint32_t p)  /* the name, layer B's knobs marked */
 {
     if (p >= P_B1 && p <= P_B4 && shown_val(P_BSRC))
-        put_str(q, "B ");
+        put_str(q, LAYER_B);
     put_str(q, pname(p));
 }
 
@@ -1849,13 +1931,18 @@ static void pvalue(char *t, uint32_t p)
         put_tenths(&q, pat.bpm10);
     else if (PDEF[p].kind == PK_DEST)
         if (v) {
-            if (v - 1u >= P_H1DEST && v - 1u <= P_H2DEPTH)   /* (an LFO on a HIT's knob: which HIT) */
-                put_str(&q, v - 1u < P_H2DEST ? "H1 " : "H2 ");
+            if (hit_of(v - 1u)) {            /* (an LFO on a HIT's knob: which HIT) */
+                put_str(&q, "H");
+                put_uint(&q, hit_of(v - 1u));
+                put_str(&q, " ");
+            }
             put_pname(&q, v - 1u);
         } else
             put_str(&q, "OFF");
     else if (PDEF[p].kind == PK_ENUM)
         put_str(&q, PDEF[p].names[v]);
+    else if (depth_target(p) != P_NONE)
+        put_int(&q, depth_of(shown_val(depth_target(p)), v));
     else if (PDEF[p].kind == PK_CENTER)
         put_int(&q, (int32_t)v - 64);
     else
@@ -1865,9 +1952,55 @@ static void pvalue(char *t, uint32_t p)
 
 static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 {
+    uint32_t t = depth_target(p) != P_NONE ? shown_val(depth_target(p)) : 0u;
     if (PDEF[p].kind == PK_TEMPO)
         return (uint32_t)(pat.bpm10 - 400u) * 52u / 2000u;
+    if (t && few_n(t - 1u))                  /* (a DEPTH counting few values: as far as all of them) */
+        return (uint32_t)(depth_of(t, shown_val(p)) + (int32_t)few_n(t - 1u) / 2) * 52u / (few_n(t - 1u) / 2u * 2u);
     return named_pos(p, shown_val(p)) * 52u / PDEF[p].max;   /* (a source: its place in the knob's order) */
+}
+
+/* A layer's letter boxed, set apart from the name after it: in the header, and wherever a name is layer B's
+ * (LAYER_B at its start: put_pname, B's own names); the box the text's colour, the letter cut out of it (dim:
+ * framed). In the knobs' font (FONT_S) and the small one (FONT_XS) */
+#define BADGE_PAD 2
+#define BADGE_GAP 2                          /* (the box to its name) */
+static const felucca_font_t *badge_font(const felucca_font_t *f) { return f == &FONT_S ? &FONT_XS : &FONT_T; }
+
+static int32_t badge_w(const felucca_font_t *f, const char *l)
+{
+    return (int32_t)text_w(badge_font(f), l) + 2 * BADGE_PAD;
+}
+
+/* by f's text at y; its end */
+static int32_t badge_draw(int32_t x, int32_t y, const felucca_font_t *f, const char *l, uint16_t c)
+{
+    int big = f == &FONT_S;
+    int32_t w = badge_w(f, l), by = y + (big ? 1 : 2), bh = big ? 12 : 10;   /* (its foot on the text's) */
+    if (c == C_DIM) {
+        cv_rect(x, by, w, 1, c);
+        cv_rect(x, by + bh - 1, w, 1, c);
+        cv_rect(x, by, 1, bh, c);
+        cv_rect(x + w - 1, by, 1, bh, c);
+    } else
+        cv_rect(x, by, w, bh, c);
+    cv_text(x + BADGE_PAD, y + (big ? 0 : 1), badge_font(f), l, c == C_DIM ? c : C_BLACK);
+    return x + w;
+}
+
+/* cv_text, a LAYER_B at the start boxed */
+static int32_t lb_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+{
+    if (s[0] == LAYER_B[0]) {
+        x = badge_draw(x, y, f, "B", c) + BADGE_GAP;
+        s++;
+    }
+    return cv_text(x, y, f, s, c);
+}
+
+static int32_t lb_w(const felucca_font_t *f, const char *s)
+{
+    return s[0] == LAYER_B[0] ? badge_w(f, "B") + BADGE_GAP + (int32_t)text_w(f, s + 1) : (int32_t)text_w(f, s);
 }
 
 /* the rule over the knobs (as HYP-1's, PaperLagoon's): at its left what the page needs saying (LAYER: B not drawn),
@@ -1888,9 +2021,9 @@ static void draw_rule(void)
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
     if (ui.page == PG_LAYER || (ui.page == PG_COLOR && ui.row == 1u))   /* (B's: not drawn, and why) */
-        ctx = !shown_val(P_BSRC) ? "B SOURCE OFF" : !shown_val(P_MIX) ? "B MIX 0" : 0;
+        ctx = !shown_val(P_BSRC) ? LAYER_B "SOURCE OFF" : !shown_val(P_MIX) ? LAYER_B "MIX 0" : 0;
     if (ctx)
-        xs = cv_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
+        xs = lb_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
     if (xt - 6 > xs)
         cv_rect(xs, 5, xt - 6 - xs, 1, C_LINE);
     cv_text(xt, 0, &FONT_XS, name, C_HI);
@@ -1941,18 +2074,8 @@ static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the
     return layers_lit();
 }
 
-/* a layer's letter, boxed (the name after it apart from it); the names shortened to fit */
-#define BADGE_Y 5
-#define BADGE_TY 4
-#define BADGE_FONT FONT_T
-#define BADGE_H 10
-#define BADGE_PAD 2
-#define BADGE_GAP 3                          /* (the box to its name) */
+#define HEAD_TY 1                            /* (the header's text: its foot a pixel over the lines under it) */
 #define LAYER_GAP 6                          /* (A's name to B's box) */
-static int32_t badge_w(uint32_t ly)
-{
-    return (int32_t)text_w(&BADGE_FONT, ly ? "B" : "A") + 2 * BADGE_PAD;
-}
 
 static int32_t name_w(const char *nm, uint32_t n)   /* the first n letters' width (0: none, nor the gap before) */
 {
@@ -1995,7 +2118,7 @@ static void ui_draw(uint32_t part)
         *pr = 0;
         if (r[0]) {
             xr = 236 - (int32_t)text_w(&FONT_XS, r);
-            cv_text(xr, 3, &FONT_XS, r, C_WHITE);
+            cv_text(xr, HEAD_TY, &FONT_XS, r, C_WHITE);
             xr -= 6;
         }
         xl = xr < 116 ? xr : 116;
@@ -2011,20 +2134,20 @@ static void ui_draw(uint32_t part)
             cv_rect(2, 16, w, 1, C_WHITE);
             cv_rect(2, 0, 1, 17, C_WHITE);
             cv_rect(1 + w, 0, 1, 17, C_WHITE);
-            x = cv_text(6, 3, &FONT_XS, t, C_WHITE) + 5;
+            x = cv_text(6, HEAD_TY, &FONT_XS, t, C_WHITE) + 5;
             if (n > 1u) {
                 p = t;
                 put_str(&p, "+");
                 put_uint(&p, n - 1u);
                 *p = 0;
-                x = cv_text(x, 3, &FONT_XS, t, C_WHITE) + 2;
+                x = cv_text(x, HEAD_TY, &FONT_XS, t, C_WHITE) + 2;
             }
             x += 5;
         }
         if (fx_held) {                       /* the effects on, ending where the scenes begin; too many: the first
                                               * ones and +n (room left for the layers' letters) */
             uint32_t i, n = 0, k, fl[FX_N];
-            int32_t room = xl - x - badge_w(0) - badge_w(1) - LAYER_GAP - 8, w = 0, ex;
+            int32_t room = xl - x - badge_w(&FONT_XS, "A") - badge_w(&FONT_XS, "B") - LAYER_GAP - 8, w = 0, ex;
             for (i = 0; i < FX_N; i++)
                 if (fx_held >> i & 1u)
                     fl[n++] = i;
@@ -2044,9 +2167,9 @@ static void ui_draw(uint32_t part)
             }
             ex = xl - w;
             for (i = 0; i < k; i++)
-                ex = cv_text(ex, 3, &FONT_XS, FX_NAME[fl[i]], C_WHITE) + 5;
+                ex = cv_text(ex, HEAD_TY, &FONT_XS, FX_NAME[fl[i]], C_WHITE) + 5;
             if (k < n)
-                cv_text(ex, 3, &FONT_XS, t, C_WHITE);
+                cv_text(ex, HEAD_TY, &FONT_XS, t, C_WHITE);
             xl -= w + 8;
         }
         nm[0] = SRC_NAME[a];                 /* the names whole; else a letter off the wider one at a time, to two
@@ -2057,7 +2180,7 @@ static void ui_draw(uint32_t part)
                 ;
         for (;;) {
             int32_t w0 = name_w(nm[0], lim[0]), w1 = name_w(nm[1], lim[1]);
-            if (x + badge_w(0) + badge_w(1) + LAYER_GAP + w0 + w1 <= xl || (!lim[0] && !lim[1]))
+            if (x + badge_w(&FONT_XS, "A") + badge_w(&FONT_XS, "B") + LAYER_GAP + w0 + w1 <= xl || (!lim[0] && !lim[1]))
                 break;
             if (lim[0] <= 2u && lim[1] <= 2u)
                 lim[0] = lim[1] = 0;
@@ -2067,25 +2190,16 @@ static void ui_draw(uint32_t part)
                 lim[0]--;
         }
         for (ly = 0; ly < 2u; ly++) {        /* its letter in a box (filled; B not drawn: framed), then its name */
-            uint32_t j, hl = lit >> ly & 1u, off = ly && !q;
-            uint16_t c = off ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY;
-            int32_t bw = badge_w(ly);
+            uint32_t j, hl = lit >> ly & 1u;
+            uint16_t c = ly && !q ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY;
             cx[ly] = x;
-            if (off) {
-                cv_rect(x, BADGE_Y, bw, 1, c);
-                cv_rect(x, BADGE_Y + BADGE_H - 1, bw, 1, c);
-                cv_rect(x, BADGE_Y, 1, BADGE_H, c);
-                cv_rect(x + bw - 1, BADGE_Y, 1, BADGE_H, c);
-            } else
-                cv_rect(x, BADGE_Y, bw, BADGE_H, c);
-            cv_text(x + BADGE_PAD, BADGE_TY, &BADGE_FONT, ly ? "B" : "A", off ? c : C_BLACK);
-            x += bw;
+            x = badge_draw(x, HEAD_TY, &FONT_XS, ly ? "B" : "A", c);   /* (B not drawn: dim, framed) */
             if (lim[ly]) {
                 p = t;
                 for (j = 0; nm[ly][j] && j < lim[ly]; j++)
                     *p++ = nm[ly][j];
                 *p = 0;
-                x = cv_text(x + BADGE_GAP, 3, &FONT_XS, t, c);
+                x = cv_text(x + BADGE_GAP, HEAD_TY, &FONT_XS, t, c);
             }
             ce[ly] = x;
             x += LAYER_GAP;
@@ -2105,7 +2219,7 @@ static void ui_draw(uint32_t part)
             int32_t xs = 120, wn = step * (int32_t)NSCENE - 4 + 3, lim = xr < 236 ? xr : 236;   /* (+ the dot) */
             uint32_t i, blink = plat_ms() / 200u & 1u;
             if (xs + wl + wn <= lim) {
-                cv_text(xs, 3, &FONT_XS, lb, pv[P_AUTO] ? C_HI : C_GRAY);
+                cv_text(xs, HEAD_TY, &FONT_XS, lb, pv[P_AUTO] ? C_HI : C_GRAY);
                 xs += wl;
             }
             if (xs + wn <= lim)
@@ -2116,11 +2230,11 @@ static void ui_draw(uint32_t part)
                         c = blink ? C_HI : c;
                     t[0] = (char)('1' + i);
                     t[1] = 0;
-                    cv_text(xd, 3, &FONT_XS, t, c);
+                    cv_text(xd, HEAD_TY, &FONT_XS, t, c);
                     if (i == scn.cur) {
-                        cv_rect(xd, 15, dw, 1, C_WHITE);
+                        cv_rect(xd, 14, dw, 1, C_WHITE);
                         if (scn.changed)
-                            cv_rect(xd + dw + 1, 3, 2, 2, C_WHITE);
+                            cv_rect(xd + dw + 1, HEAD_TY, 2, 2, C_WHITE);
                     }
                 }
         }
@@ -2180,7 +2294,7 @@ static void ui_draw(uint32_t part)
                 p = t;
                 put_pname(&p, pp);
                 *p = 0;
-                cv_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
+                lb_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 if (ofs) {
                     int32_t o = (int32_t)pat.lk[st][pp] - LK_ZERO;
                     p = t;
@@ -2190,10 +2304,11 @@ static void ui_draw(uint32_t part)
                     *p = 0;
                 } else
                     pvalue(t, pp);
-                if (text_w(&FONT_S, t) > 55)   /* (too wide for its column, e.g. a long TARGET: the small font) */
-                    cv_text(x, 45, &FONT_XS, t, vc);
+                if (lb_w(&FONT_S, t) > 55)   /* (too wide for its column, e.g. a long TARGET: the small font, on
+                                              * the same foot) */
+                    lb_text(x, 41, &FONT_XS, t, vc);
                 else
-                    cv_text(x, 40, &FONT_S, t, vc);
+                    lb_text(x, 40, &FONT_S, t, vc);
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
                 if (ofs)
@@ -2454,14 +2569,32 @@ static struct {
     int32_t dir;
 } pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
+/* The TARGETs' order (a parameter + 1; 0 OFF): by number, but HIT 3's after HIT 2's (B PALETTE still the last) */
+static uint32_t dest_at(uint32_t i)          /* the i-th */
+{
+    _Static_assert(P_H3DEST + 4u == P_N, "dest_at: HIT 3 the last");
+    uint32_t q = i - 1u;
+    if (!i || q <= P_H2DEPTH || q >= P_N)
+        return i;
+    return q <= P_H2DEPTH + 4u ? P_H3DEST + (q - P_H2DEPTH - 1u) + 1u : i - 4u;
+}
+
+static uint32_t dest_pos(uint32_t t)         /* t's place (dest_at's i) */
+{
+    uint32_t q = t - 1u;
+    if (!t || q <= P_H2DEPTH || q >= P_N)
+        return t;
+    return q >= P_H3DEST && q < P_H3DEST + 4u ? P_H2DEPTH + 2u + (q - P_H3DEST) : t + 4u;
+}
+
 static uint32_t dest_next(uint32_t p, uint32_t v, int32_t d)   /* the next TARGET of p's from v (d's way; none
                                                                 * that way: v) */
 {
-    int32_t w = (int32_t)v;
+    int32_t w = (int32_t)dest_pos(v);
     do
         w += d > 0 ? 1 : -1;
-    while (w > 0 && w <= (int32_t)P_N && !dest_ok(p, (uint32_t)w));
-    return w >= 0 && w <= (int32_t)P_N ? (uint32_t)w : v;
+    while (w > 0 && w <= (int32_t)P_N && !dest_ok(p, dest_at((uint32_t)w)));
+    return w >= 0 && w <= (int32_t)P_N ? dest_at((uint32_t)w) : v;
 }
 
 static int32_t knob_pace(uint32_t k, int32_t d)
@@ -2538,6 +2671,8 @@ static void knob_turn(uint32_t k, int32_t d)
          : PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
+    if (depth_target(p) != P_NONE && depth_of(pv[depth_target(p)], 127u) < 63)
+        step = 1;                            /* (a DEPTH counting few values: one a detent, as far as all of them) */
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
         bsrc_set(named_at(p, (uint32_t)clamp((int32_t)named_pos(p, pv[p]) + d, 0, (int32_t)SRC_N)));
         lane_set(p);
@@ -2572,6 +2707,8 @@ static void knob_turn(uint32_t k, int32_t d)
         return;
     }
     v = (int32_t)pv[p] + d * step;
+    if (depth_target(p) != P_NONE)          /* (from what it shows: beyond its TARGET's values, its last) */
+        v = 64 + depth_of(pv[depth_target(p)], (uint32_t)(64 + depth_of(pv[depth_target(p)], pv[p]) + d * step));
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
     if (PDEF[p].lock)
         lane_set(p);

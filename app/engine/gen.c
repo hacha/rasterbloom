@@ -1651,6 +1651,8 @@ static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twic
 static uint8_t col_id[FB_W];                 /* (a line's: as it is) */
 static float rp_ph;                          /* the ripple's wave, round 256 */
 #define PO_KV 4608u                          /* POLAR: a distance (1/16 pixels) -> rows, Q16 (80 pixels out: all 90) */
+static uint8_t pq_v[PQ_H][PQ_W];             /* POLAR: a quarter's pixels' rows up from the foot (pq_r through PO_KV,
+                                              * at most the last: rb_init; not in the pool, which keeps its 8 KB) */
 static struct {
     uint32_t on, dec_int, dec_frac, glitch, ripple, rph, edge, polar, pinv;
     uint8_t walk[16];                        /* the trails' hue walk this frame: a hue -> the next (split: in its
@@ -1924,23 +1926,30 @@ static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16
  * difference from the pixels right of it and under it there, the brighter one's hue */
 static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
 {
-    uint32_t x, lower = y >= CY, j = lower ? y - CY : CY - 1u - y;
-    const uint16_t *ra = pq_ang[j], *rr = pq_r[j];
+    uint32_t x, lower = y >= CY, j = lower ? y - CY : CY - 1u - y, pinv = po.pinv;
+    uint32_t neg = lower ? 0u : ~0u;         /* (the angle's part from the row: added under the middle, taken away
+                                              * above it) */
+    const uint16_t *ra = pq_ang[j];
+    const uint8_t *rv = pq_v[j];
     int32_t pa = (int32_t)po.polar, ea = (int32_t)po.edge;
     for (x = 0; x < FB_W; x++) {
         int32_t u = (int32_t)x, v = (int32_t)y;
         uint32_t row, col, idx, gv;
         if (pa) {
-            uint32_t h = x >= CX, i = h ? x - CX : CX - 1u - x, pr = rr[i] * PO_KV >> 16;
-            int32_t sg = (h != 0u) == (lower != 0u) ? 1 : -1;
-            uint32_t ang = ((h ? 0u : 32768u) + (uint32_t)(sg * (int32_t)ra[i]) + 16384u) & 0xFFFFu;   /* (0 up) */
-            uint32_t half = ang < 32768u ? ang : 65535u - ang;   /* (across the picture down the right, back up the
-                                              * left: its two edges never meet) */
-            int32_t pu = (int32_t)(half * FB_W >> 15), pv = (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
-            if (!po.pinv)                    /* (the foot in the middle; inside out, the top) */
+            /* the angle across the picture, half a turn each way (0..32767): from the top down the right side,
+             * up the left one back to it */
+            uint32_t h = x >= CX, i = h ? x - CX : CX - 1u - x;
+            uint32_t half = (h ? 16384u : 16383u) + (((uint32_t)ra[i] ^ neg) - neg);
+            int32_t pu = (int32_t)(half * FB_W >> 15), pv = rv[i];
+            if (!pinv)                       /* (the foot in the middle; inside out, the top) */
                 pv = (int32_t)FB_H - 1 - pv;
-            u += (pu - u) * pa / 128;
-            v += (pv - v) * pa / 128;
+            if (pa == 128) {                 /* (all the way: no part of where it was) */
+                u = pu;
+                v = pv;
+            } else {
+                u += (pu - u) * pa / 128;
+                v += (pv - v) * pa / 128;
+            }
         }
         row = rowmap[v];
         col = cm[u];
@@ -1952,7 +1961,7 @@ static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
             int32_t e = (s0 > s1 ? s0 - s1 : s1 - s0) + (s0 > s2 ? s0 - s2 : s2 - s0), so;
             uint32_t hue = s1 > s0 && s1 >= s2 ? g1 & 15u : s2 > s0 ? g2 & 15u : gv & 15u;
             e = e * 2 > 15 ? 15 : e * 2;
-            so = s0 + (e - s0) * ea / 128;
+            so = ea == 128 ? e : s0 + (e - s0) * ea / 128;
             gv = (uint32_t)so << 4 | hue;
         }
         line[x] = (uint8_t)gv;
@@ -1977,7 +1986,11 @@ void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             slide = (slide + (uint32_t)(r + (int32_t)FB_W)) % FB_W;
         }
         cm += slide;
-        if (po.polar || po.edge) {           /* (then as it is) */
+        if (po.polar || po.edge) {           /* (then as it is; no trails: straight into the frame) */
+            if (!po.on) {
+                post_line(y, cm, o);
+                continue;
+            }
             post_line(y, cm, line);
             g = line;
             cm = col_id;
@@ -2023,6 +2036,14 @@ void rb_init(void)
     stars_init();
     dist_init();
     polar_init();
+    {
+        uint32_t x, y;
+        for (y = 0; y < PQ_H; y++)
+            for (x = 0; x < PQ_W; x++) {
+                uint32_t r = pq_r[y][x] * PO_KV >> 16;
+                pq_v[y][x] = (uint8_t)(r > FB_H - 1u ? FB_H - 1u : r);
+            }
+    }
     spiral_init();
     blob_init();
 }

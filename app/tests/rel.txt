@@ -95,7 +95,7 @@ expect page 1
 expect p5 48
 key w5 down
 wait 50
-turn ALGO 6
+turn ALGO 8
 turn K1 10
 key w5 up
 wait 50
@@ -106,7 +106,7 @@ turn K1 5
 expect p5 53
 expect lk5_5 50
 # PLASMA picked for A: the step follows its knob now
-turn ALGO 6
+turn ALGO 8
 expect p16 1
 expect p5 40
 expect lk5_5 50

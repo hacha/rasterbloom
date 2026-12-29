@@ -1,7 +1,10 @@
 # The sources in the knobs' order, by kind (SRC_ORDER), whatever their numbers (the scenes keep the numbers):
-# TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10 (spaces), PLASMA 1, WAVES 5, TILES 8, MOIRE 11, MAZE 12
-# (patterns), SOLID 3, SHARDS 6, CRYSTAL 13, WIRE 14 (objects). ALGO goes round the ends; B SOURCE (p38: OFF 0, else
-# the number + 1) stops at them; a held step's lock (lk_16) and a hit on SOURCE (e16) go along the same order
+# spaces: TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10, ROAD 15, SEA 16
+# patterns: PLASMA 1, WAVES 5, TILES 8, MOIRE 11, MAZE 12, CHECKER 17, KALEIDO 18, DOTS 19
+# objects: SOLID 3, SHARDS 6, CRYSTAL 13, WIRE 14, KNOT 20, BLOB 21, CUBES 22, HELIX 23
+# shapes: BARS 24, SCOPE 25, PULSE 26, LASER 27, SPIRAL 28, MANDALA 29, BLOCKS 30, CONFETTI 31
+# ALGO goes round the ends; B SOURCE (p38: OFF 0, else the number + 1) stops at them (OFF before TUNNEL, CONFETTI last);
+# a held step's lock (lk_16) and a hit on SOURCE (e16) go along the same order
 wait 300
 tap HOME
 wait 20
@@ -17,6 +20,10 @@ expect src 9
 turn ALGO 1
 expect src 10
 turn ALGO 1
+expect src 15
+turn ALGO 1
+expect src 16
+turn ALGO 1
 expect src 1
 turn ALGO 1
 expect src 5
@@ -27,6 +34,12 @@ expect src 11
 turn ALGO 1
 expect src 12
 turn ALGO 1
+expect src 17
+turn ALGO 1
+expect src 18
+turn ALGO 1
+expect src 19
+turn ALGO 1
 expect src 3
 turn ALGO 1
 expect src 6
@@ -35,16 +48,104 @@ expect src 13
 turn ALGO 1
 expect src 14
 turn ALGO 1
+expect src 20
+turn ALGO 1
+expect src 21
+turn ALGO 1
+expect src 22
+turn ALGO 1
+expect src 23
+turn ALGO 1
+expect src 24
+turn ALGO 1
+expect src 25
+turn ALGO 1
+expect src 26
+turn ALGO 1
+expect src 27
+turn ALGO 1
+expect src 28
+turn ALGO 1
+expect src 29
+turn ALGO 1
+expect src 30
+turn ALGO 1
+expect src 31
+turn ALGO 1
 expect src 0
 turn ALGO -1
+expect src 31
+turn ALGO -1
+expect src 30
+turn ALGO -1
+expect src 29
+turn ALGO -1
+expect src 28
+turn ALGO -1
+expect src 27
+turn ALGO -1
+expect src 26
+turn ALGO -1
+expect src 25
+turn ALGO -1
+expect src 24
+turn ALGO -1
+expect src 23
+turn ALGO -1
+expect src 22
+turn ALGO -1
+expect src 21
+turn ALGO -1
+expect src 20
+turn ALGO -1
 expect src 14
+turn ALGO -1
+expect src 13
+turn ALGO -1
+expect src 6
+turn ALGO -1
+expect src 3
+turn ALGO -1
+expect src 19
+turn ALGO -1
+expect src 18
+turn ALGO -1
+expect src 17
+turn ALGO -1
+expect src 12
+turn ALGO -1
+expect src 11
+turn ALGO -1
+expect src 8
+turn ALGO -1
+expect src 5
+turn ALGO -1
+expect src 1
+turn ALGO -1
+expect src 16
+turn ALGO -1
+expect src 15
+turn ALGO -1
+expect src 10
+turn ALGO -1
+expect src 9
+turn ALGO -1
+expect src 7
+turn ALGO -1
+expect src 4
+turn ALGO -1
+expect src 2
+turn ALGO -1
+expect src 0
+turn ALGO -1
+expect src 31
 turn ALGO 1
 expect src 0
 # B SOURCE: OFF, then the same order, stopping at both ends
 tap REC
 wait 50
 expect p38 6
-turn K1 -8
+turn K1 -10
 expect p38 0
 turn K1 -1
 expect p38 0
@@ -61,6 +162,10 @@ expect p38 10
 turn K1 1
 expect p38 11
 turn K1 1
+expect p38 16
+turn K1 1
+expect p38 17
+turn K1 1
 expect p38 2
 turn K1 1
 expect p38 6
@@ -71,6 +176,12 @@ expect p38 12
 turn K1 1
 expect p38 13
 turn K1 1
+expect p38 18
+turn K1 1
+expect p38 19
+turn K1 1
+expect p38 20
+turn K1 1
 expect p38 4
 turn K1 1
 expect p38 7
@@ -79,8 +190,98 @@ expect p38 14
 turn K1 1
 expect p38 15
 turn K1 1
+expect p38 21
+turn K1 1
+expect p38 22
+turn K1 1
+expect p38 23
+turn K1 1
+expect p38 24
+turn K1 1
+expect p38 25
+turn K1 1
+expect p38 26
+turn K1 1
+expect p38 27
+turn K1 1
+expect p38 28
+turn K1 1
+expect p38 29
+turn K1 1
+expect p38 30
+turn K1 1
+expect p38 31
+turn K1 1
+expect p38 32
+turn K1 1
+expect p38 32
+turn K1 -1
+expect p38 31
+turn K1 -1
+expect p38 30
+turn K1 -1
+expect p38 29
+turn K1 -1
+expect p38 28
+turn K1 -1
+expect p38 27
+turn K1 -1
+expect p38 26
+turn K1 -1
+expect p38 25
+turn K1 -1
+expect p38 24
+turn K1 -1
+expect p38 23
+turn K1 -1
+expect p38 22
+turn K1 -1
+expect p38 21
+turn K1 -1
 expect p38 15
-# a held step: ALGO locks the next one along (step 2: TERRAIN; then back past TUNNEL to WIRE)
+turn K1 -1
+expect p38 14
+turn K1 -1
+expect p38 7
+turn K1 -1
+expect p38 4
+turn K1 -1
+expect p38 20
+turn K1 -1
+expect p38 19
+turn K1 -1
+expect p38 18
+turn K1 -1
+expect p38 13
+turn K1 -1
+expect p38 12
+turn K1 -1
+expect p38 9
+turn K1 -1
+expect p38 6
+turn K1 -1
+expect p38 2
+turn K1 -1
+expect p38 17
+turn K1 -1
+expect p38 16
+turn K1 -1
+expect p38 11
+turn K1 -1
+expect p38 10
+turn K1 -1
+expect p38 8
+turn K1 -1
+expect p38 5
+turn K1 -1
+expect p38 3
+turn K1 -1
+expect p38 1
+turn K1 -1
+expect p38 0
+turn K1 -1
+expect p38 0
+# a held step: ALGO locks the next one along (step 2: TERRAIN; then back past TUNNEL to CONFETTI)
 key w1 down
 turn ALGO 1
 key w1 up
@@ -91,9 +292,9 @@ turn ALGO -1
 turn ALGO -1
 key w1 up
 wait 50
-expect lk1_16 14
-# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: four along while it lasts (15 sources x 20 / 64,
-# rounded down), TUNNEL to CITY
+expect lk1_16 31
+# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: ten along while it lasts (32 sources x 20 / 64,
+# rounded down), TUNNEL to TILES
 tap ENV
 wait 50
 expect page 4
@@ -105,5 +306,5 @@ expect p50 84
 tapkey w0
 tap PLAY
 wait 20
-expect e16 9
+expect e16 8
 tap PLAY

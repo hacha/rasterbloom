@@ -215,21 +215,22 @@ SOURCE と LAYER の 2 段目のノブは、ソースごとに名前と働きが
 
 ## 6. 映像のソース
 
-ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回すと、下の表の並び（空間、模様、立体の順）でソースが変わり、端を過ぎると反対の端に戻ります。
+ALGORITHM を回してソースを選びます。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回すと、下の表の並び（空間、模様、立体、図形の順）でソースが変わり、端を過ぎると反対の端に戻ります。
 
 ![SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、ノブは SPEED 50、HEIGHT 94、TURN 80、HAZE 40](img/screen-source.png "TERRAIN の SOURCE ページ")
 
 HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B も含めてソース全体の動きを速くしたり遅くしたりし、64 が標準で、0 にすると動きが止まります。
 
-ソースは、見た目によって 3 つの種類に分けられます。
+ソースは、見た目によって 4 つの種類に分けられます。
 
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
-| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE |
-| 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE |
+| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE、CHECKER、KALEIDO、DOTS |
+| 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE、KNOT、BLOB、CUBES、HELIX |
+| 図形 | 黒い背景の上で、平らな図形や線が動く | BARS、SCOPE、PULSE、LASER、SPIRAL、MANDALA、BLOCKS、CONFETTI |
 
-立体のソース、GATES、STARS、MAZE は背景が黒く、CITY は空が黒いため、レイヤー B に使うと、多くの重ね方でまわりに A が見えます（下の「レイヤー B」）。
+立体と図形のソース、GATES、STARS、MAZE、DOTS は背景が黒く、CITY、ROAD、SEA は空が、CHECKER はマスの半分が黒です。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
@@ -239,6 +240,8 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒い背景に、朱色や緑の四角い枠が奥へ重なって続く](img/src-gates.png "GATES")
 ![黒い空の下、大通りの両側に青や橙や緑のビルが並び、窓に明かりがともる](img/src-city.png "CITY")
 ![黒い背景に、色とりどりの光の筋が中心から外へ伸びる](img/src-stars.png "STARS")
+![黒い空の下、黄色い車線と淡い色の縁石のある道が地平線へ伸びる](img/src-road.png "ROAD")
+![黒い空に白い月が浮かび、下の暗い海に小さな光がきらめく](img/src-sea.png "SEA")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -248,6 +251,8 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | GATES | SPEED・TWIST・GAP・FORM | 枠が次々に手前へ流れてくる通路。枠のあいだは黒い。TWIST で枠が回り（64 で静止）、GAP で枠の間隔が開き、FORM で枠の形が三角、四角、六角、八角の順に変わる |
 | CITY | SPEED・HEIGHT・TURN・DENSITY | 夜の街の大通りを低く飛ぶ眺め。両側のビルには明かりのついた窓が並ぶ。HEIGHT でビルが高くなり、TURN で見る向きを変え（64 で正面）、DENSITY で区画を埋めるビルが増える |
 | STARS | SPEED・TWIST・COUNT・STREAK | 中心からこちらへ流れてくる星。背景は黒い。TWIST で流れが渦を巻いて回り（64 で静止）、COUNT で星が増え、STREAK で尾が長くなる |
+| ROAD | SPEED・CURVE・WIDTH・LANES | 夜の道を地平線へ向かって低く走る眺め。車線の破線と端の実線、しまの縁石、地面の帯が流れ、空は黒い。CURVE で曲がりが大きくなり（0 で直線）、WIDTH で道が広くなり、LANES で車線の数が決まる（1〜4 本） |
+| SEA | SPEED・SCALE・GLOW・HEIGHT | 月の出た夜の海。波が月の光を受けて、きらめく道ができる。空は黒い。SCALE で波が細かくなり、GLOW で光の道が広く明るくなり、HEIGHT で海を見下ろす高さが上がる |
 
 ### 模様
 
@@ -256,6 +261,9 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒い地に六角形のタイルが並び、いくつかは裏返る途中で細く見える](img/src-tiles.png "TILES")
 ![黒い地に、重なった輪が色とりどりの干渉の模様を作る](img/src-moire.png "MOIRE")
 ![黒い背景に、色とりどりの曲がった帯がつながって広がる](img/src-maze.png "MAZE")
+![黒いマスと、紫、水色、朱色、白、緑のマスが傾いた市松に並ぶ](img/src-checker.png "CHECKER")
+![青、緑、黄、ピンクの星形の万華鏡模様が画面いっぱいに広がる](img/src-kaleido.png "KALEIDO")
+![黒い背景に、大きさの違う色とりどりの点が並ぶ](img/src-dots.png "DOTS")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -264,6 +272,9 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | TILES | SPEED・SCALE・FLIP・FORM | 敷き詰めたタイルが、流れる波に合わせて裏返る。裏は別の色。SCALE でタイルが細かくなり、FLIP で裏返る深さが増え（0 で平らなまま）、FORM で三角、四角、六角の順に変わる |
 | MOIRE | SPEED・SCALE・SPREAD・FORM | 細かい輪を重ねると現れる干渉の縞。SCALE で輪が細かくなり、SPREAD で輪の中心が離れて縞が増え（0 では輪のまま）、FORM で 2 組の輪、3 組の輪、輪と直線、2 組の直線の順に変わる |
 | MAZE | SPEED・SCALE・WIDTH・CHANGE | 四分の一の円弧を描いたタイルがつながってできる、曲がりくねった帯。背景は黒い。SCALE でタイルが細かくなり、WIDTH で帯が太くなり、CHANGE でときどきタイルが回って道筋が変わる（0 で変わらない） |
+| CHECKER | SPEED・SCALE・TURN・WARP | 流れながら回る市松模様。マスはふくらんだり縮んだりし、色のマスは中ほどが明るく、ほかは黒い。SCALE でマスが細かくなり、TURN で左右に回り（64 で静止）、WARP で波打つようにゆがむ（0 で平ら） |
+| KALEIDO | SPEED・SCALE・TURN・MIRRORS | 万華鏡。ゆっくり流れる色の模様が鏡に映り、画面いっぱいの星形になる。SCALE で細かくなり、TURN で左右に回り（64 で静止）、MIRRORS で中心のまわりの繰り返しの数が決まる（3〜12） |
+| DOTS | SPEED・SCALE・WAVE・FORM | 黒い背景に、印刷の網点のような点が並び、ゆっくり流れる波に合わせて大きさが変わる。SCALE で点が小さく多くなり、WAVE で大きさの差が広がり（0 で全部同じ）、FORM で丸、四角、ひし形、線の順に変わる |
 
 ### 立体
 
@@ -271,6 +282,10 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒い背景に、色とりどりの細い三角の破片が集まって浮かぶ](img/src-shards.png "SHARDS")
 ![黒い背景に浮かぶ、色とりどりの面でできた立体](img/src-crystal.png "CRYSTAL")
 ![黒い背景に、白、緑、紫の線でできた立体が入れ子になって浮かぶ](img/src-wire.png "WIRE")
+![黒い背景に浮かぶ、色とりどりの結び目になった管](img/src-knot.png "KNOT")
+![黒い背景に浮かぶ、青、紫、緑の面でできたでこぼこの球](img/src-blob.png "BLOB")
+![黒い背景に、色とりどりの小さな立方体がすき間をあけて集まる](img/src-cubes.png "CUBES")
+![黒い背景を横切る朱色と薄緑の 2 本のらせんが、横木でつながる](img/src-helix.png "HELIX")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -278,6 +293,32 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | SHARDS | SPEED・SPREAD・COUNT・SIZE | 回る破片の群れ。SPREAD で散らばり（0 でひとつの塊）、COUNT で数が増え、SIZE で破片が大きくなる |
 | CRYSTAL | SPIN・SIZE・SPIKE・FORM | 回る正多面体。SIZE で大きくなり、SPIKE で各面が尖って突き出て星の形になり、FORM で面の数が 4、6、8、12、20 の順に変わる |
 | WIRE | SPIN・SIZE・COPIES・FORM | 線だけでできた立体が入れ子になり、それぞれ別の向きに回る。SIZE で大きくなり、COPIES で数が決まり（1〜6 個）、FORM で面の数が 4、6、8、12、20 の順に変わる |
+| KNOT | SPIN・SIZE・THICK・FORM | 結び目になった管が回り、管に沿って色が並ぶ。SIZE で大きくなり、THICK で管が太くなり、FORM で 4 種類の結び目が切り替わる |
+| BLOB | SPIN・SIZE・BUMPS・LOBES | 回るやわらかい球。表面がゆっくり波打って、ふくらんだりへこんだりする。SIZE で大きくなり、BUMPS でふくらみが大きくなり（0 でなめらかな球）、LOBES でふくらみの数が増える |
+| CUBES | SPIN・SIZE・COUNT・BREATH | 立方体の集まりがひとかたまりで回る。SIZE で大きくなり、COUNT で 1 辺の数が 2、3、4 に変わり（8、27、64 個）、BREATH で波が伝わって 1 つずつ大きくなったり小さくなったりし、全体が開いて閉じる（0 で動かず、すき間があいたまま） |
+| HELIX | SPIN・SIZE・TURNS・STRANDS | 画面を横切る軸に巻きついた線が回り、軸もゆれる。2 本か 4 本のときは、組になる線のあいだに横木が渡る。SIZE で太く広がり、TURNS で巻きの数が増え、STRANDS で線の数が決まる（1〜4 本） |
+
+### 図形
+
+![黒い背景に、高さの違う色とりどりの縦の棒が並び、先端に淡い色の印がつく](img/src-bars.png "BARS")
+![黒い背景に、大きな輪を描いて交差する色とりどりの細い線](img/src-scope.png "SCOPE")
+![黒い背景に、橙、灰紫、深い青緑の輪が入れ子に広がる](img/src-pulse.png "PULSE")
+![黒い背景に、白、紫、緑、青の細い光線が下から扇形に伸びる](img/src-laser.png "LASER")
+![黒い背景に、色とりどりの渦巻きの腕が中心から外へ広がる](img/src-spiral.png "SPIRAL")
+![黒い背景に、青、水色、黄、白の花びらの輪が明るい中心を囲む](img/src-mandala.png "MANDALA")
+![黒い背景に、色とりどりの四角いブロックがところどころ灯る](img/src-blocks.png "BLOCKS")
+![黒い背景に、色とりどりの小さな紙片が散らばって舞う](img/src-confetti.png "CONFETTI")
+
+| ソース | ノブ（K1〜K4） | 映像とノブの働き |
+| --- | --- | --- |
+| BARS | SPEED・GAP・COUNT・FORM | 黒い背景で、音量メーターのように伸び縮みする棒。先端は明るい。GAP で棒のあいだの黒が広がり、COUNT で本数が決まり（4〜32 本）、FORM で下から伸びる、中央から上下に伸びる、中央から左右に伸びる横向き、積み重ねたブロック、の順に変わる |
+| SCOPE | SPEED・RATIO・WIDTH・FORM | 黒い背景に、オシロスコープのような明るい線が、形を変え続ける図形を描いてゆっくり回る。RATIO で 8 段階に輪が増え、WIDTH で線が太くなり、FORM で交差する 2 つの波、花びらを並べた形、小さな輪を重ねる曲線、横に走る波の順に変わる |
+| PULSE | SPEED・WIDTH・GAP・FORM | 黒い背景で、中央に次々と生まれる輪郭が、ひとつごとに少し向きを変えながら現れ、広がって消えていく。WIDTH で線が太くなり、GAP で間隔が開き、FORM で円、三角、四角、六角の順に変わる |
+| LASER | SPEED・SPREAD・COUNT・FORM | 黒い背景を行き来する光線。SPREAD で扇が広がり、COUNT で本数が決まり（1〜16 本）、FORM で下から、下の両隅から交差、中央から回りながら、上と下から、の順に変わる |
+| SPIRAL | SPEED・ARMS・WIDTH・CURL | 黒い背景で、中心から巻き出す渦の腕が回る。ARMS で腕の数が決まり（1〜8 本）、WIDTH で腕が円のうち占める幅が広がり、CURL で巻きがきつくなる（0 でまっすぐな放射状） |
+| MANDALA | SPIN・SIZE・LAYERS・POINTS | 黒い背景で、明るい中心を花びらの輪が囲み、輪ごとに別の向きに回りながら息づく。SIZE で大きくなり、LAYERS で輪の数（1〜6）、POINTS で 1 つの輪の花びらの数（3〜12 枚）が決まる |
+| BLOCKS | SPEED・SCALE・AMOUNT・FORM | 黒い背景に並ぶブロックが、灯ったり消えたりする。SCALE でブロックが細かくなり、AMOUNT で灯る数が増え（0 でわずか、127 で全部）、FORM でばらばら、横に流れる、中央から広がる輪、列を落ちていく、の順に変わる |
+| CONFETTI | SPEED・SIZE・COUNT・FORM | 黒い背景を舞い落ちる紙片。回ったり裏返ったりし、裏は別の色。SIZE で大きくなり、COUNT で枚数が決まり（24〜160 枚）、FORM で四角、三角、細長い帯、3 種の混ざり、の順に変わる |
 
 ### レイヤー B
 

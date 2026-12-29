@@ -33,7 +33,7 @@ expect trig 4369
 expect held 0
 # its source, with ALGO
 key w2 down
-turn ALGO 6
+turn ALGO 8
 key w2 up
 wait 50
 expect lk2_16 1

@@ -398,6 +398,18 @@ expect intro 0
 shot src-stars.png
 turn ALGO 1
 wait 20
+expect src 15
+wait 1500
+expect intro 0
+shot src-road.png
+turn ALGO 1
+wait 20
+expect src 16
+wait 1500
+expect intro 0
+shot src-sea.png
+turn ALGO 1
+wait 20
 expect src 1
 wait 1500
 expect intro 0
@@ -428,6 +440,24 @@ expect intro 0
 shot src-maze.png
 turn ALGO 1
 wait 20
+expect src 17
+wait 1500
+expect intro 0
+shot src-checker.png
+turn ALGO 1
+wait 20
+expect src 18
+wait 1500
+expect intro 0
+shot src-kaleido.png
+turn ALGO 1
+wait 20
+expect src 19
+wait 1500
+expect intro 0
+shot src-dots.png
+turn ALGO 1
+wait 20
 expect src 3
 wait 1500
 expect intro 0
@@ -450,3 +480,75 @@ expect src 14
 wait 1500
 expect intro 0
 shot src-wire.png
+turn ALGO 1
+wait 20
+expect src 20
+wait 3000
+expect intro 0
+shot src-knot.png
+turn ALGO 1
+wait 20
+expect src 21
+wait 1500
+expect intro 0
+shot src-blob.png
+turn ALGO 1
+wait 20
+expect src 22
+wait 1500
+expect intro 0
+shot src-cubes.png
+turn ALGO 1
+wait 20
+expect src 23
+wait 1500
+expect intro 0
+shot src-helix.png
+turn ALGO 1
+wait 20
+expect src 24
+wait 1500
+expect intro 0
+shot src-bars.png
+turn ALGO 1
+wait 20
+expect src 25
+wait 1500
+expect intro 0
+shot src-scope.png
+turn ALGO 1
+wait 20
+expect src 26
+wait 1500
+expect intro 0
+shot src-pulse.png
+turn ALGO 1
+wait 20
+expect src 27
+wait 1500
+expect intro 0
+shot src-laser.png
+turn ALGO 1
+wait 20
+expect src 28
+wait 1500
+expect intro 0
+shot src-spiral.png
+turn ALGO 1
+wait 20
+expect src 29
+wait 1500
+expect intro 0
+shot src-mandala.png
+turn ALGO 1
+wait 20
+expect src 30
+wait 1500
+expect intro 0
+shot src-blocks.png
+turn ALGO 1
+wait 20
+expect src 31
+wait 1500
+expect intro 0
+shot src-confetti.png

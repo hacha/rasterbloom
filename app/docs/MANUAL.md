@@ -215,21 +215,22 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL). Turning it goes through the sources in the order of the tables below (spaces, then patterns, then objects), and past either end it comes round to the other end.
+Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which are on the SOURCE page (SEL). Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
 
 ![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
 
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
 
-The sources fall into three kinds by how they look.
+The sources fall into four kinds by how they look.
 
 | Kind | What it's like | Sources |
 | --- | --- | --- |
-| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS |
-| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE |
-| Objects | A shape turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE |
+| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS, ROAD, SEA |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE, CHECKER, KALEIDO, DOTS |
+| Objects | A solid form turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE, KNOT, BLOB, CUBES, HELIX |
+| Shapes | Flat figures and lines moving on a black background. | BARS, SCOPE, PULSE, LASER, SPIRAL, MANDALA, BLOCKS, CONFETTI |
 
-The objects, GATES, STARS and MAZE have a black background and CITY has a black sky, so when you use one as layer B, A shows through around it with most blends (see Layer B below).
+All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black background. CITY, ROAD and SEA have a black sky, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
 
 ### Spaces
 
@@ -239,6 +240,8 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 ![Square frames in orange, green and violet, one behind another into the dark](img/src-gates.png "GATES")
 ![A night avenue lined with blue, orange and green buildings with lit windows under a black sky](img/src-city.png "CITY")
 ![Streaks of many-coloured light running outward from the centre on black](img/src-stars.png "STARS")
+![A road marked with yellow lane lines and pale kerbs running to the horizon under a black sky](img/src-road.png "ROAD")
+![A pale moon in a black sky over a dark sea, with small glints of light on the water below it](img/src-sea.png "SEA")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -248,6 +251,8 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 | GATES | SPEED, TWIST, GAP, FORM | A corridor of frames coming at you one after another, black between them. TWIST turns the frames (64 is still), GAP spaces them further apart, and FORM goes from triangles to squares, hexagons and octagons. |
 | CITY | SPEED, HEIGHT, TURN, DENSITY | A low flight down a city avenue at night, between buildings with lit windows. HEIGHT makes the buildings taller, TURN turns where you look (64 is straight ahead), and DENSITY fills the lots with more buildings. |
 | STARS | SPEED, TWIST, COUNT, STREAK | Stars streaming out from the centre towards you, on black. TWIST makes the stream spiral and spin (64 is still), COUNT adds more stars, and STREAK lengthens their trails. |
+| ROAD | SPEED, CURVE, WIDTH, LANES | A low drive along a road to the horizon at night, under a black sky, with dashed lane lines, solid edge lines, striped kerbs and bands on the ground going by. CURVE makes the bends more winding (0: straight), WIDTH widens the road, and LANES sets how many lanes (1 to 4). |
+| SEA | SPEED, SCALE, GLOW, HEIGHT | The sea at night under a moon and a black sky, the waves catching its light in a glittering path. SCALE makes the waves finer, GLOW makes the path wider and brighter, and HEIGHT raises your view above the water. |
 
 ### Patterns
 
@@ -256,6 +261,9 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 ![Hexagonal tiles in pastel colours on black, some turned edge-on into thin slivers](img/src-tiles.png "TILES")
 ![Overlapping rings making a many-coloured interference pattern on black](img/src-moire.png "MOIRE")
 ![Curving ribbons of many colours joining up across a black background](img/src-maze.png "MAZE")
+![A tilted checkerboard of black squares and squares in purple, cyan, orange, white and green](img/src-checker.png "CHECKER")
+![A star-shaped kaleidoscope pattern in blue, green, yellow and pink filling the screen](img/src-kaleido.png "KALEIDO")
+![Rows of many-coloured dots of different sizes on black](img/src-dots.png "DOTS")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -264,6 +272,9 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 | TILES | SPEED, SCALE, FLIP, FORM | Tiles covering the screen turn over as a wave runs across them, a different colour on the back. SCALE makes the tiles smaller, FLIP turns them further (0 keeps them flat), and FORM goes from triangles to squares and hexagons. |
 | MOIRE | SPEED, SCALE, SPREAD, FORM | Interference bands from fine rings laid over each other. SCALE makes the rings finer, SPREAD moves their centres apart for more bands (just rings at 0), and FORM goes from two sets of rings to three sets of rings, rings and lines, and two sets of lines. |
 | MAZE | SPEED, SCALE, WIDTH, CHANGE | Winding ribbons made from tiles of quarter-circle arcs that join up, on black. SCALE makes the tiles smaller, WIDTH makes the ribbons wider, and CHANGE turns a tile now and then so the paths change (0: they never do). |
+| CHECKER | SPEED, SCALE, TURN, WARP | A checkerboard drifting and turning, its squares swelling and shrinking, each coloured square brightest in the middle and the others black. SCALE makes the squares smaller, TURN turns it either way (64 is still), and WARP bends it in waves (0: flat). |
+| KALEIDO | SPEED, SCALE, TURN, MIRRORS | A kaleidoscope: a slowly flowing pattern of colour seen in mirrors, making a star-shaped figure that fills the screen. SCALE makes it finer, TURN turns it either way (64 is still), and MIRRORS sets how many times it repeats round the centre (3 to 12). |
+| DOTS | SPEED, SCALE, WAVE, FORM | Rows of dots on black, like printed halftone, their sizes following slow waves that drift across. SCALE gives more, smaller dots, WAVE makes the sizes differ more (0: all the same), and FORM goes from circles to squares, diamonds and lines. |
 
 ### Objects
 
@@ -271,6 +282,10 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 ![A cluster of thin, many-coloured triangular shards floating on black](img/src-shards.png "SHARDS")
 ![A solid with many-coloured flat faces floating on black](img/src-crystal.png "CRYSTAL")
 ![Solids of white, green and purple lines, nested one inside another on black](img/src-wire.png "WIRE")
+![A knotted tube in many colours floating on black](img/src-knot.png "KNOT")
+![A lumpy faceted ball in blue, violet and green on black](img/src-blob.png "BLOB")
+![A cluster of small many-coloured cubes set apart from each other on black](img/src-cubes.png "CUBES")
+![Two orange and mint strands twisting across black, joined by rungs like a double helix](img/src-helix.png "HELIX")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -278,6 +293,32 @@ The objects, GATES, STARS and MAZE have a black background and CITY has a black 
 | SHARDS | SPEED, SPREAD, COUNT, SIZE | A swarm of tumbling shards. SPREAD scatters them (0 packs them into one cluster), COUNT adds more, and SIZE makes each shard bigger. |
 | CRYSTAL | SPIN, SIZE, SPIKE, FORM | A turning regular solid. SIZE makes it bigger, SPIKE draws each face out into a point for a star shape, and FORM goes from 4 faces to 6, 8, 12 and 20. |
 | WIRE | SPIN, SIZE, COPIES, FORM | Solids made of lines only, nested inside each other, each turning its own way. SIZE makes them bigger, COPIES sets how many (1 to 6), and FORM goes from 4 faces to 6, 8, 12 and 20. |
+| KNOT | SPIN, SIZE, THICK, FORM | A knotted tube turning, with colours running along it. SIZE makes it bigger, THICK makes the tube thicker, and FORM picks one of four knots. |
+| BLOB | SPIN, SIZE, BUMPS, LOBES | A soft ball turning, its surface swelling and sinking in slow waves. SIZE makes it bigger, BUMPS makes it swell further (0: a plain ball), and LOBES adds more swellings. |
+| CUBES | SPIN, SIZE, COUNT, BREATH | A cluster of cubes turning as one. SIZE makes it bigger, COUNT puts 2, 3 or 4 cubes on a side (8, 27 or 64 cubes), and BREATH sends a wave through them, growing and shrinking each in turn as the cluster spreads and closes (0: still, with a gap between cubes). |
+| HELIX | SPIN, SIZE, TURNS, STRANDS | Strands winding round an axis that lies across the screen and sways, with rungs between pairs when there are 2 or 4. SIZE makes it wider, TURNS adds more turns across, and STRANDS sets how many (1 to 4). |
+
+### Shapes
+
+![Upright bars of many colours and different heights standing side by side on black, each with a pale cap](img/src-bars.png "BARS")
+![A thin, many-coloured line on black, crossing over itself in wide loops](img/src-scope.png "SCOPE")
+![Orange, grey-violet and dark teal rings, one inside another on black](img/src-pulse.png "PULSE")
+![Thin white, violet, green and blue beams fanning upward from the bottom on black](img/src-laser.png "LASER")
+![Many-coloured spiral arms winding out from the centre over black](img/src-spiral.png "SPIRAL")
+![Rings of blue, cyan, yellow and white petals around a bright centre on black](img/src-mandala.png "MANDALA")
+![Square blocks of many colours lit here and there on black](img/src-blocks.png "BLOCKS")
+![Small pieces of coloured paper scattered and tumbling on black](img/src-confetti.png "CONFETTI")
+
+| Source | Knobs (K1 to K4) | What you see and what its knobs do |
+| --- | --- | --- |
+| BARS | SPEED, GAP, COUNT, FORM | Bars rising and falling like a level meter on black, a bright cap on each. GAP widens the black between them, COUNT sets how many (4 to 32), and FORM goes from bars rising from the bottom to bars reaching up and down from the middle, sideways bars reaching left and right from the middle, and stacked blocks. |
+| SCOPE | SPEED, RATIO, WIDTH, FORM | A bright line on black, like an oscilloscope's, drawing a figure that keeps changing and slowly turns. RATIO adds more loops in eight steps, WIDTH thickens the line, and FORM goes from two crossing waves to a ring of petals, a curve of many small loops and a wave across the screen. |
+| PULSE | SPEED, WIDTH, GAP, FORM | Outlines born in the middle one after another on black, each turned a little, growing and fading as they go. WIDTH thickens the lines, GAP spaces them further apart, and FORM goes from circles to triangles, squares and hexagons. |
+| LASER | SPEED, SPREAD, COUNT, FORM | Beams of light sweeping to and fro on black. SPREAD widens the fan, COUNT sets how many (1 to 16), and FORM goes from beams rising from below to beams crossing from the lower corners, beams turning out from the middle, and beams from above and below. |
+| SPIRAL | SPEED, ARMS, WIDTH, CURL | Spiral arms winding out of the middle and turning, on black. ARMS sets how many (1 to 8), WIDTH makes them fill more of the circle, and CURL winds them tighter (0: straight spokes). |
+| MANDALA | SPIN, SIZE, LAYERS, POINTS | Rings of petals round a bright centre on black, each ring turning its own way and breathing. SIZE makes it bigger, LAYERS sets how many rings (1 to 6), and POINTS how many petals each ring has (3 to 12). |
+| BLOCKS | SPEED, SCALE, AMOUNT, FORM | A grid of blocks on black, lighting up and going out. SCALE makes the blocks smaller, AMOUNT lights more of them (a few at 0, all at 127), and FORM goes from lighting at random to a sweep across, rings spreading from the middle and blocks falling down the columns. |
+| CONFETTI | SPEED, SIZE, COUNT, FORM | Flat pieces fluttering down on black, turning and flipping over to show a back of another colour. SIZE makes them bigger, COUNT sets how many (24 to 160), and FORM goes from squares to triangles, strips and a mix of all three. |
 
 ### Layer B
 

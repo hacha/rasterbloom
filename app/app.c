@@ -256,13 +256,12 @@ static void params_default(void)
 enum { PG_HOME, PG_SRC, PG_FX, PG_COLOR, PG_ENV, PG_SEQ, PG_SET, PG_LFO, PG_GROW, PG_LAYER, PG_N };
 static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR", "HIT", "SEQUENCE", "SETTINGS",
                                             "LFO", "GROWTH", "LAYER"};
-#define PG_ROWS 4u
+#define PG_ROWS 3u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_FX] = {{P_ZOOM, P_ROT, P_FB, P_TRAIL}, {P_MIRROR, P_MOSAIC, P_NONE, P_GLITCH},
-               {P_KSTROBE, P_KROLL, P_KRUSH, P_KSMEAR}, {P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH}},   /* (rows 3, 4:
-                                              * KEY EFFECTS, the black keys in their order) */
+               {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (row 3: KEY EFFECTS, page_p) */
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_BPAL, P_BHUE, P_NONE, P_NONE}},   /* (row 2: layer B's;
                                               * B HUE where LAYER has it too) */
     [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH},
@@ -275,13 +274,13 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 3, 1, 1, 3, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 3, 2, 3, 1, 1, 3, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
-                                  {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1},
-                                  {PG_ENV, 2}, {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0},
-                                  {PG_GROW, 1}, {PG_SET, 0}};
+                                  {PG_FX, 2}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_ENV, 2},
+                                  {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0}, {PG_GROW, 1},
+                                  {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -572,7 +571,17 @@ enum { FX_BLACK, FX_STROBE, FX_ROLL, FX_FREEZE, FX_REVERSE, FX_RUSH, FX_SMEAR, F
 static const char *const FX_NAME[FX_N] = {"BLACK", "STROBE", "ROLL", "FREEZE", "REVERSE", "RUSH", "SMEAR", "SHAKE",
                                           "MIRROR", "MOSAIC", "GLITCH"};
 static const uint8_t BK[FX_N] = PLAT_BLACK_KEYS;
+static const uint8_t KEY_P[FX_N] = {P_NONE, P_KSTROBE, P_KROLL, P_NONE, P_NONE, P_KRUSH, P_KSMEAR, P_KSHAKE,
+                                    P_KMIRROR, P_KMOSAIC, P_KGLITCH};   /* each black key's setting (KEY EFFECTS) */
 static uint32_t fx_held;                     /* bit FX_*: held */
+static uint32_t fx_sel = FX_STROBE;          /* the black key pressed last: KEY EFFECTS' K1 its setting */
+#define KEY_ROW 2u                           /* EFFECTS' row of KEY EFFECTS */
+static uint32_t page_p(uint32_t page, uint32_t row, uint32_t k)   /* the parameter knob k sets there */
+{
+    if (page == PG_FX && row == KEY_ROW)
+        return k ? P_NONE : KEY_P[fx_sel];
+    return PAGE_P[page][row][k];
+}
 static uint32_t roll_step, roll_n;           /* ROLL: the step it repeats, the 1/32 it last fired on */
 
 static void ev_build(void);
@@ -1995,6 +2004,49 @@ static int32_t lb_w(const felucca_font_t *f, const char *s)
     return s[0] == LAYER_B[0] ? badge_w(f, "B") + BADGE_GAP + (int32_t)text_w(f, s + 1) : (int32_t)text_w(f, s);
 }
 
+/* KEY EFFECTS: the black keys as they lie on the keyboard (3 2 3 2 1, over the steps: a white key 15 dots), each a
+ * tall box, its effect's name in it upwards; held: filled orange; the one pressed last framed white, its setting in
+ * one line under them (K1) */
+#define KEYB_Y 14                            /* the boxes: from, how high, how wide */
+#define KEYB_H 41                            /* (REVERSE, the longest: 35) */
+#define KEYB_W 14
+_Static_assert(KEYB_Y + KEYB_H + KEYB_W <= 69, "room under them to write a name in, before it is turned");
+static void key_box(uint32_t i, uint16_t bg, uint16_t c, int frame)
+{
+    static const uint8_t AT[FX_N] = {1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15};   /* white keys to its left */
+    int32_t x0 = (int32_t)AT[i] * 15 - KEYB_W / 2 + 1, y0 = KEYB_Y + KEYB_H, x, y;
+    cv_rect(0, y0, KEYB_H, KEYB_W, frame ? C_WHITE : bg);   /* lying, in the rows under them; then turned up */
+    if (frame)
+        cv_rect(1, y0 + 1, KEYB_H - 2, KEYB_W - 2, bg);
+    cv_text(3, y0 + 1, &FONT_T, FX_NAME[i], c);
+    for (y = 0; y < KEYB_W; y++)
+        for (x = 0; x < KEYB_H; x++)
+            cv_px[(y0 - 1 - x) * 240 + x0 + y] = cv_px[(y0 + y) * 240 + x];
+    cv_rect(0, y0, KEYB_H, KEYB_W, C_BLACK);
+}
+
+static void draw_keys(void)
+{
+    uint32_t i, p = KEY_P[fx_sel];
+    char t[24], *q;
+    for (i = 0; i < FX_N; i++) {
+        int on = (fx_held >> i & 1u) != 0;
+        key_box(i, on ? C_HI : C_LINE, on ? C_BLACK : i == fx_sel ? C_WHITE : C_GRAY, i == fx_sel && !on);
+    }
+    q = t;                                   /* (the same foot: FONT_T two lower than FONT_XS) */
+    put_str(&q, FX_NAME[fx_sel]);
+    *q = 0;
+    i = (uint32_t)cv_text(4, 56, &FONT_T, t, C_GRAY) + 5u;
+    if (p == P_NONE) {
+        cv_text((int32_t)i, 54, &FONT_XS, "-", C_DIM);
+        return;
+    }
+    pvalue(t, p);
+    cv_text((int32_t)i, 54, &FONT_XS, t, C_WHITE);
+    cv_rect(4, 67, 52, 2, C_LINE);
+    cv_rect(4, 67, (int32_t)pbar(p), 2, C_HI);
+}
+
 /* An LFO's or a HIT's SHAPE drawn in its bar's place: the motion itself (lfo_wave, hit_env), two cycles (RANDOM
  * seven, DRIFT four), a hit from its step on; upside down when its DEPTH is under 0. Its middle (a hit's rest) a dim line */
 #define CURVE_Y 56
@@ -2040,7 +2092,7 @@ static void draw_curve(int32_t x0, uint32_t p, uint16_t c)
  * a little brighter */
 static void draw_rule(void)
 {
-    const char *ctx = 0, *name = ui.page == PG_FX && ui.row >= 2u ? "KEY EFFECTS" : PAGE_NAME[ui.page];
+    const char *ctx = 0, *name = ui.page == PG_FX && ui.row == KEY_ROW ? "KEY EFFECTS" : PAGE_NAME[ui.page];
     char nb[12];
     if (ui.page == PG_LFO || ui.page == PG_ENV) {   /* (which one: LFO 1 .. 3, HIT 1, 2) */
         char *q = nb;
@@ -2296,9 +2348,14 @@ static void ui_draw(uint32_t part)
         uint32_t k;
         cv_begin(240, 69, C_BLACK);
         draw_rule();
+        if (ui.page == PG_FX && ui.row == KEY_ROW) {
+            draw_keys();
+            cv_blit(0, PIC_H + 36u);
+            return;
+        }
         for (k = 0; k < 4u; k++) {
             int32_t x = (int32_t)k * 60 + 4;
-            uint32_t pp = PAGE_P[ui.page][ui.row][k];
+            uint32_t pp = page_p(ui.page, ui.row, k);
             if (ui.page == PG_SET) {
                 static const char *const SL[4] = {"FPS", "LOAD", "RESET", "MASTER"};
                 uint32_t v = k == 0u ? set.show_fps : k == 1u ? set.show_load : k == 2u ? ui.reset == 1u : !set.no_master;
@@ -2660,7 +2717,7 @@ static int32_t knob_pace(uint32_t k, int32_t d)
 
 static void knob_turn(uint32_t k, int32_t d)
 {
-    uint32_t p = PAGE_P[ui.page][ui.row][k];
+    uint32_t p = page_p(ui.page, ui.row, k);
     int32_t v, step, pace = knob_pace(k, d);
     if (ui.page == PG_SET) {
         if (k == 0u)
@@ -2878,9 +2935,15 @@ static void input(void)
             roll_step = seq.step;
             roll_n = ~0u;
         }
+        if (on & ~fx_held) {                 /* (the last one down: KEY EFFECTS' choice) */
+            uint32_t i = FX_N;
+            while (i-- && !((on & ~fx_held) >> i & 1u))
+                ;
+            fx_sel = i;
+        }
         if (on != fx_held) {
             fx_held = on;
-            scr.ui_dirty |= UI_HEAD;
+            scr.ui_dirty |= UI_HEAD | (ui.page == PG_FX && ui.row == KEY_ROW ? UI_KNOBS : 0u);
         }
     }
     if (intro.on) {                          /* the start: anything touched ends it (and does what it does) */
@@ -3182,6 +3245,8 @@ int app_expect(const char *what, int *got)
         *got = (int)cur_src;
     else if (!strcmp(what, "row"))
         *got = (int)ui.row;
+    else if (!strcmp(what, "fxsel"))         /* KEY EFFECTS' black key (FX_*) */
+        *got = (int)fx_sel;
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')

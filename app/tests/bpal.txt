@@ -22,7 +22,7 @@ expect split 0
 # B: WAVES, MIX 100 (LIGHTEN): split, B in ICE, A in EMBER
 tap REC
 wait 50
-turn K4 100
+turn K1 100
 wait 300
 expect split 3
 tap EDIT
@@ -54,14 +54,14 @@ shot bpal-duo.png
 # TINT (A's colours only): not split; KEY: split
 tap REC
 wait 50
-turn K3 6
+turn K2 6
 wait 50
 expect split 0
-turn K3 -3
+turn K2 -3
 wait 300
 expect split 9
 shot bpal-key.png
-turn K3 -3
+turn K2 -3
 # trails walking their hue (TRAIL HUE): in their half
 tap FX
 tap FX
@@ -76,7 +76,7 @@ turn K4 -40
 # MIX 0: not split, the rule says so
 tap REC
 wait 50
-turn K4 -100
+turn K1 -100
 wait 50
 expect split 0
 tap EDIT
@@ -85,7 +85,7 @@ wait 50
 shot bpal-mix0.png
 tap REC
 wait 50
-turn K4 100
+turn K1 100
 wait 50
 expect split 9
 # FREEZE held: the layout as the held picture's (B PALETTE turned meanwhile: after)
@@ -123,7 +123,7 @@ turn K1 -10
 wait 50
 expect p56 0
 expect split 0
-# a scene stored by the version before LFO 3 (nothing from 56 on): B PALETTE SAME, 55 (a spare) 0, POLAR (65) 64
+# a scene stored by the version before LFO 3 (nothing from 56 on): B PALETTE SAME, WIPE (55) FADE and SOFT (66) 40, POLAR (65) 64
 # (off), the scene not changed
 oldscenes 4
 press SAVE
@@ -135,6 +135,7 @@ reboot
 wait 2300
 expect p65 64
 expect p55 0
+expect p66 40
 expect p56 0
 expect split 0
 wait 300

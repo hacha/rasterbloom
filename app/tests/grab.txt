@@ -127,7 +127,7 @@ turn K2 2
 wait 50
 expect p6 74
 expect p40 60
-# LAYER: one row (REC again stays on it), K1 free
+# LAYER: one row (REC again stays on it), its knobs not the sources'
 tap REC
 expect page 9
 expect row 0

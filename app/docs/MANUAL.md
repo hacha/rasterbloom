@@ -111,7 +111,7 @@ While you hold a step, the values it has locked are bright and show how far they
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
-![A held step: the header shows a framed 11, A SOLID and B with its name shortened to WAVE, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+![A held step: the header shows a framed 11, A SOLID and B with its name shortened to WAVE, and SCENE with 1 to 8, FEEDBACK −20 is bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64, ZOOM 8 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ### At power-on
 
@@ -138,7 +138,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo 0.1 BPM at a time. |
 | 5 | OCT+ | Jumps back to the first step, while playing. A waiting scene comes in with it. |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time, and so do source knobs with only a few choices (see 6. Picture sources). |
-| 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
+| 8 | HOME | SPEED, ZOOM, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
 | 8 | SEL | SOURCE page: the current source's four knobs. |
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
 | 8 | FX | EFFECTS page, three rows; row 1 is KEY EFFECTS (how the black keys act). Hold it and press a black key to latch that effect (see 7. Effects and colour). |
@@ -165,7 +165,7 @@ While you play, you watch the projector more than the FM-1. The white keys, the 
 | --- | --- | --- |
 | White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock; hold HOME and press it to clear its locks (see 8. Steps and hits). |
 | Left hand: PRESETS, ALGORITHM, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene (while playing it comes in at the next first step, or at once if you press OCT+ right after). Tap or set the tempo, go back to the first step, pick the main source, set brightness or black out, walk through the pages. |
-| Right hand: K1 to K4 on HOME (SPEED, HUE, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
+| Right hand: K1 to K4 on HOME (SPEED, ZOOM, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
 | Black keys | The moment | Effects while you hold them, or latched on with FX (see 7. Effects and colour). |
 
 From any other page, press HOME, or turn SELECT all the way left, to get back to HOME.
@@ -176,7 +176,7 @@ The pages are listed in the order SELECT visits them.
 
 | Page (button) | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
-| HOME (HOME) | 1 | SPEED | HUE | FEEDBACK | MIX |
+| HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE (SEL) | 1 | Per source | Per source | Per source | Per source |
 | LAYER (REC) | 1 | B SOURCE | B HUE | BLEND | MIX |
 | LAYER (REC) | 2 | Per B's source | Per B's source | Per B's source | Per B's source |
@@ -368,7 +368,7 @@ Steps can lock layer B, so it can change from step to step (see 8. Steps and hit
 
 ### Effects
 
-Press FX for the EFFECTS page. It has three rows: from another page, FX opens row 1, and on this page each press moves to the next row when you let go. FEEDBACK is also on HOME.
+Press FX for the EFFECTS page. It has three rows: from another page, FX opens row 1, and on this page each press moves to the next row when you let go. FEEDBACK and ZOOM are also on HOME.
 
 Row 1 is KEY EFFECTS, which sets how the black keys act (see KEY EFFECTS below). MIRROR, MOSAIC and GLITCH are black-key effects, so they have no knobs on the other rows.
 
@@ -379,11 +379,11 @@ Row 1 is KEY EFFECTS, which sets how the black keys act (see KEY EFFECTS below).
 | 2 | ROTATE | Turns the trails. 0 is straight. |
 | 2 | TRAIL HUE | Changes the trails' colour as they fade. Turn it past about 20 either way. |
 | 3 | RIPPLE | Bends the picture's rows sideways in a slow wave. 0 is off, more bends further. |
-| 3 | TILE | Shrinks the picture and repeats it: OFF, 2x2, 3x3, 4x4 or 6x6. |
+| 3 | TILE | Shrinks the picture and repeats it: OFF, 2x2, 3x3 or 4x4. |
 | 3 | EDGE | Leaves only the outlines glowing. 0 is off, more goes further that way. |
-| 3 | POLAR | Wraps the picture round a ring, with its bottom in the middle. It goes down the right side and back up the left as its mirror image, so no join shows. 0 is off, more goes further round. |
+| 3 | POLAR | Wraps the picture round a ring; 0 is off. Turned right, its bottom is in the middle; turned left, it goes inside out, with its top in the middle and its bottom round the outside. Either way it goes down the right side and back up the left as its mirror image, so no join shows, and the further you turn, the further round it goes. |
 
-ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first. While FEEDBACK is 0 and no step, LFO or hit raises it, their names and values are dim.
+ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first. Their names and values are dark while FEEDBACK is low and brighten as you raise it, fully lit from about 64 (about half way). If a step, an LFO or a hit raises FEEDBACK, they are lit at once, and ZOOM on HOME does the same.
 
 ![The EFFECTS page, row 3, with TILE at 3x3: the ring and its trails repeated in three rows of three, with SCENE and 1 to 8 in the header, and the knobs RIPPLE 0, TILE 3x3, EDGE 0 and POLAR 0](img/screen-effects.png "TILE set to 3x3")
 
@@ -619,7 +619,7 @@ When AUTO moves to the next scene, whatever growth changed is dropped, and the n
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
 
-![The GROWTH page while playing: bands of waves, lock dots under a few steps, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
+![The GROWTH page while playing: bands of waves, steps 4 and 11 newly on beside the ones tapped in, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
 
 A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 

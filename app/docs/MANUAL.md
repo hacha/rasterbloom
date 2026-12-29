@@ -244,8 +244,8 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DO
 ![A road marked with yellow lane lines and pale kerbs running to the horizon under a black sky](img/src-road.png "ROAD")
 ![A pale moon in a black sky over a dark sea, with small glints of light on the water below it](img/src-sea.png "SEA")
 ![Tall teal, blue and olive square pillars lining an aisle on a green floor, leading into the dark](img/src-pillars.png "PILLARS")
-![Flat slabs in pink, turquoise, orange and grey floating at different heights on black](img/src-slabs.png "SLABS")
-![Twisting bands in pink, orange and grey-violet winding away into the black distance](img/src-ribbon.png "RIBBON")
+![Flat slabs in turquoise, pink, orange and brown floating at different heights on black](img/src-slabs.png "SLABS")
+![Twisting bands in pink, blue and grey-violet winding from the edges into the black distance](img/src-ribbon.png "RIBBON")
 ![Tumbling cubes and pointed solids in many colours drifting on black](img/src-debris.png "DEBRIS")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |

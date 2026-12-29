@@ -233,15 +233,24 @@ static void slabs_prepare(float dt)
                 float r5 = (float)(h2 >> 8 & 255u) * (1.0f / 255.0f), r6 = (float)(h2 >> 16 & 255u) * (1.0f / 255.0f);
                 float ax = SL_S * sz * (0.6f + 0.8f * r1), az = SL_S * sz * (0.6f + 0.8f * r2);
                 float t = (0.05f + 0.1f * r3) * (0.6f + sz * 2.0f);
-                float y = -0.9f + (r4 - 0.5f) * spread + wave * fm_sinf(T->bob + r5 * TAU);
+                float yb = -0.9f + (r4 - 0.5f) * spread, y = yb + wave * fm_sinf(T->bob + r5 * TAU);
                 float px = ((float)i + 0.5f + (r6 - 0.5f) * 0.4f) * SL_S - cx;
                 float pz = ((float)j + 0.5f - T->f + (r3 - 0.5f) * 0.4f) * SL_S;
                 float xr = px * c - pz * s, zr = px * s + pz * c;
-                float lo[3] = {px - ax, y - t, pz - az}, hi[3] = {px + ax, y + t, pz + az};
+                float lo[3], hi[3];
+                if (yb < 0.0f ? y > -t - 0.15f : y < t + 0.15f)   /* (each keeps to its side of the eye: under
+                                              * it or over it, never through it) */
+                    y = yb < 0.0f ? -t - 0.15f : t + 0.15f;
+                lo[0] = px - ax;
+                lo[1] = y - t;
+                lo[2] = pz - az;
+                hi[0] = px + ax;
+                hi[1] = y + t;
+                hi[2] = pz + az;
                 if ((h & 255u) < 64u)        /* (an empty cell) */
                     continue;
-                if (zr + az < DP_NEAR || fm_fabsf(xr) - ax > (zr + az) * 0.9f)
-                    continue;
+                if ((zr + az + ax) * e.pc - (y - t) * e.ps < DP_NEAR || fm_fabsf(xr) - ax > (zr + az) * 0.9f + 1.0f)
+                    continue;                /* (looking down: one under the eye shows a little past it) */
                 dp_box(lo, hi, &e, LIT, far, h2 >> 28);
             }
     pl_sort();
@@ -270,11 +279,12 @@ static void ribbon_prepare(float dt)
     T->tw = wrap(T->tw + ds * tw, TAU);
     T->spin = wrap(T->spin + dt * 0.08f, TAU);
     for (r = 0; r < n; r++) {                /* the edges where each length starts */
-        float a = (float)r * TAU / (float)n + T->spin, ca = fm_cosf(a), sa = fm_sinf(a);
-        for (m = 0; m < RB_SEG; m++) {
+        float a = (float)r * TAU / (float)n + T->spin;
+        for (m = 0; m < RB_SEG; m++) {       /* (round the way, never across it: by the eye, not through it) */
             float d = (float)m * RB_L - T->pos;
-            float x = 0.9f * ca + 0.75f * fm_sinf(T->mx + 0.31f * d + (float)r * 1.7f);
-            float y = 0.55f * sa + 0.45f * fm_sinf(T->my + 0.23f * d + (float)r * 2.3f);
+            float ph = a + 0.7f * fm_sinf(T->mx + 0.31f * d + (float)r * 1.7f);
+            float rho = 1.2f + 0.3f * fm_sinf(T->my + 0.23f * d + (float)r * 2.3f);
+            float x = rho * fm_cosf(ph), y = 0.85f * rho * fm_sinf(ph);
             float th = T->tw + tw * d + (float)r * 1.1f, ex = W * fm_cosf(th), ey = W * fm_sinf(th);
             E[r][0][m].x = x - ex;
             E[r][0][m].y = y - ey;
@@ -296,8 +306,10 @@ static void ribbon_prepare(float dt)
                 continue;
             l = fm_rsqrtf(nx * nx + ny * ny + nz * nz + 1e-12f);
             back = nx * q[0].x + ny * q[0].y + nz * q[0].z > 0.0f;
-            lit = (0.3f + 0.7f * fm_fabsf((nx * DP_L[0] + ny * DP_L[1] + nz * DP_L[2]) * l)) * (m & 1u ? 1.0f : 0.8f);
             zc = (q[0].z + q[3].z) * 0.5f;
+            lit = (0.3f + 0.7f * fm_fabsf((nx * DP_L[0] + ny * DP_L[1] + nz * DP_L[2]) * l))
+                * (m & 1u ? 1.0f : 1.0f - 0.2f * fm_clampf((zc - 0.5f) * 0.5f, 0.0f, 1.0f));   /* (the lengths' shades
+                                              * alike near the eye: one there is half the screen) */
             k = (r * 4u + (back ? 8u : 2u)) & 15u;
             dp_poly(q, 4u, dp_shade(lit, zc, far), k, dp_key(zc, far));
         }
@@ -362,17 +374,26 @@ static void debris_prepare(float dt)
         uint32_t o = ord[c], lap = T->lap + (T->pos + frand(o, 11u) * DB_LAP >= DB_LAP ? 1u : 0u);
         uint32_t salt = lap * 0x2545F491u + o * 0x9E3779B9u, fm = form < 3u ? form : hash32(salt) % 3u, nv, nf;
         float z = zs[o], x = (frand(salt, 3u) - 0.5f) * 7.0f, y = (frand(salt, 4u) - 0.5f) * 4.4f, x1;
-        float s = size * (0.6f + 0.8f * frand(salt, 5u)) * DB_SC[fm], ax[3], ang, ca, sa, P[8][3];
+        float reach = size * (0.6f + 0.8f * frand(salt, 5u)), s = reach * DB_SC[fm], ax[3], ang, ca, sa, P[8][3], d;
         v3_t V[8], q[4];
-        if (z + s < DP_NEAR || z - s > DB_Z)
+        if (z + reach < DP_NEAR || z - reach > DB_Z)
             continue;
-        if (fm_fabsf(x) < 0.5f && fm_fabsf(y) < 0.35f)   /* (none dead ahead: by the eye, not through it) */
-            x += x < 0.0f ? -0.7f : 0.7f;
+        d = fm_sqrtf(x * x + y * y);         /* (none through the eye: off the way by its reach at least) */
+        if (d < reach + 0.15f) {
+            if (d < 1e-3f) {
+                x = 1.0f;
+                y = 0.0f;
+                d = 1.0f;
+            }
+            x *= (reach + 0.15f) / d;
+            y *= (reach + 0.15f) / d;
+        }
         x1 = x * cr - y * sr;                /* the roll */
         y = x * sr + y * cr;
         x = x1;
         rand_dir(ax, o, salt);
-        ang = T->rot * (0.4f + frand(salt, 6u)) + TAU * frand(salt, 7u);
+        ang = T->rot * (float)(3u + (hash32(salt ^ 6u) & 7u)) * 0.125f + TAU * frand(salt, 7u);   /* (eighths: whole
+                                              * turns where rot wraps) */
         ca = fm_cosf(ang);
         sa = fm_sinf(ang);
         nv = DB_NV[fm];

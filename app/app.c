@@ -2068,7 +2068,7 @@ static void draw_curve(int32_t x0, uint32_t p, uint16_t c)
 {
     uint32_t kind = shape_of(p), sh = shown_val(p), n = kind != 1u || sh < 4u ? 2u : sh == 4u ? 7u : 4u;
     int flip = depth_of(shown_val(p - 2u), shown_val(p + 1u)) < 0;
-    int32_t x, y, prev = -1, mid = kind == 1u ? CURVE_Y + CURVE_H / 2 : CURVE_Y + CURVE_H - 1;
+    int32_t x, y, prev = -1, mid = kind == 1u ? CURVE_Y + CURVE_H / 2 : flip ? CURVE_Y : CURVE_Y + CURVE_H - 1;
     cv_rect(x0, mid, 52, 1, C_LINE);
     for (x = 0; x < 52; x++) {
         float v;

@@ -107,7 +107,7 @@ expect p27 62
 # DEPTH 1 on MIRROR SIDE (1), a square at 1/2 (1000 ms at 120 BPM): one along for the first half, one back for the
 # second
 set 13 1
-set 25 3
+set 25 5
 set 26 3
 set 27 65
 tap PLAY

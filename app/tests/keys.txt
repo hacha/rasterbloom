@@ -20,9 +20,14 @@ expect p72 110
 tap FX
 tap FX
 tap FX
-tap FX
 wait 50
-expect row 3
+expect page 2
+expect row 2
+key b7 down
+wait 50
+key b7 up
+wait 50
+expect fxsel 7
 turn K1 -10
 wait 50
 expect p69 54

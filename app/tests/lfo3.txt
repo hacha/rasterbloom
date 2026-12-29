@@ -1,4 +1,4 @@
-# LFO 3, the RATEs (1/16 .. 1/2, then 1 BAR a step to 32 BARS), LFOs sharing a TARGET, scenes from before LFO 3.
+# LFO 3, the RATEs (1/16 .. 3/4, then 1, 2, 3, 4, 6, 8, 12, 16, 24, 32 BARS), LFOs sharing a TARGET, scenes stored.
 # p24..p27 LFO 1, p28..p31 LFO 2, p57..p60 LFO 3 (TARGET RATE SHAPE DEPTH). e0: SPEED with the LFOs on it (p0 64)
 wait 300
 # three rows, LFO again round them; LFO 3 at first: OFF, 8 BARS, TRIANGLE, DEPTH 24 (88)
@@ -13,22 +13,22 @@ tap LFO
 wait 50
 expect row 2
 expect p57 0
-expect p58 11
+expect p58 12
 expect p59 1
 expect p60 88
 tap LFO
 wait 50
 expect row 0
-# RATE: 1 BAR at first, then a bar a detent; it stops at 32 BARS and at 1/16
-expect p25 4
+# RATE: 1 BAR at first, then one value a detent; it stops at 32 BARS and at 1/16
+expect p25 7
 turn K2 1
-expect p25 5
+expect p25 8
 turn K2 1
-expect p25 6
+expect p25 9
 turn K2 40
-expect p25 35
+expect p25 16
 turn K2 1
-expect p25 35
+expect p25 16
 turn K2 -40
 expect p25 0
 turn K2 -1
@@ -40,12 +40,12 @@ tap LFO
 wait 50
 expect row 2
 turn K1 1
-turn K2 -8
+turn K2 -7
 turn K3 2
 turn K4 -16
 wait 50
 expect p57 1
-expect p58 3
+expect p58 5
 expect p59 3
 expect p60 72
 tap PLAY
@@ -59,7 +59,7 @@ expect p0 64
 tap PLAY
 # LFO 1 the same on the same TARGET: the two added (once, not once each: 96 and 32, not the far ends)
 set 24 1
-set 25 3
+set 25 5
 set 26 3
 set 27 72
 tap PLAY
@@ -70,7 +70,7 @@ expect e0 32
 tap PLAY
 set 24 0
 # 3 BARS (6000 ms): the square's halves 3000 ms each, the same a whole cycle on
-set 58 6
+set 58 9
 tap PLAY
 wait 750
 expect e0 80
@@ -87,49 +87,49 @@ expect e0 80
 wait 1000
 expect e0 48
 tap PLAY
-# a scene stored as before LFO 3 (RATE's 8 steps, no LFO 3): 2 BARS and 8 BARS come back as they are, LFO 3 as at
-# first (changed here before the SAVE, so as at first is not what was left)
-set 25 5
-set 29 11
+# a scene stored before LFO 3 (no p57..p60 in it): the other LFOs' RATEs come back, LFO 3 as at first (changed here
+# before the SAVE, so as at first is not what was left)
+set 25 8
+set 29 12
 set 57 3
-set 58 6
+set 58 9
 set 59 3
 set 60 100
-oldscenes 5
+oldscenes 4
 press SAVE
 wait 1100
 release SAVE
 oldscenes 0
 reboot
 wait 300
-expect p25 5
-expect p29 11
+expect p25 8
+expect p29 12
 expect p57 0
-expect p58 11
+expect p58 12
 expect p59 1
 expect p60 88
-# and 4 BARS, 1/2
-set 25 7
-set 29 3
-oldscenes 5
-press SAVE
-wait 1100
-release SAVE
-oldscenes 0
-reboot
-wait 300
-expect p25 7
-expect p29 3
-# a scene stored as now: LFO 3's TARGET and RATE (32 BARS) come back (changed again after the SAVE, not kept)
+# a scene stored as now: the three RATEs, LFO 3's TARGET, SHAPE and DEPTH come back (32 BARS the last; changed again
+# after the SAVE, not kept)
+set 25 10
+set 29 5
 set 57 3
-set 58 35
-oldscenes 0
+set 58 16
+set 59 3
+set 60 100
 press SAVE
 wait 1100
 release SAVE
+set 25 7
+set 29 10
 set 57 0
-set 58 11
+set 58 12
+set 59 1
+set 60 88
 reboot
 wait 300
+expect p25 10
+expect p29 5
 expect p57 3
-expect p58 35
+expect p58 16
+expect p59 3
+expect p60 100

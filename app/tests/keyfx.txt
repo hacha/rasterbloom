@@ -1,0 +1,75 @@
+# KEY EFFECTS (FX row 3): K1 the setting of the black key pressed last (fxsel: FX_*, 0 BLACK .. 10 GLITCH; STROBE at
+# first), K2..K4 nothing. p65..p72: STROBE ROLL RUSH SMEAR SHAKE MIRROR MOSAIC GLITCH
+wait 300
+expect fxsel 1
+tap FX
+tap FX
+tap FX
+wait 50
+expect page 2
+expect row 2
+expect p65 2
+turn K1 -1
+wait 50
+expect p65 1
+# MOSAIC (b9): K1 its setting, STROBE's left alone
+key b9 down
+wait 50
+key b9 up
+wait 50
+expect fxsel 9
+expect p71 64
+turn K1 -10
+wait 50
+expect p71 54
+expect p65 1
+# K2: nothing (nor the row above's MOSAIC, MIRROR)
+turn K2 3
+turn K2 -5
+wait 50
+expect p13 0
+expect p14 0
+expect p65 1
+expect p66 2
+expect p67 1
+expect p68 64
+expect p69 64
+expect p70 2
+expect p71 54
+expect p72 110
+# BLACK (b0): no setting, K1 changes none
+key b0 down
+wait 50
+key b0 up
+wait 50
+expect fxsel 0
+turn K1 3
+turn K1 -5
+wait 50
+expect p65 1
+expect p66 2
+expect p67 1
+expect p68 64
+expect p69 64
+expect p70 2
+expect p71 54
+expect p72 110
+# selected from another page too: SMEAR (b6) on HOME
+tap HOME
+wait 50
+expect page 0
+key b6 down
+wait 50
+key b6 up
+wait 50
+expect fxsel 6
+tap FX
+tap FX
+tap FX
+wait 50
+expect page 2
+expect row 2
+turn K1 -4
+wait 50
+expect p68 60
+expect p71 54

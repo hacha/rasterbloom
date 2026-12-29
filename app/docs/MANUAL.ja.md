@@ -74,7 +74,7 @@ FM-1 の画面の上側には映像が表示されます。下側はパネルで
 | ヘッダー | レイヤーとそのソース、シーン、短いお知らせ |
 | ステップ | シーケンサーの 16 ステップ（8. ステップとヒット） |
 | 線 | 今のページと、全ページの中での位置 |
-| ノブ | このページの K1〜K4 の名前、値、バー |
+| ノブ | このページの K1〜K4 の名前、値、バー。SHAPE（ヒットや LFO の動き方）のノブは、バーの代わりに小さな曲線 |
 
 ヘッダーには次のものが出ます。
 
@@ -105,7 +105,7 @@ FM-1 の画面の上側には映像が表示されます。下側はパネルで
 
 ノブの上の線には、右側にページ名と小さなバーの列が出ます。バーは SELECT で巡るページと段のひとつひとつに対応します（5. 操作とランプ）。今の位置は背が高く点灯し、同じページのほかの段は少し明るく表示されます。
 
-EFFECTS の 3・4 段目では、ページ名が KEY EFFECTS になります。HIT と LFO では、HIT 2 や LFO 3 のように、ページ名に段の番号が付きます。
+EFFECTS の 3 段目では、ページ名が KEY EFFECTS になります。HIT と LFO では、HIT 2 や LFO 3 のように、ページ名に段の番号が付きます。
 
 ステップを押さえている間は、そのステップがロックした値が明るく表示され、ノブの値（元の値）からのずれが +5 や −20 のように出ます（8. ステップとヒット）。名前で選ぶものは、ずれではなく名前が出ます。
 
@@ -141,7 +141,7 @@ EFFECTS の 3・4 段目では、ページ名が KEY EFFECTS になります。H
 | 8 | HOME | よく使う SPEED、HUE、FEEDBACK、MIX。押したまま白鍵を押すと、そのステップのロックを消す（8. ステップとヒット） |
 | 8 | SEL | SOURCE ページ。今のソースの 4 つのノブ |
 | 8 | REC | LAYER ページ（2 段）。レイヤー B（電源を入れるときの使い方は 12. 困ったとき） |
-| 8 | FX | EFFECTS ページ（4 段。3・4 段目は KEY EFFECTS） |
+| 8 | FX | EFFECTS ページ（3 段。3 段目は黒鍵のかかり方を決める KEY EFFECTS） |
 | 8 | EDIT | COLOUR ページ（2 段） |
 | 8 | ENV | HIT ページ（3 段）。ステップで映像がどう反応するか（8. ステップとヒット） |
 | 8 | SEQ | SEQUENCE ページ |
@@ -153,7 +153,7 @@ EFFECTS の 3・4 段目では、ページ名が KEY EFFECTS になります。H
 | 11 | 黒鍵 | 押さえている間かかるエフェクト |
 | 12 | 白鍵 | 左から順に 16 ステップ |
 
-SELECT は、HOME、SOURCE、LAYER 1/2、EFFECTS 1/2/3/4、COLOUR 1/2、HIT 1/2/3、SEQUENCE、LFO 1/2/3、GROWTH 1/2、SETTINGS の順にページを巡ります。1/2 や 1/2/3/4 は、そのページの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。
+SELECT は、HOME、SOURCE、LAYER 1/2、EFFECTS 1/2/3、COLOUR 1/2、HIT 1/2/3、SEQUENCE、LFO 1/2/3、GROWTH 1/2、SETTINGS の順にページを巡ります。1/2 や 1/2/3 は、そのページの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。
 
 ページのボタンは、この道の途中へ直接飛ぶための近道です。段が 2 つ以上あるページでは、そのボタンをもう一度押すと次の段に移り、最後の段の次は 1 段目に戻ります。
 
@@ -182,8 +182,7 @@ SELECT で巡る順に並べています。
 | LAYER（REC） | 2 | B のソースごと | B のソースごと | B のソースごと | B のソースごと |
 | EFFECTS（FX） | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
 | EFFECTS（FX） | 2 | MIRROR | MOSAIC | – | GLITCH |
-| EFFECTS（FX） | 3（KEY EFFECTS） | STROBE | ROLL | RUSH | SMEAR |
-| EFFECTS（FX） | 4（KEY EFFECTS） | SHAKE | MIRROR | MOSAIC | GLITCH |
+| EFFECTS（FX） | 3（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
 | COLOUR（EDIT） | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | COLOUR（EDIT） | 2 | B PALETTE | B HUE | – | – |
 | HIT（ENV） | 1（HIT 1） | TARGET | DECAY | SHAPE | DEPTH |
@@ -227,12 +226,12 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
-| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE、CHECKER、KALEIDO、DOTS |
+| 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA、PILLARS、SLABS、RIBBON、DEBRIS |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE、CHECKER、DOTS |
 | 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE、KNOT、BLOB、CUBES、HELIX |
 | 図形 | 黒い背景の上で、平らな図形や線が動く | BARS、SCOPE、PULSE、LASER、SPIRAL、MANDALA、BLOCKS、CONFETTI |
 
-立体と図形のソース、GATES、STARS、MAZE、DOTS は背景が黒く、CITY、ROAD、SEA は空が、CHECKER はマスの半分が黒です。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
+立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、MAZE、DOTS は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
@@ -244,6 +243,10 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒い背景に、色とりどりの光の筋が中心から外へ伸びる](img/src-stars.png "STARS")
 ![黒い空の下、黄色い車線と淡い色の縁石のある道が地平線へ伸びる](img/src-road.png "ROAD")
 ![黒い空に白い月が浮かび、下の暗い海に小さな光がきらめく](img/src-sea.png "SEA")
+![緑の床の通路に、青緑や青や黄土色の高い四角い柱が並び、奥の暗がりへ続く](img/src-pillars.png "PILLARS")
+![黒い背景に、ピンク、水色、朱色、灰色の平たい板がさまざまな高さに浮かぶ](img/src-slabs.png "SLABS")
+![ねじれたピンク、朱色、灰紫の帯が、黒い奥へうねって伸びる](img/src-ribbon.png "RIBBON")
+![黒い背景に、色とりどりの立方体や尖った立体が回りながら漂う](img/src-debris.png "DEBRIS")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -255,6 +258,10 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | STARS | SPEED・TWIST・COUNT・STREAK | 中心からこちらへ流れてくる星。背景は黒い。TWIST で流れが渦を巻いて回り（64 で静止）、COUNT で星が増え、STREAK で尾が長くなる |
 | ROAD | SPEED・CURVE・WIDTH・LANES | 夜の道を地平線へ向かって低く走る眺め。車線の破線と端の実線、しまの縁石、地面の帯が流れ、空は黒い。CURVE で曲がりが大きくなり（0 で直線）、WIDTH で道が広くなり、LANES で車線の数が決まる（1〜4 本） |
 | SEA | SPEED・SCALE・GLOW・HEIGHT | 月の出た夜の海。波が月の光を受けて、きらめく道ができる。空は黒い。SCALE で波が細かくなり、GLOW で光の道が広く明るくなり、HEIGHT で海を見下ろす高さが上がる |
+| PILLARS | SPEED・GAP・HEIGHT・SWAY | しま模様の床に四角い柱が並ぶ通路を、暗い奥へ進む。GAP で柱の間隔が開き、HEIGHT で柱が高くなり（低いと見下ろすブロック、高いと画面の外まで伸びる柱）、SWAY で通路がうねる（0 でまっすぐ） |
+| SLABS | SPEED・SIZE・SPREAD・WAVE | 暗がりに浮かぶ板のあいだを、少し見下ろしながら飛ぶ。SIZE で板が大きくなり、SPREAD で上下に散らばり（0 では下に床のように並ぶ）、WAVE で上下の揺れが大きくなる（0 で揺れない） |
+| RIBBON | SPEED・TWIST・WIDTH・COUNT | 暗い奥へうねって伸びる帯が、こちらへ流れてくる。帯は表と裏で色が違う。TWIST で左右にねじれ（64 で平ら）、WIDTH で幅が広がり、COUNT で本数が決まる（1〜4 本） |
+| DEBRIS | SPEED・COUNT・SIZE・FORM | 回る立体の群れが、こちらへ来ては通り過ぎる。背景は黒く、群れ全体もゆっくり回る。COUNT で数が決まり（8〜64 個）、SIZE で大きくなり、FORM で四面体、立方体、八面体、3 種の混ざり、の順に変わる |
 
 ### 模様
 
@@ -264,7 +271,6 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒い地に、重なった輪が色とりどりの干渉の模様を作る](img/src-moire.png "MOIRE")
 ![黒い背景に、色とりどりの曲がった帯がつながって広がる](img/src-maze.png "MAZE")
 ![黒いマスと、紫、水色、朱色、白、緑のマスが傾いた市松に並ぶ](img/src-checker.png "CHECKER")
-![青、緑、黄、ピンクの星形の万華鏡模様が画面いっぱいに広がる](img/src-kaleido.png "KALEIDO")
 ![黒い背景に、大きさの違う色とりどりの点が並ぶ](img/src-dots.png "DOTS")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
@@ -275,7 +281,6 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | MOIRE | SPEED・SCALE・SPREAD・FORM | 細かい輪を重ねると現れる干渉の縞。SCALE で輪が細かくなり、SPREAD で輪の中心が離れて縞が増え（0 では輪のまま）、FORM で 2 組の輪、3 組の輪、輪と直線、2 組の直線の順に変わる |
 | MAZE | SPEED・SCALE・WIDTH・CHANGE | 四分の一の円弧を描いたタイルがつながってできる、曲がりくねった帯。背景は黒い。SCALE でタイルが細かくなり、WIDTH で帯が太くなり、CHANGE でときどきタイルが回って道筋が変わる（0 で変わらない） |
 | CHECKER | SPEED・SCALE・TURN・WARP | 流れながら回る市松模様。マスはふくらんだり縮んだりし、色のマスは中ほどが明るく、ほかは黒い。SCALE でマスが細かくなり、TURN で左右に回り（64 で静止）、WARP で波打つようにゆがむ（0 で平ら） |
-| KALEIDO | SPEED・SCALE・TURN・MIRRORS | 万華鏡。ゆっくり流れる色の模様が鏡に映り、画面いっぱいの星形になる。SCALE で細かくなり、TURN で左右に回り（64 で静止）、MIRRORS で中心のまわりの繰り返しの数が決まる（3〜12） |
 | DOTS | SPEED・SCALE・WAVE・FORM | 黒い背景に、印刷の網点のような点が並び、ゆっくり流れる波に合わせて大きさが変わる。SCALE で点が小さく多くなり、WAVE で大きさの差が広がり（0 で全部同じ）、FORM で丸、四角、ひし形、線の順に変わる |
 
 ### 立体
@@ -361,9 +366,9 @@ KEY と MASK を除き、B が黒いところはメインの映像がそのま�
 
 ### エフェクト
 
-FX を押すと EFFECTS ページになります。4 段あり、FX をもう一度押すと次の段に移ります。FEEDBACK は HOME にもあります。
+FX を押すと EFFECTS ページになります。3 段あり、FX をもう一度押すと次の段に移ります。FEEDBACK は HOME にもあります。
 
-3・4 段目は、黒鍵のかかり方を決める KEY EFFECTS です（このあとの「KEY EFFECTS」）。
+3 段目は、黒鍵のかかり方を決める KEY EFFECTS です（このあとの「KEY EFFECTS」）。
 
 | 段 | パラメーター | 働き |
 | --- | --- | --- |
@@ -430,26 +435,30 @@ ROLL を押さえている間、映像は押したときに再生していたス
 
 ### KEY EFFECTS
 
-EFFECTS ページの 3・4 段目で、黒鍵のかかり方を決めます。ノブは、左の黒鍵から順に並んでいます。BLACK、FREEZE、REVERSE には設定がありません。
+EFFECTS ページの 3 段目で、黒鍵のかかり方を決めます。11 本の黒鍵が、鍵盤の並びどおりに 3、2、3、2、1 のまとまりで縦長の枠になり、名前は下から上へ縦に書かれます。
 
-| 段 | ノブ | 決めること | 値 | 初期値 |
-| --- | --- | --- | --- | --- |
-| 3 | STROBE | 点滅の速さ | 1/4、1/8、1/16 | 1/16 |
-| 3 | ROLL | 繰り返しの速さ | 1/8、1/16、1/32 | 1/32 |
-| 3 | RUSH | 何倍の速さにするか | x2、x4、x8 | x4 |
-| 3 | SMEAR | 残像の長さと渦の強さ | 0〜127 | 64 |
-| 4 | SHAKE | 映像が跳ぶ幅 | 0〜127 | 64 |
-| 4 | MIRROR | ミラーの向き | SIDE、FLIP、QUAD | QUAD |
-| 4 | MOSAIC | ブロックの大きさ | 0〜127 | 64 |
-| 4 | GLITCH | ずれの強さ | 0〜127 | 110 |
+押さえている鍵の枠は、オレンジに塗られます。最後に押した鍵は、離すと白い枠で示されます。
 
-MOSAIC と GLITCH の鍵は、EFFECTS の 2 段目の同じ名前のノブより弱くはなりません。
+どのページでも、黒鍵を押すとその鍵がここに表示されます。枠の下の行に名前と設定が出て、K1 で設定を変えます（この段では K2〜K4 は何もしません）。
+
+| 黒鍵 | K1 で決めること | 値 | 初期値 |
+| --- | --- | --- | --- |
+| STROBE | 点滅の速さ | 1/4、1/8、1/16 | 1/16 |
+| ROLL | 繰り返しの速さ | 1/8、1/16、1/32 | 1/32 |
+| RUSH | 何倍の速さにするか | x2、x4、x8 | x4 |
+| SMEAR | 残像の長さと渦の強さ | 0〜127 | 64 |
+| SHAKE | 映像が跳ぶ幅 | 0〜127 | 64 |
+| MIRROR | ミラーの向き | SIDE、FLIP、QUAD | QUAD |
+| MOSAIC | ブロックの大きさ | 0〜127 | 64 |
+| GLITCH | ずれの強さ | 0〜127 | 110 |
+
+BLACK、FREEZE、REVERSE には設定がありません。MOSAIC と GLITCH の鍵は、EFFECTS の 2 段目の同じ名前のノブより弱くはなりません。
 
 KEY EFFECTS は楽器全体で 1 組です。シーンには保存されず、シーンを切り替えても、シーンを RESET しても変わりません。
 
 ページや段を移ると記憶され、電源を切っても残ります。ステップにロックすることも、LFO やヒットの TARGET にすることもできません。
 
-![EFFECTS ページの 3 段目。SOLID のリングの下、ノブの上の線に KEY EFFECTS と出て、ノブは STROBE 1/16、ROLL 1/32、RUSH x4、SMEAR 64](img/screen-keys.png "KEY EFFECTS の 3 段目")
+![EFFECTS ページの 3 段目。KEY EFFECTS の文字の下に、黒鍵の名前を縦に書いた 11 の縦長の枠が 3、2、3、2、1 に分かれて並ぶ。SMEAR はオレンジに塗られ、MOSAIC は白い枠で、下の行は MOSAIC 64。ヘッダーにも SMEAR と出ている](img/screen-keys.png "SMEAR を押さえ、最後に MOSAIC を押した状態")
 
 ---
 
@@ -473,10 +482,10 @@ ENV をもう一度押すか、SELECT を回すと段を移れます。ノブの
 | --- | --- |
 | TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ |
 | DECAY | ヒットが続く長さ。DROP ではごく短いものから約 1.5 秒まで。SWELL と GATE はその約 2 倍続く |
-| SHAPE | DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える） |
+| SHAPE | DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える）。ノブにはこの動きが小さな曲線で描かれ、DEPTH が 0 より小さいと上下が逆になる |
 | DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、MIRROR、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く |
 
-![再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE、DEPTH 60](img/screen-hit.png "ヒットの最中の HIT 1")
+![再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE とその形の小さな曲線、DEPTH 60](img/screen-hit.png "ヒットの最中の HIT 1")
 
 PUNCH と FLASH には自分のノブがなく、ふだんは 0 なので、ヒットか LFO で動かしたときだけ現れます。HIT 1〜3 のノブと CHANCE は、HIT の TARGET には選べません。
 
@@ -547,11 +556,11 @@ LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの
 | パラメーター | 働き |
 | --- | --- |
 | TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
-| RATE | 1 周期の長さ。1/16、1/8、1/4、1/2 の次は、1 BAR から 32 BARS まで 1 小節刻み。ノブを速く回すと、数小節ずつ飛ばして進む |
-| SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう） |
+| RATE | 1 周期の長さ。1/16、1/8、3/16、1/4、3/8、1/2、3/4、1 BAR、または 2、3、4、6、8、12、16、24、32 BARS。初期値は LFO 1 が 1 BAR、LFO 2 が 4 BARS、LFO 3 が 8 BARS |
+| SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう）。ノブには動きが小さな曲線で描かれ（RANDOM と DRIFT は一例）、DEPTH が 0 より小さいと上下が逆になる |
 | DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る |
 
-![LFO ページ。回るリングの残像が渦を巻き、ノブは TARGET ROTATE、RATE 1 BAR、SHAPE SINE、DEPTH 54](img/screen-lfo.png "LFO 1 で残像の回転を揺らしている状態")
+![LFO ページ。回るリングの残像が渦を巻き、ノブは TARGET ROTATE、RATE 1 BAR、SHAPE SINE と小さな波形、DEPTH 54](img/screen-lfo.png "LFO 1 で残像の回転を揺らしている状態")
 
 LFO は元の値の前後に揺れ、ヒット（8. ステップとヒット）は片側に動きます。HUE、B HUE と名前で選ぶものは端でつながって回り、ほかは最小と最大で止まります。2 つか 3 つの LFO が同じ TARGET を選ぶと、動きは足し合わされます。
 

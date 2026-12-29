@@ -74,7 +74,7 @@ The picture fills the top of the FM-1's screen. Under it is a panel: the header,
 | Header | The layers and their sources, the scene, and short messages. |
 | Steps | The 16 steps of the sequencer (see 8. Steps and hits). |
 | Line | The page you're on, and where it is among all the pages. |
-| Knobs | What K1 to K4 do on this page: name, value and a bar. |
+| Knobs | What K1 to K4 do on this page: name, value and a bar. A SHAPE knob (how a hit or an LFO moves) shows a small curve instead of the bar. |
 
 The header can show these.
 
@@ -105,7 +105,7 @@ For about a second after you turn a knob, the line moves to the layer that knob 
 
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
-On rows 3 and 4 of EFFECTS, the page's name reads KEY EFFECTS. On HIT and LFO, it also gives the row's number, such as HIT 2 or LFO 3.
+On row 3 of EFFECTS, the page's name reads KEY EFFECTS. On HIT and LFO, it also gives the row's number, such as HIT 2 or LFO 3.
 
 While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
@@ -141,7 +141,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 8 | HOME | SPEED, HUE, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
 | 8 | SEL | SOURCE page: the current source's four knobs. |
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
-| 8 | FX | EFFECTS page, four rows; rows 3 and 4 are KEY EFFECTS. |
+| 8 | FX | EFFECTS page, three rows; row 3 is KEY EFFECTS (how the black keys act). |
 | 8 | EDIT | COLOUR page, two rows. |
 | 8 | ENV | HIT page, three rows: what a step does to the picture (see 8. Steps and hits). |
 | 8 | SEQ | SEQUENCE page. |
@@ -153,7 +153,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 11 | Black keys | Effects while you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2/3, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3, COLOUR 1/2, HIT 1/2/3, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
 The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1.
 
@@ -182,8 +182,7 @@ The pages are listed in the order SELECT visits them.
 | LAYER (REC) | 2 | Per B's source | Per B's source | Per B's source | Per B's source |
 | EFFECTS (FX) | 1 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
 | EFFECTS (FX) | 2 | MIRROR | MOSAIC | – | GLITCH |
-| EFFECTS (FX) | 3 (KEY EFFECTS) | STROBE | ROLL | RUSH | SMEAR |
-| EFFECTS (FX) | 4 (KEY EFFECTS) | SHAKE | MIRROR | MOSAIC | GLITCH |
+| EFFECTS (FX) | 3 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | COLOUR (EDIT) | 2 | B PALETTE | B HUE | – | – |
 | HIT (ENV) | 1 (HIT 1) | TARGET | DECAY | SHAPE | DEPTH |
@@ -227,12 +226,12 @@ The sources fall into four kinds by how they look.
 
 | Kind | What it's like | Sources |
 | --- | --- | --- |
-| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS, ROAD, SEA |
-| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE, CHECKER, KALEIDO, DOTS |
+| Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS, ROAD, SEA, PILLARS, SLABS, RIBBON, DEBRIS |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE, CHECKER, DOTS |
 | Objects | A solid form turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE, KNOT, BLOB, CUBES, HELIX |
 | Shapes | Flat figures and lines moving on a black background. | BARS, SCOPE, PULSE, LASER, SPIRAL, MANDALA, BLOCKS, CONFETTI |
 
-All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black background. CITY, ROAD and SEA have a black sky, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
+All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DOTS, have a black background. CITY, ROAD and SEA have a black sky, PILLARS is black beyond the pillars, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
 
 ### Spaces
 
@@ -244,6 +243,10 @@ All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black backgr
 ![Streaks of many-coloured light running outward from the centre on black](img/src-stars.png "STARS")
 ![A road marked with yellow lane lines and pale kerbs running to the horizon under a black sky](img/src-road.png "ROAD")
 ![A pale moon in a black sky over a dark sea, with small glints of light on the water below it](img/src-sea.png "SEA")
+![Tall teal, blue and olive square pillars lining an aisle on a green floor, leading into the dark](img/src-pillars.png "PILLARS")
+![Flat slabs in pink, turquoise, orange and grey floating at different heights on black](img/src-slabs.png "SLABS")
+![Twisting bands in pink, orange and grey-violet winding away into the black distance](img/src-ribbon.png "RIBBON")
+![Tumbling cubes and pointed solids in many colours drifting on black](img/src-debris.png "DEBRIS")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -255,6 +258,10 @@ All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black backgr
 | STARS | SPEED, TWIST, COUNT, STREAK | Stars streaming out from the centre towards you, on black. TWIST makes the stream spiral and spin (64 is still), COUNT adds more stars, and STREAK lengthens their trails. |
 | ROAD | SPEED, CURVE, WIDTH, LANES | A low drive along a road to the horizon at night, under a black sky, with dashed lane lines, solid edge lines, striped kerbs and bands on the ground going by. CURVE makes the bends more winding (0: straight), WIDTH widens the road, and LANES sets how many lanes (1 to 4). |
 | SEA | SPEED, SCALE, GLOW, HEIGHT | The sea at night under a moon and a black sky, the waves catching its light in a glittering path. SCALE makes the waves finer, GLOW makes the path wider and brighter, and HEIGHT raises your view above the water. |
+| PILLARS | SPEED, GAP, HEIGHT, SWAY | A way down an aisle of square pillars on a banded floor, into the dark. GAP spaces the pillars further apart, HEIGHT makes them taller (from low blocks you look down on to pillars reaching out of sight), and SWAY makes the aisle wind (0: straight). |
+| SLABS | SPEED, SIZE, SPREAD, WAVE | A flight among slabs floating in the dark, looking down a little. SIZE makes them bigger, SPREAD scatters them higher and lower (0: a floor of them below you), and WAVE makes them bob further (0: they don't). |
+| RIBBON | SPEED, TWIST, WIDTH, COUNT | Bands winding ahead into the dark, coming past you, a different colour on each side. TWIST twists them either way (64 is flat), WIDTH makes them wider, and COUNT sets how many (1 to 4). |
+| DEBRIS | SPEED, COUNT, SIZE, FORM | A drift of tumbling solids coming at you and passing by, on black, the whole drift slowly rolling. COUNT sets how many (8 to 64), SIZE makes them bigger, and FORM goes from 4-faced solids to cubes, 8-faced solids and a mix of all three. |
 
 ### Patterns
 
@@ -264,7 +271,6 @@ All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black backgr
 ![Overlapping rings making a many-coloured interference pattern on black](img/src-moire.png "MOIRE")
 ![Curving ribbons of many colours joining up across a black background](img/src-maze.png "MAZE")
 ![A tilted checkerboard of black squares and squares in purple, cyan, orange, white and green](img/src-checker.png "CHECKER")
-![A star-shaped kaleidoscope pattern in blue, green, yellow and pink filling the screen](img/src-kaleido.png "KALEIDO")
 ![Rows of many-coloured dots of different sizes on black](img/src-dots.png "DOTS")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
@@ -275,7 +281,6 @@ All the objects and shapes, and GATES, STARS, MAZE and DOTS, have a black backgr
 | MOIRE | SPEED, SCALE, SPREAD, FORM | Interference bands from fine rings laid over each other. SCALE makes the rings finer, SPREAD moves their centres apart for more bands (just rings at 0), and FORM goes from two sets of rings to three sets of rings, rings and lines, and two sets of lines. |
 | MAZE | SPEED, SCALE, WIDTH, CHANGE | Winding ribbons made from tiles of quarter-circle arcs that join up, on black. SCALE makes the tiles smaller, WIDTH makes the ribbons wider, and CHANGE turns a tile now and then so the paths change (0: they never do). |
 | CHECKER | SPEED, SCALE, TURN, WARP | A checkerboard drifting and turning, its squares swelling and shrinking, each coloured square brightest in the middle and the others black. SCALE makes the squares smaller, TURN turns it either way (64 is still), and WARP bends it in waves (0: flat). |
-| KALEIDO | SPEED, SCALE, TURN, MIRRORS | A kaleidoscope: a slowly flowing pattern of colour seen in mirrors, making a star-shaped figure that fills the screen. SCALE makes it finer, TURN turns it either way (64 is still), and MIRRORS sets how many times it repeats round the centre (3 to 12). |
 | DOTS | SPEED, SCALE, WAVE, FORM | Rows of dots on black, like printed halftone, their sizes following slow waves that drift across. SCALE gives more, smaller dots, WAVE makes the sizes differ more (0: all the same), and FORM goes from circles to squares, diamonds and lines. |
 
 ### Objects
@@ -361,9 +366,9 @@ Steps can lock layer B, so it can change from step to step (see 8. Steps and hit
 
 ### Effects
 
-Press FX for the EFFECTS page. It has four rows, and pressing FX again moves to the next. FEEDBACK is also on HOME.
+Press FX for the EFFECTS page. It has three rows, and pressing FX again moves to the next. FEEDBACK is also on HOME.
 
-Rows 3 and 4 are KEY EFFECTS, which set how the black keys act (see KEY EFFECTS below).
+Row 3 is KEY EFFECTS, which sets how the black keys act (see KEY EFFECTS below).
 
 | Row | Parameter | What it does |
 | --- | --- | --- |
@@ -430,26 +435,30 @@ The pattern keeps running underneath, so when you let go, the picture is back on
 
 ### KEY EFFECTS
 
-Rows 3 and 4 of the EFFECTS page set how the black keys act. The knobs follow the keys' order from the left. BLACK, FREEZE and REVERSE have no setting.
+Row 3 of the EFFECTS page sets how the black keys act. It shows the eleven black keys as tall boxes where they lie on the keyboard, in groups of 3, 2, 3, 2 and 1, with their names written upwards.
 
-| Row | Knob | What it sets | Values | Default |
-| --- | --- | --- | --- | --- |
-| 3 | STROBE | How fast it flashes | 1/4, 1/8, 1/16 | 1/16 |
-| 3 | ROLL | How fast it repeats | 1/8, 1/16, 1/32 | 1/32 |
-| 3 | RUSH | How many times faster | x2, x4, x8 | x4 |
-| 3 | SMEAR | How long the trails are and how strong the swirl | 0 to 127 | 64 |
-| 4 | SHAKE | How far the picture jumps | 0 to 127 | 64 |
-| 4 | MIRROR | Which way it mirrors | SIDE, FLIP, QUAD | QUAD |
-| 4 | MOSAIC | Block size | 0 to 127 | 64 |
-| 4 | GLITCH | How heavy the tearing is | 0 to 127 | 110 |
+A key you're holding has its box filled orange. The key you pressed last gets a white frame once you let it go.
 
-The MOSAIC and GLITCH keys are never weaker than the knobs of the same name on row 2 of EFFECTS.
+Press a black key on any page, and it becomes the one shown here. The line under the boxes gives its name and setting, and K1 changes the setting; K2 to K4 do nothing on this row.
+
+| Black key | What K1 sets | Values | Default |
+| --- | --- | --- | --- |
+| STROBE | How fast it flashes | 1/4, 1/8, 1/16 | 1/16 |
+| ROLL | How fast it repeats | 1/8, 1/16, 1/32 | 1/32 |
+| RUSH | How many times faster | x2, x4, x8 | x4 |
+| SMEAR | How long the trails are and how strong the swirl | 0 to 127 | 64 |
+| SHAKE | How far the picture jumps | 0 to 127 | 64 |
+| MIRROR | Which way it mirrors | SIDE, FLIP, QUAD | QUAD |
+| MOSAIC | Block size | 0 to 127 | 64 |
+| GLITCH | How heavy the tearing is | 0 to 127 | 110 |
+
+BLACK, FREEZE and REVERSE have no setting. The MOSAIC and GLITCH keys are never weaker than the knobs of the same name on row 2 of EFFECTS.
 
 There is one set of KEY EFFECTS for the whole instrument. It isn't stored in scenes, and changing scenes or resetting a scene leaves it as it is.
 
 It is saved when you move to another page or row, and stays after power off. KEY EFFECTS can't be locked to steps or be the TARGET of an LFO or a hit.
 
-![Row 3 of the EFFECTS page: under a solid ring, the line above the knobs reads KEY EFFECTS, and the knobs are STROBE 1/16, ROLL 1/32, RUSH x4 and SMEAR 64](img/screen-keys.png "Row 3 of KEY EFFECTS")
+![Row 3 of the EFFECTS page: under the words KEY EFFECTS, eleven tall boxes with the black keys' names written upwards, in groups of 3, 2, 3, 2 and 1. SMEAR is filled orange, MOSAIC has a white frame, the line below reads MOSAIC 64, and the header also names SMEAR](img/screen-keys.png "SMEAR held, MOSAIC pressed last")
 
 ---
 
@@ -473,10 +482,10 @@ Press ENV again, or turn SELECT, to move between the rows. The line above the kn
 | --- | --- |
 | TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with a boxed B in front. |
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
-| SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). |
+| SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). The knob draws this motion as a small curve, upside down when DEPTH is below 0. |
 | DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, MIRROR, BLEND and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. |
 
-![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
+![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE with a small curve of it, and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
 PUNCH and FLASH have no knob of their own and rest at 0, so they only show through a hit or an LFO. The knobs of HIT 1 to 3, and CHANCE, can't be a HIT's TARGET.
 
@@ -547,11 +556,11 @@ Press LFO again, or turn SELECT, to move between the rows. The line above the kn
 | Parameter | What it does |
 | --- | --- |
 | TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with a boxed B in front. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
-| RATE | How long one cycle takes: 1/16, 1/8, 1/4, 1/2, then 1 BAR to 32 BARS in steps of one bar. Turn the knob quickly to skip a few bars at a time. |
-| SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
+| RATE | How long one cycle takes: 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1 BAR, or 2, 3, 4, 6, 8, 12, 16, 24 or 32 BARS. LFO 1 starts at 1 BAR, LFO 2 at 4 BARS and LFO 3 at 8 BARS. |
+| SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). The knob draws the motion as a small curve (for RANDOM and DRIFT, just an example), upside down when DEPTH is below 0. |
 | DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name and for HUE and B HUE, it counts places instead: 1 swings one either side, up to all of them. With TRIANGLE or RAMP, each one shows for the same time. |
 
-![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
+![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE with a small wave, and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
 
 An LFO swings to both sides of the knob's value, while a hit (see 8. Steps and hits) moves it one way. HUE, B HUE and named choices go round; the others stop at their ends. If two or three LFOs share one TARGET, their movements add up.
 

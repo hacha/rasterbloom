@@ -78,12 +78,12 @@ static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
 static const char *const KSTROBE_NAME[3] = {"1/4", "1/8", "1/16"};
 static const char *const KROLL_NAME[3] = {"1/8", "1/16", "1/32"};
 static const char *const KRUSH_NAME[3] = {"x2", "x4", "x8"};
-#define NRATE 36u                            /* an LFO's cycle: 1/16 .. 1/2, then 1 BAR a step to 32 BARS */
-static const char *const RATE_NAME[NRATE] = {
-    "1/16",    "1/8",     "1/4",     "1/2",     "1 BAR",   "2 BARS",  "3 BARS",  "4 BARS",  "5 BARS",
-    "6 BARS",  "7 BARS",  "8 BARS",  "9 BARS",  "10 BARS", "11 BARS", "12 BARS", "13 BARS", "14 BARS",
-    "15 BARS", "16 BARS", "17 BARS", "18 BARS", "19 BARS", "20 BARS", "21 BARS", "22 BARS", "23 BARS",
-    "24 BARS", "25 BARS", "26 BARS", "27 BARS", "28 BARS", "29 BARS", "30 BARS", "31 BARS", "32 BARS"};
+#define NRATE 17u                            /* an LFO's cycle: the dotted ones too under a bar, the even ones over */
+static const char *const RATE_NAME[NRATE] = {"1/16",   "1/8",    "3/16",   "1/4",     "3/8",     "1/2",
+                                             "3/4",    "1 BAR",  "2 BARS", "3 BARS",  "4 BARS",  "6 BARS",
+                                             "8 BARS", "12 BARS", "16 BARS", "24 BARS", "32 BARS"};
+static const uint16_t RATE_16[NRATE] = {1, 2, 3, 4, 6, 8, 12, 16, 32, 48, 64, 96, 128, 192, 256, 384, 512};   /* in
+                                              * 1/16s */
 #define NLFO 3u
 static const uint8_t LFO_P[NLFO] = {P_L1DEST, P_L2DEST, P_L3DEST};   /* each LFO's first (TARGET, RATE, SHAPE, DEPTH) */
 #define NHIT 3u
@@ -95,13 +95,6 @@ static uint32_t hit_of(uint32_t p)           /* p one of a HIT's: which (1..), e
         if (p >= HIT_P[h] && p < HIT_P[h] + 4u)
             return h + 1u;
     return 0;
-}
-#define RATE_OLD_N 8u
-static const uint8_t RATE_OLD[RATE_OLD_N] = {0, 1, 2, 3, 4, 5, 7, 11};   /* (a scene's from before: 1/16 .. 8 BARS) */
-static uint32_t rate_16ths(uint32_t r)       /* an LFO's cycle in 1/16s */
-{
-    r %= NRATE;
-    return r < 4u ? 1u << r : (r - 3u) * 16u;
 }
 static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", "RANDOM", "DRIFT"};
 static const char *const HSHAPE_NAME[3] = {"DROP", "SWELL", "GATE"};   /* a hit: falling; rising, then gone; held */
@@ -141,11 +134,11 @@ static const pdef_t PDEF[P_NALL] = {
     [P_LENGTH] = {"LENGTH", 15, 15, PK_NUM, 0, 1, 0},
     [P_SWING] = {"SWING", 25, 0, PK_NUM, 0, 50, 0},
     [P_L1DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
-    [P_L1RATE] = {"RATE", NRATE - 1u, 4, PK_ENUM, RATE_NAME, 0, 0},
+    [P_L1RATE] = {"RATE", NRATE - 1u, 7, PK_ENUM, RATE_NAME, 0, 0},
     [P_L1SHAPE] = {"SHAPE", 5, 0, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L1DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_L2DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
-    [P_L2RATE] = {"RATE", NRATE - 1u, 7, PK_ENUM, RATE_NAME, 0, 0},
+    [P_L2RATE] = {"RATE", NRATE - 1u, 10, PK_ENUM, RATE_NAME, 0, 0},
     [P_L2SHAPE] = {"SHAPE", 5, 5, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L2DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_CHANCE] = {"CHANCE", 127, 127, PK_NUM, 0, 0, 1},
@@ -174,7 +167,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
-    [P_L3RATE] = {"RATE", NRATE - 1u, 11, PK_ENUM, RATE_NAME, 0, 0},
+    [P_L3RATE] = {"RATE", NRATE - 1u, 12, PK_ENUM, RATE_NAME, 0, 0},
     [P_L3SHAPE] = {"SHAPE", 5, 1, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L3DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_H3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 1},
@@ -717,7 +710,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
     uint32_t l, max = PDEF[p].max, n = few_n(p);
     int32_t v = (int32_t)named_pos(p, v0);
     for (l = 0; l < NLFO; l++) {
-        uint32_t base = LFO_P[l], len = rate_16ths(pv[base + 1u]);
+        uint32_t base = LFO_P[l], len = RATE_16[pv[base + 1u] % NRATE];
         int32_t depth = depth_of(p + 1u, pv[base + 3u]);
         float w;
         if (pv[base] != p + 1u || !depth)
@@ -1160,9 +1153,6 @@ static void scenes_load(void)                /* every object into scenes[] (an a
                 scene_offsets(c);
             if (np <= P_H1DEST && np > P_DECAY)   /* (before HIT 1 and 2) */
                 scene_hits(c);
-            if (np <= P_L3DEST)              /* (before LFO 3: RATE's 8 steps, 1/16 .. 8 BARS) */
-                for (i = 0; i < 2u; i++)
-                    c->pv[LFO_P[i] + 1u] = RATE_OLD[c->pv[LFO_P[i] + 1u] % RATE_OLD_N];
             if (np <= P_H3DEST)              /* (before HIT 3: a DEPTH all of the range) */
                 scene_depths(c);
         }
@@ -1179,8 +1169,6 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         np = P_H1DEST;
     if (sim_oldfmt == 4u)                    /* (`oldscenes 4`: as the version with KEY GLITCH, 110, in 55) */
         np = P_BPAL;
-    if (sim_oldfmt == 5u)                    /* (`oldscenes 5`: as the version before LFO 3) */
-        np = P_L3DEST;
     if (sim_oldfmt == 6u)                    /* (`oldscenes 6`: as the version before HIT 3, the DEPTHs as they are) */
         np = P_H3DEST;
 #endif
@@ -1210,12 +1198,6 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
                 sc_io[at - 1u] = sim_oldhit[i - P_PUNCH];
             if (sim_oldfmt == 4u && i == P_SPARE)
                 sc_io[at - 1u] = 110;
-            if (np <= P_L3DEST && (i == P_L1RATE || i == P_L2RATE)) {   /* (RATE as it was: the step at or below) */
-                uint32_t r = RATE_OLD_N - 1u;
-                while (r && RATE_OLD[r] > c->pv[i])
-                    r--;
-                sc_io[at - 1u] = (uint8_t)r;
-            }
 #endif
         }
         for (i = 0; i < SRC_N; i++)
@@ -2628,7 +2610,6 @@ static int32_t knob_pace(uint32_t k, int32_t d)
 #define PACE_TOP 8                           /* a 0..127 value's (and an offset's): 16 detents end to end at
                                               * the fastest */
 #define PACE_TEMPO 4                         /* TEMPO's, in BPM */
-#define PACE_RATE 4                          /* an LFO's RATE's, in steps */
 
 static void knob_turn(uint32_t k, int32_t d)
 {
@@ -2676,10 +2657,8 @@ static void knob_turn(uint32_t k, int32_t d)
         scr.ui_dirty |= UI_KNOBS;
         return;
     }
-    /* the wide values one a detent, more when spun; the names and the narrow ones (HUE, LENGTH, SWING) always one,
-     * but an LFO's RATE (36 of them) a few when spun */
-    step = p == P_L1RATE || p == P_L2RATE || p == P_L3RATE ? (pace < PACE_RATE ? pace : PACE_RATE)
-         : PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
+    /* the wide values one a detent, more when spun; the names and the narrow ones (HUE, LENGTH, SWING) always one */
+    step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */

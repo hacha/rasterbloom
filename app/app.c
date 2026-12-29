@@ -75,7 +75,7 @@ static const char *const PAL_NAME[NPAL] = {"SPECTRUM", "EMBER", "ICE", "ACID", "
 static const char *const BPAL_NAME[NPAL + 1u] = {"SAME", "SPECTRUM", "EMBER", "ICE", "ACID", "NEON", "DUSK", "MOSS",
                                                  "SIGNAL", "DUO", "MONO"};
 static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
-static const char *const TILE_NAME[5] = {"OFF", "2x2", "3x3", "4x4", "6x6"};
+static const char *const TILE_NAME[4] = {"OFF", "2x2", "3x3", "4x4"};
 static const char *const KSTROBE_NAME[3] = {"1/4", "1/8", "1/16"};
 static const char *const KROLL_NAME[3] = {"1/8", "1/16", "1/32"};
 static const char *const KRUSH_NAME[3] = {"x2", "x4", "x8"};
@@ -124,7 +124,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_FB] = {"FEEDBACK", 127, 0, PK_NUM, 0, 0, 1},
     [P_TRAIL] = {"TRAIL HUE", 127, 64, PK_CENTER, 0, 0, 1},
     [P_RIPPLE] = {"RIPPLE", 127, 0, PK_NUM, 0, 0, 1},
-    [P_TILE] = {"TILE", 4, 0, PK_ENUM, TILE_NAME, 0, 1},
+    [P_TILE] = {"TILE", 3, 0, PK_ENUM, TILE_NAME, 0, 1},
     [P_EDGE] = {"EDGE", 127, 0, PK_NUM, 0, 0, 1},
     [P_SRC] = {"SOURCE", SRC_N - 1u, SRC_TUNNEL, PK_ENUM, SRC_NAME, 0, 1},
     [P_PUNCH] = {"PUNCH", 127, 0, PK_NUM, 0, 0, 1},
@@ -165,7 +165,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
-    [P_POLAR] = {"POLAR", 127, 0, PK_NUM, 0, 0, 1},
+    [P_POLAR] = {"POLAR", 127, 64, PK_CENTER, 0, 0, 1},   /* (under 0: inside out) */
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
     [P_L3RATE] = {"RATE", NRATE - 1u, 12, PK_ENUM, RATE_NAME, 0, 0},
@@ -260,7 +260,7 @@ static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR
                                             "LFO", "GROWTH", "LAYER"};
 #define PG_ROWS 3u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
-    [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_HOME] = {{P_SPEED, P_ZOOM, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_FX] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_FB, P_ZOOM, P_ROT, P_TRAIL},
                {P_RIPPLE, P_TILE, P_EDGE, P_POLAR}},   /* (row 1: KEY EFFECTS, page_p) */
@@ -2162,29 +2162,49 @@ static void draw_keys(void)
     cv_rect(4, 67, (int32_t)pbar(p), 2, C_HI);
 }
 
-/* ZOOM, ROTATE, TRAIL HUE act on the feedback only: dim while it can't be on (FEEDBACK 0, the held step's or else on
- * every step, and no LFO's or HIT's TARGET) */
-static int fb_idle(uint32_t p)
+/* ZOOM, ROTATE, TRAIL HUE act on the feedback only: as bright as it is, 0..FB_LIT (FEEDBACK 0: darkest; FB_LIT and
+ * over, trails plain to see: as the rest). Lit all the same where something raises it: a lock on another step (no step
+ * held), an LFO's or a HIT's TARGET */
+#define FB_LIT 64u
+static uint32_t fb_level(uint32_t p)
 {
-    uint32_t i, s;
+    uint32_t i, s, v;
     int32_t st = show_step();
     if (p != P_ZOOM && p != P_ROT && p != P_TRAIL)
-        return 0;
-    if (shown_val(P_FB))
-        return 0;
+        return FB_LIT;
+    v = shown_val(P_FB);
+    if (v >= FB_LIT)
+        return FB_LIT;
     for (i = 0; i < NLFO; i++)
         if (pv[LFO_P[i]] == P_FB + 1u)
-            return 0;
+            return FB_LIT;
     for (s = 0; s < NSTEP; s++) {
         if (st >= 0 && s != (uint32_t)st)
             continue;
-        if (st < 0 && step_val(s, P_FB))
-            return 0;
+        if (st < 0 && pat.lk[s][P_FB] != NO_LOCK && step_val(s, P_FB) > v)
+            return FB_LIT;
         for (i = 0; i < NHIT; i++)
             if (step_val(s, HIT_P[i]) == P_FB + 1u)
-                return 0;
+                return FB_LIT;
     }
-    return 1;
+    return v;
+}
+
+static uint16_t fb_dim(uint16_t c, uint32_t l)   /* colour c at level l (fb_level): from just over the rules' (C_LINE)
+                                                 * at 0 to itself at FB_LIT, evenly */
+{
+    uint32_t r0 = (uint32_t)(C_LINE >> 11), g0 = (uint32_t)(C_LINE >> 5 & 63u), b0 = (uint32_t)(C_LINE & 31u);
+    uint32_t r1 = (uint32_t)(C_DIM >> 11), g1 = (uint32_t)(C_DIM >> 5 & 63u), b1 = (uint32_t)(C_DIM & 31u);
+    uint32_t r = (uint32_t)(c >> 11), g = (uint32_t)(c >> 5 & 63u), b = (uint32_t)(c & 31u);
+    if (l >= FB_LIT)
+        return c;
+    r0 += (r1 - r0) / 4u;                    /* (the floor: a quarter of the way to C_DIM) */
+    g0 += (g1 - g0) / 4u;
+    b0 += (b1 - b0) / 4u;
+    r = (r0 * (FB_LIT - l) + r * l) / FB_LIT;
+    g = (g0 * (FB_LIT - l) + g * l) / FB_LIT;
+    b = (b0 * (FB_LIT - l) + b * l) / FB_LIT;
+    return (uint16_t)(r << 11 | g << 5 | b);
 }
 
 /* An LFO's or a HIT's SHAPE drawn in its bar's place: the motion itself (lfo_wave, hit_env), two cycles (RANDOM
@@ -2522,12 +2542,12 @@ static void ui_draw(uint32_t part)
                 const rb_steps_t *sp = locked ? steps_at(pp, st) : 0;   /* (a few steps: a name's lock the
                                               * name, a count's the steps) */
                 int ofs = locked && lk_rel(pp) && !(sp && sp->name);
-                int idle = fb_idle(pp);      /* (the feedback's knobs, no feedback: all dim) */
-                uint16_t vc = idle ? C_DIM : st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
+                uint32_t fl = fb_level(pp);  /* (the feedback's knobs: as bright as the feedback, fb_level) */
+                uint16_t vc = fb_dim(st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE, fl);
                 p = t;
                 put_pname(&p, pp);
                 *p = 0;
-                lb_text(x, 22, &FONT_XS, t, idle ? C_DIM : locked ? C_HI : C_GRAY);
+                lb_text(x, 22, &FONT_XS, t, fb_dim(locked ? C_HI : C_GRAY, fl));
                 if (ofs) {
                     int32_t o = sp ? lk_steps(sp, pat.lk[st][pp]) : (int32_t)pat.lk[st][pp] - LK_ZERO;
                     uint32_t dt = depth_target(pp);
@@ -2552,7 +2572,7 @@ static void ui_draw(uint32_t part)
                     continue;
                 }
                 cv_rect(x, 62, 52, 2, C_LINE);
-                cv_rect(x, 62, (int32_t)pbar(pp), 2, idle ? C_DIM : locked ? C_WHITE : C_HI);
+                cv_rect(x, 62, (int32_t)pbar(pp), 2, fb_dim(locked ? C_WHITE : C_HI, fl));
                 if (ofs)
                     cv_rect(x + (int32_t)(pbar_at(pp, step_base((uint32_t)st, pp)) * 51u / 52u), 58, 1, 8, C_GRAY);
             }
@@ -3415,8 +3435,8 @@ int app_expect(const char *what, int *got)
         *got = (int)fx_sel;
     else if (!strcmp(what, "fxlatch"))       /* the black keys kept on (bits FX_*) */
         *got = (int)fx_latch;
-    else if (!strcmp(what, "fbidle"))        /* ZOOM, ROTATE, TRAIL HUE dim: no feedback can be on */
-        *got = fb_idle(P_ZOOM);
+    else if (!strcmp(what, "fblevel"))       /* ZOOM, ROTATE, TRAIL HUE: how bright (0 darkest .. 64 as the rest) */
+        *got = (int)fb_level(P_ZOOM);
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')

@@ -1652,7 +1652,7 @@ static uint8_t col_id[FB_W];                 /* (a line's: as it is) */
 static float rp_ph;                          /* the ripple's wave, round 256 */
 #define PO_KV 4608u                          /* POLAR: a distance (1/16 pixels) -> rows, Q16 (80 pixels out: all 90) */
 static struct {
-    uint32_t on, dec_int, dec_frac, glitch, ripple, rph, edge, polar;
+    uint32_t on, dec_int, dec_frac, glitch, ripple, rph, edge, polar, pinv;
     uint8_t walk[16];                        /* the trails' hue walk this frame: a hue -> the next (split: in its
                                               * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
@@ -1756,8 +1756,7 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     blk = F.mosaic ? 1u + F.mosaic / 16u : 1u;
     zq = 4096 + F.punch * 48;                /* up to 2.5 x */
     {
-        static const uint8_t TILES[5] = {1, 2, 3, 4, 6};
-        uint32_t tl = TILES[F.tile < 5u ? F.tile : 4u];
+        uint32_t tl = 1u + (F.tile < 3u ? F.tile : 3u);
         axis_map(colmap, FB_W, F.mirror & 1u, blk, zq, F.shake_x, tl);
         axis_map(rowmap, FB_H, F.mirror & 2u, blk, zq, F.shake_y, tl);
     }
@@ -1768,7 +1767,11 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     po.ripple = F.ripple * 20u / 127u;       /* (as far as 20 pixels) */
     po.rph = (uint32_t)rp_ph & 255u;
     po.edge = F.edge + (F.edge >> 6);        /* (0..128) */
-    po.polar = F.polar + (F.polar >> 6);
+    {                                        /* (0..128 either way: under 64 the top in the middle) */
+        uint32_t a = F.polar < 64u ? 64u - F.polar : F.polar - 64u;
+        po.polar = a * 128u / 63u > 128u ? 128u : a * 128u / 63u;
+        po.pinv = F.polar < 64u;
+    }
     po.on = F.fb_amt != 0;
     {                                        /* the fade a frame, in 1/256 shade: long trails at 127 */
         uint32_t d = (128u - F.fb_amt) * 1024u / 128u;
@@ -1916,7 +1919,7 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
 
 /* a row of the picture through POLAR and EDGE: each pixel where it comes from (round the ring: the angle across, the
- * distance up from the foot; across it down the right side and back up the left, mirrored, so no seam; some of the
+ * distance up from the foot (inside out: down from the top); across it down the right side and back up the left, mirrored, so no seam; some of the
  * way: as much of the way), then through the axes' maps; its outline the
  * difference from the pixels right of it and under it there, the brighter one's hue */
 static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
@@ -1933,7 +1936,9 @@ static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
             uint32_t ang = ((h ? 0u : 32768u) + (uint32_t)(sg * (int32_t)ra[i]) + 16384u) & 0xFFFFu;   /* (0 up) */
             uint32_t half = ang < 32768u ? ang : 65535u - ang;   /* (across the picture down the right, back up the
                                               * left: its two edges never meet) */
-            int32_t pu = (int32_t)(half * FB_W >> 15), pv = (int32_t)FB_H - 1 - (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
+            int32_t pu = (int32_t)(half * FB_W >> 15), pv = (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
+            if (!po.pinv)                    /* (the foot in the middle; inside out, the top) */
+                pv = (int32_t)FB_H - 1 - pv;
             u += (pu - u) * pa / 128;
             v += (pv - v) * pa / 128;
         }

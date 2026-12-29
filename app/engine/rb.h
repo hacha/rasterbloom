@@ -50,9 +50,10 @@ typedef struct {
     uint8_t mosaic;              /* 0 off; more, bigger blocks */
     uint8_t glitch;              /* 0 off; more, more rows torn sideways */
     uint8_t ripple;              /* 0 off; more, the rows bent further sideways by a slow wave */
-    uint8_t tile;                /* 0 off; 1..4: the picture 2, 3, 4, 6 times across and down */
+    uint8_t tile;                /* 0 off; 1..3: the picture 2, 3, 4 times across and down */
     uint8_t edge;                /* 0 off; more, the outlines alone */
-    uint8_t polar;               /* 0 off; more, the picture further round a ring (its foot in the middle) */
+    uint8_t polar;               /* 64 off; over, the picture further round a ring, its foot in the middle; under, its
+                                  * top (inside out) */
     uint8_t punch;               /* 0 off; the picture zoomed in (an envelope's hit) */
     uint32_t src_b;              /* layer B's source; SRC_N: none */
     uint8_t sp_b[4];             /* its knobs */

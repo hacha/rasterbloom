@@ -11,7 +11,9 @@
 #include "rb.h"
 
 const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES", "SHARDS", "GATES",
-                                     "TILES", "CITY", "STARS", "MOIRE", "MAZE", "CRYSTAL", "WIRE"};
+                                     "TILES", "CITY", "STARS", "MOIRE", "MAZE", "CRYSTAL", "WIRE", "ROAD", "SEA",
+                                     "CHECKER", "KALEIDO", "DOTS", "KNOT", "BLOB", "CUBES", "HELIX", "BARS", "SCOPE",
+                                     "PULSE", "LASER", "SPIRAL", "MANDALA", "BLOCKS", "CONFETTI"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
@@ -28,10 +30,29 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "SCALE", "WIDTH", "CHANGE"},
     {"SPIN", "SIZE", "SPIKE", "FORM"},
     {"SPIN", "SIZE", "COPIES", "FORM"},
+    {"SPEED", "CURVE", "WIDTH", "LANES"},     /* ROAD */
+    {"SPEED", "SCALE", "GLOW", "HEIGHT"},     /* SEA */
+    {"SPEED", "SCALE", "TURN", "WARP"},       /* CHECKER */
+    {"SPEED", "SCALE", "TURN", "MIRRORS"},    /* KALEIDO */
+    {"SPEED", "SCALE", "WAVE", "FORM"},       /* DOTS */
+    {"SPIN", "SIZE", "THICK", "FORM"},        /* KNOT */
+    {"SPIN", "SIZE", "BUMPS", "LOBES"},       /* BLOB */
+    {"SPIN", "SIZE", "COUNT", "BREATH"},      /* CUBES */
+    {"SPIN", "SIZE", "TURNS", "STRANDS"},     /* HELIX */
+    {"SPEED", "GAP", "COUNT", "FORM"},        /* BARS */
+    {"SPEED", "RATIO", "WIDTH", "FORM"},      /* SCOPE */
+    {"SPEED", "WIDTH", "GAP", "FORM"},        /* PULSE */
+    {"SPEED", "SPREAD", "COUNT", "FORM"},     /* LASER */
+    {"SPEED", "ARMS", "WIDTH", "CURL"},       /* SPIRAL */
+    {"SPIN", "SIZE", "LAYERS", "POINTS"},     /* MANDALA */
+    {"SPEED", "SCALE", "AMOUNT", "FORM"},     /* BLOCKS */
+    {"SPEED", "SIZE", "COUNT", "FORM"},       /* CONFETTI */
 };
-const uint8_t SRC_ORDER[SRC_N] = {SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS,   /* spaces */
-                                  SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE,              /* patterns */
-                                  SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE};                      /* objects */
+const uint8_t SRC_ORDER[SRC_N] = {
+    SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS, SRC_ROAD, SRC_SEA,             /* spaces */
+    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE, SRC_CHECKER, SRC_KALEIDO, SRC_DOTS,        /* patterns */
+    SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX,           /* objects */
+    SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL, SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI};    /* shapes */
 
 uint8_t rb_genbuf[FB_N] PLAT_POOL;
 static uint8_t genbuf_b[FB_N] PLAT_POOL;     /* layer B's; then A and B together (rb_mix) */
@@ -541,7 +562,8 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 }
 
 /* -------------------------------------------------------------- polygons --- */
-/* the other polygon sources' triangles (SHARDS, GATES, TILES, STARS, CRYSTAL, WIRE): made once a frame (prepare), in
+/* the other polygon sources' triangles (SHARDS, GATES, TILES, STARS, CRYSTAL, WIRE; KNOT, BLOB, CUBES, HELIX in
+ * more.c; most of shapes.c's): made once a frame (prepare), in
  * pixels, sorted far to near by a key; each core fills its own rows from them, as the solid's (tri_fill). Black
  * around */
 #define PL_MAX 1024u
@@ -1555,6 +1577,27 @@ static void maze_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
+/* ----------------------------------------------------------------- polar --- */
+/* a quarter of the picture's pixels (their centres lie even about the middle), each one's angle from across towards
+ * down (65536 a turn: 0..16383 here) and its distance (1/16 pixels): KALEIDO, SPIRAL. The other quarters by mirror */
+#define PQ_W (FB_W / 2u)
+#define PQ_H (FB_H / 2u)
+static uint16_t pq_ang[PQ_H][PQ_W] PLAT_POOL, pq_r[PQ_H][PQ_W] PLAT_POOL;
+
+static void polar_init(void)
+{
+    uint32_t x, y;
+    for (y = 0; y < PQ_H; y++)
+        for (x = 0; x < PQ_W; x++) {
+            float dx = (float)x + 0.5f, dy = (float)y + 0.5f, a = atan2_approx(dy, dx) * (65536.0f / TAU);
+            pq_ang[y][x] = (uint16_t)(a > 16383.0f ? 16383.0f : a + 0.5f);
+            pq_r[y][x] = (uint16_t)(fm_sqrtf(dx * dx + dy * dy) * 16.0f + 0.5f);
+        }
+}
+
+#include "shapes.c"
+#include "more.c"
+
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
 static struct {
@@ -1610,7 +1653,25 @@ static void src_prepare(float dt)
     case SRC_MAZE: maze_prepare(dt); break;
     case SRC_CRYSTAL: crystal_prepare(dt); break;
     case SRC_WIRE: wire_prepare(dt); break;
-    default: waves_prepare(dt); break;
+    case SRC_WAVES: waves_prepare(dt); break;
+    case SRC_ROAD: road_prepare(dt); break;
+    case SRC_SEA: sea_prepare(dt); break;
+    case SRC_CHECKER: checker_prepare(dt); break;
+    case SRC_KALEIDO: kaleido_prepare(dt); break;
+    case SRC_DOTS: dots_prepare(dt); break;
+    case SRC_KNOT: knot_prepare(dt); break;
+    case SRC_BLOB: blob_prepare(dt); break;
+    case SRC_CUBES: cubes_prepare(dt); break;
+    case SRC_HELIX: helix_prepare(dt); break;
+    case SRC_BARS: bars_prepare(dt); break;
+    case SRC_SCOPE: scope_prepare(dt); break;
+    case SRC_PULSE: pulse_prepare(dt); break;
+    case SRC_LASER: laser_prepare(dt); break;
+    case SRC_SPIRAL: spiral_prepare(dt); break;
+    case SRC_MANDALA: mandala_prepare(dt); break;
+    case SRC_BLOCKS: blocks_prepare(dt); break;
+    case SRC_CONFETTI: confetti_prepare(dt); break;
+    default: break;
     }
 }
 
@@ -1698,11 +1759,29 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_TILES:
     case SRC_STARS:
     case SRC_CRYSTAL:
-    case SRC_WIRE: poly_rows(a, b, part, n); break;
+    case SRC_WIRE:
+    case SRC_KNOT:
+    case SRC_BLOB:
+    case SRC_CUBES:
+    case SRC_HELIX:
+    case SRC_BARS:
+    case SRC_SCOPE:
+    case SRC_PULSE:
+    case SRC_LASER:
+    case SRC_MANDALA:
+    case SRC_CONFETTI: poly_rows(a, b, part, n); break;
     case SRC_CITY: city_cols(a, b, part, n); break;
     case SRC_MOIRE: moire_rows(a, b, part, n); break;
     case SRC_MAZE: maze_rows(a, b, part, n); break;
-    default: waves_rows(a, b, part, n); break;
+    case SRC_WAVES: waves_rows(a, b, part, n); break;
+    case SRC_ROAD: road_rows(a, b, part, n); break;
+    case SRC_SEA: sea_rows(a, b, part, n); break;
+    case SRC_CHECKER: checker_rows(a, b, part, n); break;
+    case SRC_KALEIDO: kaleido_rows(a, b, part, n); break;
+    case SRC_DOTS: dots_rows(a, b, part, n); break;
+    case SRC_SPIRAL: spiral_rows(a, b, part, n); break;
+    case SRC_BLOCKS: blocks_rows(a, b, part, n); break;
+    default: break;
     }
 }
 
@@ -1819,4 +1898,7 @@ void rb_init(void)
     poly_init();
     stars_init();
     dist_init();
+    polar_init();
+    spiral_init();
+    blob_init();
 }

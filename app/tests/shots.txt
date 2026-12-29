@@ -33,6 +33,22 @@ expect src 16
 wait 800
 shot sea.png
 turn ALGO 1
+expect src 18
+wait 800
+shot pillars.png
+turn ALGO 1
+expect src 34
+wait 800
+shot slabs.png
+turn ALGO 1
+expect src 33
+wait 800
+shot ribbon.png
+turn ALGO 1
+expect src 32
+wait 800
+shot debris.png
+turn ALGO 1
 expect src 1
 wait 800
 shot plasma.png
@@ -56,10 +72,6 @@ turn ALGO 1
 expect src 17
 wait 800
 shot checker.png
-turn ALGO 1
-expect src 18
-wait 800
-shot kaleido.png
 turn ALGO 1
 expect src 19
 wait 800

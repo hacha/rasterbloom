@@ -136,10 +136,17 @@ expect src 3
 tap FX
 tap FX
 tap FX
+wait 100
+# SMEAR held (orange), MOSAIC pressed after it (framed, its setting in the line below)
+key b6 down
+wait 50
+tapkey b9
 wait 1500
 expect page 2
 expect row 2
+expect fxsel 9
 shot screen-keys.png
+key b6 up
 # B PALETTE: PLASMA in EMBER, the WAVES over it in ICE
 reboot
 src 1
@@ -412,6 +419,30 @@ expect intro 0
 shot src-sea.png
 turn ALGO 1
 wait 20
+expect src 18
+wait 1500
+expect intro 0
+shot src-pillars.png
+turn ALGO 1
+wait 20
+expect src 34
+wait 1500
+expect intro 0
+shot src-slabs.png
+turn ALGO 1
+wait 20
+expect src 33
+wait 1500
+expect intro 0
+shot src-ribbon.png
+turn ALGO 1
+wait 20
+expect src 32
+wait 2200
+expect intro 0
+shot src-debris.png
+turn ALGO 1
+wait 20
 expect src 1
 wait 1500
 expect intro 0
@@ -446,12 +477,6 @@ expect src 17
 wait 1500
 expect intro 0
 shot src-checker.png
-turn ALGO 1
-wait 20
-expect src 18
-wait 1500
-expect intro 0
-shot src-kaleido.png
 turn ALGO 1
 wait 20
 expect src 19

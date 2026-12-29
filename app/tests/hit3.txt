@@ -155,7 +155,7 @@ set 64 64
 turn K4 40
 expect p64 72
 # an old scene (before HIT 3: a DEPTH 63 the whole range, on few values too), LFO 1 on SOURCE DEPTH +24: as far as it
-# went, 24 x 32 / 64 = 12 sources (76); LFO 2 on SPEED as it was (100); HIT 1 on SOURCE DEPTH +6 and step 1's +14: 3
+# went, 24 x 35 / 64 = 13 sources (77); LFO 2 on SPEED as it was (100); HIT 1 on SOURCE DEPTH +6 and step 1's +14: 3
 # (67) and 7 (the lock +4); HIT 3 OFF
 set 61 15
 set 64 100
@@ -180,7 +180,7 @@ oldscenes 0
 reboot
 wait 300
 expect p24 17
-expect p27 76
+expect p27 77
 expect p28 1
 expect p31 100
 expect p47 17

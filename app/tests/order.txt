@@ -1,6 +1,7 @@
 # The sources in the knobs' order, by kind (SRC_ORDER), whatever their numbers (the scenes keep the numbers):
-# spaces: TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10, ROAD 15, SEA 16
-# patterns: PLASMA 1, WAVES 5, TILES 8, MOIRE 11, MAZE 12, CHECKER 17, KALEIDO 18, DOTS 19
+# spaces: TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10, ROAD 15, SEA 16, PILLARS 18, SLABS 34, RIBBON 33,
+# DEBRIS 32
+# patterns: PLASMA 1, WAVES 5, TILES 8, MOIRE 11, MAZE 12, CHECKER 17, DOTS 19
 # objects: SOLID 3, SHARDS 6, CRYSTAL 13, WIRE 14, KNOT 20, BLOB 21, CUBES 22, HELIX 23
 # shapes: BARS 24, SCOPE 25, PULSE 26, LASER 27, SPIRAL 28, MANDALA 29, BLOCKS 30, CONFETTI 31
 # ALGO goes round the ends; B SOURCE (p38: OFF 0, else the number + 1) stops at them (OFF before TUNNEL, CONFETTI last);
@@ -24,6 +25,14 @@ expect src 15
 turn ALGO 1
 expect src 16
 turn ALGO 1
+expect src 18
+turn ALGO 1
+expect src 34
+turn ALGO 1
+expect src 33
+turn ALGO 1
+expect src 32
+turn ALGO 1
 expect src 1
 turn ALGO 1
 expect src 5
@@ -35,8 +44,6 @@ turn ALGO 1
 expect src 12
 turn ALGO 1
 expect src 17
-turn ALGO 1
-expect src 18
 turn ALGO 1
 expect src 19
 turn ALGO 1
@@ -108,8 +115,6 @@ expect src 3
 turn ALGO -1
 expect src 19
 turn ALGO -1
-expect src 18
-turn ALGO -1
 expect src 17
 turn ALGO -1
 expect src 12
@@ -121,6 +126,14 @@ turn ALGO -1
 expect src 5
 turn ALGO -1
 expect src 1
+turn ALGO -1
+expect src 32
+turn ALGO -1
+expect src 33
+turn ALGO -1
+expect src 34
+turn ALGO -1
+expect src 18
 turn ALGO -1
 expect src 16
 turn ALGO -1
@@ -145,7 +158,7 @@ expect src 0
 tap REC
 wait 50
 expect p38 6
-turn K1 -10
+turn K1 -17
 expect p38 0
 turn K1 -1
 expect p38 0
@@ -166,6 +179,14 @@ expect p38 16
 turn K1 1
 expect p38 17
 turn K1 1
+expect p38 19
+turn K1 1
+expect p38 35
+turn K1 1
+expect p38 34
+turn K1 1
+expect p38 33
+turn K1 1
 expect p38 2
 turn K1 1
 expect p38 6
@@ -177,8 +198,6 @@ turn K1 1
 expect p38 13
 turn K1 1
 expect p38 18
-turn K1 1
-expect p38 19
 turn K1 1
 expect p38 20
 turn K1 1
@@ -248,8 +267,6 @@ expect p38 4
 turn K1 -1
 expect p38 20
 turn K1 -1
-expect p38 19
-turn K1 -1
 expect p38 18
 turn K1 -1
 expect p38 13
@@ -261,6 +278,14 @@ turn K1 -1
 expect p38 6
 turn K1 -1
 expect p38 2
+turn K1 -1
+expect p38 33
+turn K1 -1
+expect p38 34
+turn K1 -1
+expect p38 35
+turn K1 -1
+expect p38 19
 turn K1 -1
 expect p38 17
 turn K1 -1
@@ -293,8 +318,8 @@ turn ALGO -1
 key w1 up
 wait 50
 expect lk1_16 31
-# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: on the names DEPTH counts them, capped at 16
-# (half of 32: the whole list either way), so 16 along in the knob's order while it lasts, TUNNEL to SOLID
+# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: on the names DEPTH counts them, capped at 17
+# (half of 35: the whole list either way), so 17 along in the knob's order while it lasts, TUNNEL to CHECKER
 tap ENV
 wait 50
 expect page 4
@@ -306,5 +331,5 @@ expect p50 84
 tapkey w0
 tap PLAY
 wait 20
-expect e16 3
+expect e16 17
 tap PLAY

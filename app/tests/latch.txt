@@ -111,7 +111,8 @@ expect fxlatch 0
 expect hitn 19
 wait 1000
 expect hitn 19
-# FX and a black key in the same moment, on EFFECTS: kept on, the row stays
+# FX held, a black key, on EFFECTS: kept on, the row stays (the host takes press and key in two passes: both in one
+# pass, fixed by reading, isn't made here)
 tap HOME
 wait 50
 tap FX

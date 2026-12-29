@@ -1,5 +1,5 @@
-# A source's knob with only a few choices: one a detent, the value each choice's lowest (ceil(i * 128 / n)), stopping at
-# the ends; a held step's lock the same; the other knobs as before. p5..p8: A's knobs, p39..p42: B's
+# A source's knob with only a few choices: one a detent, the value each choice's middle ((2i + 1) * 64 / n), stopping at
+# the ends; a held step's lock the same (a count's: kept as an offset, the steps * 128 / n); the other knobs as before. p5..p8: A's knobs, p39..p42: B's
 wait 300
 # RIBBON (33): K4 COUNT, 4 choices
 src 33
@@ -9,35 +9,35 @@ expect page 1
 set 8 0
 turn K4 1
 wait 50
-expect p8 32
+expect p8 48
 turn K4 1
 wait 50
-expect p8 64
+expect p8 80
 turn K4 1
 wait 50
-expect p8 96
+expect p8 112
 turn K4 1
 wait 50
-expect p8 96
+expect p8 112
 turn K4 -1
 wait 50
-expect p8 64
+expect p8 80
 shot steps-ribbon.png
 # K3 WIDTH: every value
 set 7 50
 turn K3 3
 wait 50
 expect p7 53
-# MANDALA (29): K4 POINTS 3..12, 10 choices: from 127 one down is the ninth's lowest
+# MANDALA (29): K4 POINTS 3..12, 10 choices: from 127 one down is the ninth's middle
 src 29
 set 8 127
 turn K4 -1
 wait 50
-expect p8 103
+expect p8 108
 shot steps-mandala.png
 turn K4 -20
 wait 50
-expect p8 0
+expect p8 6
 # a step held: its lock one choice a detent
 src 33
 set 8 0
@@ -45,13 +45,13 @@ key w0 down
 wait 400
 turn K4 1
 wait 50
-expect lk0_8 32
+expect lk0_8 48
 turn K4 1
 wait 50
-expect lk0_8 64
+expect lk0_8 80
 turn K4 5
 wait 50
-expect lk0_8 96
+expect lk0_8 112
 key w0 up
 wait 50
 expect p8 0
@@ -65,7 +65,7 @@ expect row 1
 set 42 0
 turn K4 1
 wait 50
-expect p42 32
+expect p42 48
 # a count's lock: steps from the base's, also where the steps are uneven (MANDALA POINTS, ten)
 tap SEL
 wait 50
@@ -76,13 +76,13 @@ key w1 down
 wait 400
 turn K4 1
 wait 50
-expect lk1_8 64
-expect ofs1_8 1
+expect lk1_8 70
+expect ofs1_8 13
 key w1 up
 wait 50
 set 8 13
 wait 50
-expect lk1_8 26
+expect lk1_8 32
 # a name's lock: the one chosen, whatever the base (GATES FORM)
 src 7
 wait 50
@@ -91,9 +91,25 @@ key w2 down
 wait 400
 turn K4 2
 wait 50
-expect lk2_8 64
+expect lk2_8 80
 key w2 up
 wait 50
 set 8 96
 wait 50
-expect lk2_8 64
+expect lk2_8 80
+# a lock made on a knob of all values, the source then one with a few steps: an offset as it was (+8 on SLABS' WAVE: a
+# quarter of a COUNT step on RIBBON, nothing)
+src 34
+wait 50
+set 8 40
+key w3 down
+wait 400
+turn K4 8
+wait 50
+expect lk3_8 48
+key w3 up
+wait 50
+src 33
+wait 50
+set 8 40
+expect lk3_8 48

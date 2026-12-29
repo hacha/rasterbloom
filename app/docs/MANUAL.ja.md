@@ -492,7 +492,7 @@ ENV をもう一度押すか、SELECT を回すと段を移れます。ノブの
 | TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ |
 | DECAY | ヒットが続く長さ。DROP ではごく短いものから約 1.5 秒まで。SWELL と GATE はその約 2 倍続く |
 | SHAPE | DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える）。ノブにはこの動きが小さな曲線で描かれ、DEPTH が 0 より小さいと上下が逆になる |
-| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、TILE、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く |
+| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、TILE、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く。ソースのノブは FORM も含めて、ほかと同じく値で動く |
 
 ![再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE とその形の小さな曲線、DEPTH 60](img/screen-hit.png "ヒットの最中の HIT 1")
 
@@ -567,7 +567,7 @@ LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの
 | TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
 | RATE | 1 周期の長さ。1/16、1/8、3/16、1/4、3/8、1/2、3/4、1 BAR、または 2、3、4、6、8、12、16、24、32 BARS。初期値は LFO 1 が 1 BAR、LFO 2 が 4 BARS、LFO 3 が 8 BARS |
 | SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう）。ノブには動きが小さな曲線で描かれ（RANDOM と DRIFT は一例）、DEPTH が 0 より小さいと上下が逆になる |
-| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る |
+| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る。ソースのノブは FORM も含めて、ほかと同じく値で動く |
 
 ![LFO ページ。回るリングの残像が渦を巻き、ノブは TARGET ROTATE、RATE 1 BAR、SHAPE SINE と小さな波形、DEPTH 54](img/screen-lfo.png "LFO 1 で残像の回転を揺らしている状態")
 

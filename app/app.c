@@ -521,14 +521,20 @@ static const rb_steps_t *steps_at(uint32_t p, int32_t s)
     return 0;
 }
 
-static uint32_t step_rep(const rb_steps_t *st, uint32_t v, int32_t d)   /* v moved d steps: the value of its step */
+static uint32_t step_rep(const rb_steps_t *st, uint32_t v, int32_t d)   /* v moved d steps: the middle of its step
+                                                                       * (an LFO, a hit either way alike) */
 {
     int32_t i = clamp((int32_t)(v * st->n / 128u) + d, 0, (int32_t)st->n - 1);
-    return ((uint32_t)i * 128u + st->n - 1u) / st->n;
+    return (2u * (uint32_t)i + 1u) * 64u / st->n;
 }
 
-/* A lock on a source's knob counting a few steps counts them: a name's, the one chosen (as the names'); a count's,
- * how many steps from its base's (stored LK_ZERO + 1 + the step; LK_ZERO + the steps) */
+static int32_t div_round(int32_t a, int32_t b) { return (a >= 0 ? a + b / 2 : a - b / 2) / b; }   /* (b > 0) */
+
+/* A lock on a source's knob counting a few steps counts them: a name's, the one chosen (as the names'; stored
+ * LK_ZERO + 1 + the step); a count's, how many steps from its base's, kept as the offset they are (the steps * 128 /
+ * n, rounded: the same lock as any other source's knob's, the step's source changed) */
+static int32_t lk_steps(const rb_steps_t *st, uint32_t l) { return div_round(((int32_t)l - LK_ZERO) * st->n, 128); }
+
 static uint32_t step_val(uint32_t s, uint32_t p)
 {
     uint32_t base = step_base(s, p), l = pat.lk[s][p];
@@ -536,7 +542,7 @@ static uint32_t step_val(uint32_t s, uint32_t p)
     if (st && st->name)
         return step_rep(st, 0u, (int32_t)l - LK_ZERO - 1);
     if (st)
-        return step_rep(st, base, (int32_t)l - LK_ZERO);
+        return step_rep(st, base, lk_steps(st, l));
     return lk_over(p, base, l);
 }
 
@@ -545,7 +551,8 @@ static void step_lock(uint32_t s, uint32_t p, int32_t v)
     const rb_steps_t *st = steps_at(p, (int32_t)s);
     if (st) {
         int32_t i = clamp(v, 0, 127) * (int32_t)st->n / 128, b = (int32_t)(step_base(s, p) * st->n / 128u);
-        pat.lk[s][p] = (uint8_t)(st->name ? LK_ZERO + 1 + i : i != b ? LK_ZERO + i - b : (int32_t)NO_LOCK);
+        pat.lk[s][p] = (uint8_t)(st->name ? LK_ZERO + 1 + i
+                                          : i != b ? LK_ZERO + div_round((i - b) * 128, (int32_t)st->n) : (int32_t)NO_LOCK);
         return;
     }
     pat.lk[s][p] = lk_make(p, step_base(s, p), v);
@@ -2447,7 +2454,7 @@ static void ui_draw(uint32_t part)
                 *p = 0;
                 lb_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 if (ofs) {
-                    int32_t o = (int32_t)pat.lk[st][pp] - LK_ZERO;
+                    int32_t o = sp ? lk_steps(sp, pat.lk[st][pp]) : (int32_t)pat.lk[st][pp] - LK_ZERO;
                     uint32_t dt = depth_target(pp);
                     if (dt != P_NONE && few_n_t(step_val((uint32_t)st, dt)))   /* (a DEPTH counting few values: as
                                               * it counts) */

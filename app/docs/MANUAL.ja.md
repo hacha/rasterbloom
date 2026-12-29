@@ -189,7 +189,7 @@ SELECT で巡る順に並べています。
 | --- | --- | --- | --- | --- | --- |
 | HOME（HOME） | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE（SEL） | 1 | ソースごと | ソースごと | ソースごと | ソースごと |
-| LAYER（REC） | 1 | – | B HUE | BLEND | MIX |
+| LAYER（REC） | 1 | MIX | BLEND | WIPE | SOFT |
 | EFFECTS（FX） | 1（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
 | EFFECTS（FX） | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS（FX） | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -229,7 +229,9 @@ SOURCE のノブは、ソースごとに名前と働きが変わり（6. 映像�
 
 ALGORITHM を回して、つかんでいるレイヤーのソースを選びます（OCT+ を押していなければ A。5. 操作とランプ）。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回すと、下の表の並び（空間、模様、立体、図形の順）でソースが変わり、端を過ぎると反対の端に戻ります。
 
-![SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、ノブは SPEED 50、HEIGHT 94、TURN 80、HAZE 40](img/screen-source.png "TERRAIN の SOURCE ページ")
+![SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、ノブは A SPEED 50、A HEIGHT 94、A TURN 80、A HAZE 40](img/screen-source.png "TERRAIN の SOURCE ページ")
+
+SOURCE ページのノブ名の前には、A SPEED や B SPEED のように、レイヤーの文字が小さな四角で囲まれて付きます。
 
 HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B も含めてソース全体の動きを速くしたり遅くしたりし、64 が標準で、0 にすると動きが止まります。
 
@@ -350,19 +352,20 @@ B の映像を変えるには、OCT+ を押して B をつかみます。ALGORIT
 
 ![B をつかんだ状態の SOURCE ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B の文字がオレンジ、ノブは B SPEED 60、B TURN 84、B DENSITY 3、B HEIGHT 50](img/screen-grab.png "B をつかむと、SOURCE ページは GRID のノブになる")
 
-B のノブには、B SPEED のように、ノブ名の前に B が付きます。画面でレイヤー B のものを示す名前は、ヘッダーと同じように B が小さな四角で囲まれます。B のノブの値は A とは別に、ソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。
+画面でレイヤー B のものを示す名前は、ヘッダーと同じように B が小さな四角で囲まれます。B のノブの値は A とは別に、ソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。
 
-B の重ね方は LAYER ページで決めます。REC を押してください。このページの K1 は何もしません。
+B の重ね方は LAYER ページで決めます。REC を押してください。
 
 | ノブ | 項目 | 働き |
 | --- | --- | --- |
-| K2 | B HUE | 0〜15。B の色を、B のパレット上でずらす |
-| K3 | BLEND | 重ね方（下の表） |
-| K4 | MIX | B の効き具合。0〜127 |
+| K1 | MIX | B の効き具合。0〜127。HOME の MIX と同じ値 |
+| K2 | BLEND | 重ね方 |
+| K3 | WIPE | MIX を上げたときの B の現れ方 |
+| K4 | SOFT | ワイプの境目のやわらかさ。0（くっきり）〜127（とてもやわらか） |
 
-![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは B HUE 8、BLEND ADD、MIX 100 で、K1 は空いている](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")
+![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは MIX 100、BLEND ADD、WIPE FADE と、暗くなった SOFT 40](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")
 
-MIX は HOME と LAYER で同じ値です。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。B HUE は COLOUR ページの 2 段目にもあり、そこでは B に別のパレットも選べます（7. エフェクトと色）。
+B の色は COLOUR ページの 2 段目で決めます。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。そこでは B に別のパレットも選べます（7. エフェクトと色）。
 
 B が描かれていないときは、LAYER ページと COLOUR の 2 段目で、ノブの上の線に B MIX 0 と出ます。B をつかんで ALGORITHM を回したときは、ヘッダーにも同じ言葉が出ます。レイヤー B ができる前に保存したシーンは、B が隠れた状態で戻ります。
 
@@ -377,6 +380,23 @@ B が描かれていないときは、LAYER ページと COLOUR の 2 段目で�
 | TINT | B の明るさに応じて、メインの色がずれる。B そのものは見えない |
 
 KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
+
+#### WIPE
+
+FADE では、MIX を上げると B が画面全体に均一に浮かび上がります。ほかを選ぶと、B は端から、または模様を描いて入ってきます。B が届いた部分では選んだ BLEND がいっぱいに効き、外側は A のままで、MIX が 127 になると画面全体を覆います。
+
+| WIPE | B の現れ方 |
+| --- | --- |
+| FADE | 画面全体に均一に（初期値） |
+| SIDE | 左から |
+| DOWN | 上から |
+| IRIS | 中心から外へ、円で |
+| BLINDS | 縦の 8 本の帯で |
+| DISSOLVE | 点がばらばらに増えて |
+
+SOFT は境目をぼかします。WIPE が FADE の間は暗く、ほかを選ぶと明るくなります（ステップ、LFO、ヒットが WIPE を変えるときも明るく出ます）。MIX に LFO をかけると、ワイプが行ったり来たりします。
+
+![LAYER ページ。格子の映像の中央に波の模様が円く現れ、ノブは MIX 64、BLEND KEY、WIPE IRIS、SOFT 10](img/screen-wipe.png "IRIS で GRID の上に WAVES が現れる途中")
 
 レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。LFO で動かすこともできます（9. LFO）。
 
@@ -416,7 +436,7 @@ EDIT を押すと COLOUR ページになります。
 | 1 | CYCLE | 色を動かし続ける（左右どちらの向きも可）。0 で止まる |
 | 1 | LIGHT | 高いと明るい部分が早く白くなり、低いと色が濃いまま保たれる |
 | 2 | B PALETTE | レイヤー B のパレット。SAME（初期値）か、PALETTE と同じ 10 種類 |
-| 2 | B HUE | B の色をずらす。LAYER ページの B HUE と同じ値 |
+| 2 | B HUE | B の色を、B のパレット上でずらす。0〜15 |
 
 ![COLOUR ページ。うねる模様が赤、橙、黄色に染まり、ノブは PALETTE EMBER、HUE 0、CYCLE 0、LIGHT 38](img/screen-colour.png "PALETTE を EMBER にした状態")
 
@@ -507,10 +527,10 @@ ENV をもう一度押すか、SELECT を回すと段を移れます。ノブの
 
 | パラメーター | 働き |
 | --- | --- |
-| TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。B のソースと 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ |
+| TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。ソースの 4 つのノブは A SPEED のように四角で囲んだ A か B を付けた名前で、B のソースは B を付けた名前で並ぶ |
 | DECAY | ヒットが続く長さ。DROP ではごく短いものから約 1.5 秒まで。SWELL と GATE はその約 2 倍続く |
 | SHAPE | DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える）。ノブにはこの動きが小さな曲線で描かれ、DEPTH が 0 より小さいと上下が逆になる |
-| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、TILE、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる |
+| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、TILE、BLEND、WIPE のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる |
 
 ![再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE とその形の小さな曲線、DEPTH 60](img/screen-hit.png "ヒットの最中の HIT 1")
 
@@ -541,7 +561,7 @@ PUNCH と FLASH には自分のノブがなく、ふだんは 0 なので、ヒ�
 
 このとき押した鍵は、ステップのオン・オフを変えず、ステップを押さえたことにもなりません。HOME を押すので、ページは HOME に移ります。先にステップを押さえてから HOME を押した場合は、HOME に移るだけで、ロックは消えません。
 
-A と B のソース（ALGORITHM）、PALETTE、B PALETTE、TILE、BLEND、HIT の TARGET と SHAPE、ソースの FORM のように名前で選ぶものは、ずれではなく、選んだものをロックします。あとでノブを回してもそのステップは変わりません。このロックを消すには、HOME を押したままそのステップの鍵を押します（そのステップのロックがすべて消えます）。
+A と B のソース（ALGORITHM）、PALETTE、B PALETTE、TILE、BLEND、WIPE、HIT の TARGET と SHAPE、ソースの FORM のように名前で選ぶものは、ずれではなく、選んだものをロックします。あとでノブを回してもそのステップは変わりません。このロックを消すには、HOME を押したままそのステップの鍵を押します（そのステップのロックがすべて消えます）。
 
 ALGORITHM で独自のソースをロックしたステップでは、SOURCE の 4 つのノブのずれは、そのソース自身のノブの値が元になります。A も B も同じです。
 
@@ -582,7 +602,7 @@ LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの
 
 | パラメーター | 働き |
 | --- | --- |
-| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B のソースと 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
+| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。ソースの 4 つのノブは A SPEED のように四角で囲んだ A か B を付けた名前で、B のソースは B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
 | RATE | 1 周期の長さ。1/16、1/8、3/16、1/4、3/8、1/2、3/4、1 BAR、または 2、3、4、6、8、12、16、24、32 BARS。初期値は LFO 1 が 1 BAR、LFO 2 が 4 BARS、LFO 3 が 8 BARS |
 | SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう）。ノブには動きが小さな曲線で描かれ（RANDOM と DRIFT は一例）、DEPTH が 0 より小さいと上下が逆になる |
 | DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる |

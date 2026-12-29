@@ -189,7 +189,7 @@ The pages are listed in the order SELECT visits them.
 | --- | --- | --- | --- | --- | --- |
 | HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE (SEL) | 1 | Per source | Per source | Per source | Per source |
-| LAYER (REC) | 1 | – | B HUE | BLEND | MIX |
+| LAYER (REC) | 1 | MIX | BLEND | WIPE | SOFT |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -229,7 +229,9 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 Turn ALGORITHM to pick a source for the layer you're holding (A, unless you've pressed OCT+; see 5. Controls and lights). Each source remembers its own four knobs, which are on the SOURCE page (SEL). Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
 
-![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
+![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs A SPEED 50, A HEIGHT 94, A TURN 80 and A HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
+
+On the SOURCE page, each knob's name has its layer's letter in a small box in front, such as A SPEED or B SPEED.
 
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
 
@@ -350,19 +352,20 @@ To change B's picture, press OCT+ so that you're holding B. ALGORITHM then chang
 
 ![The SOURCE page while holding B: a ring with the lines of a grid added over it, A SOLID and B GRID in the header with B's letter orange, and the knobs B SPEED 60, B TURN 84, B DENSITY 3 and B HEIGHT 50](img/screen-grab.png "Holding B: the SOURCE page shows GRID's knobs")
 
-On the knobs, B's have B in front, such as B SPEED. Wherever the screen names something of layer B, the B sits in a small box, as in the header. B remembers its knobs for each source, apart from A's, so you can use the same source on both layers with different settings.
+Wherever the screen names something of layer B, the B sits in a small box, as in the header. B remembers its knobs for each source, apart from A's, so you can use the same source on both layers with different settings.
 
-How B joins the picture is set on the LAYER page: press REC. K1 does nothing on this page.
+How B lies over A is set on the LAYER page: press REC.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| K2 | B HUE | 0 to 15, turns B's colours round B's palette. |
-| K3 | BLEND | How B joins the picture (see the table below). |
-| K4 | MIX | How much of B, 0 to 127. |
+| K1 | MIX | How much of B, 0 to 127. The same value as MIX on HOME. |
+| K2 | BLEND | How B joins the picture. |
+| K3 | WIPE | How B comes in as you raise MIX. |
+| K4 | SOFT | How soft the edge of the wipe is, from 0 (hard) to 127 (very soft). |
 
-![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs B HUE 8, BLEND ADD and MIX 100, with nothing at K1](img/screen-layer.png "GRID added over SOLID")
+![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs MIX 100, BLEND ADD, WIPE FADE and a dimmed SOFT 40](img/screen-layer.png "GRID added over SOLID")
 
-MIX is the same value on HOME and LAYER, and B HUE starts at 8, which sets the two layers' colours apart. B HUE is also on row 2 of the COLOUR page, where you can give B a palette of its own, too (see 7. Effects and colour).
+B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
 When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
 
@@ -377,6 +380,23 @@ When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page and
 | TINT | B's brightness turns the main picture's colours round. B itself isn't seen. |
 
 Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
+
+#### WIPE
+
+With FADE, B fades in evenly all over as you raise MIX. With the others, B moves in from one side or in a pattern: inside the part it has reached it works fully with the chosen BLEND, and outside it A is left as it is. At MIX 127 it covers the whole picture.
+
+| WIPE | How B comes in |
+| --- | --- |
+| FADE | Evenly all over (the default). |
+| SIDE | From the left. |
+| DOWN | From the top. |
+| IRIS | From the middle outwards, in a circle. |
+| BLINDS | In eight upright stripes. |
+| DISSOLVE | Dot by dot, scattered. |
+
+SOFT blurs the edge. It is dark while WIPE is FADE, and lights up when WIPE is something else, or when a step, an LFO or a hit changes WIPE. Put an LFO on MIX, and the wipe moves back and forth.
+
+![The LAYER page: a circle of waves in the middle of a grid, with the knobs MIX 64, BLEND KEY, WIPE IRIS and SOFT 10](img/screen-wipe.png "WAVES coming in over GRID with IRIS")
 
 Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs).
 
@@ -416,7 +436,7 @@ Press EDIT for the COLOUR page.
 | 1 | CYCLE | Keeps the colours moving, either way. 0 holds them still. |
 | 1 | LIGHT | High values turn bright parts white sooner. Low values keep colours deeper. |
 | 2 | B PALETTE | Layer B's palette: SAME (the default), or one of PALETTE's ten. |
-| 2 | B HUE | Shifts B's colours. The same value as B HUE on the LAYER page. |
+| 2 | B HUE | Shifts B's colours round B's palette, 0 to 15. |
 
 ![The COLOUR page: flowing waves in red, orange and yellow, with the knobs PALETTE EMBER, HUE 0, CYCLE 0 and LIGHT 38](img/screen-colour.png "PALETTE set to EMBER")
 
@@ -507,10 +527,10 @@ Press ENV again, or turn SELECT, to move between the rows. The line above the kn
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's source and its four knobs are listed with a boxed B in front. |
+| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). The sources' own knobs are listed with a boxed A or B in front, such as A SPEED, and B's source with a boxed B. |
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
 | SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). The knob draws this motion as a small curve, upside down when DEPTH is below 0. |
-| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, TILE, BLEND and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, TILE, BLEND, WIPE and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |
 
 ![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE with a small curve of it, and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
@@ -541,7 +561,7 @@ To clear a step's locks, hold HOME and press its white key. Keep HOME held and p
 
 These key presses don't turn steps on or off, and don't count as holding a step. Since you press HOME, the panel moves to the HOME page. If you hold a step first and then press HOME, you only go to HOME, and no locks are cleared.
 
-Settings you pick by name, such as the source of A or B (ALGORITHM), PALETTE, B PALETTE, TILE, BLEND, a HIT's TARGET and SHAPE and a source's FORM, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
+Settings you pick by name, such as the source of A or B (ALGORITHM), PALETTE, B PALETTE, TILE, BLEND, WIPE, a HIT's TARGET and SHAPE and a source's FORM, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
 
 On a step with its own source, locked with ALGORITHM, the differences on the four SOURCE knobs start from that source's own knob values. This is the same for A and B.
 
@@ -582,7 +602,7 @@ Press LFO again, or turn SELECT, to move between the rows. The line above the kn
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's source and its four knobs are listed with a boxed B in front. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). The sources' own knobs are listed with a boxed A or B in front, such as A SPEED, and B's source with a boxed B. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
 | RATE | How long one cycle takes: 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1 BAR, or 2, 3, 4, 6, 8, 12, 16, 24 or 32 BARS. LFO 1 starts at 1 BAR, LFO 2 at 4 BARS and LFO 3 at 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). The knob draws the motion as a small curve (for RANDOM and DRIFT, just an example), upside down when DEPTH is below 0. |
 | DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name and for HUE and B HUE, it counts places instead: 1 swings one either side, up to all of them. With TRIANGLE or RAMP, each one shows for the same time. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |

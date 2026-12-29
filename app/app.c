@@ -48,11 +48,13 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
-    P_POLAR,
+    P_SPARE,                                 /* (a spare, 0 in every scene: POLAR at the end, so that the scenes from
+                                              * before it bring it in off, 0 here being its far end) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
     P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH,   /* HIT 3 (as 1 and 2; and from here a DEPTH on a few values counts
                                               * them) */
+    P_POLAR,                                 /* EFFECTS' fourth on its third row (64 off) */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -165,6 +167,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
+    [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
     [P_POLAR] = {"POLAR", 127, 64, PK_CENTER, 0, 0, 1},   /* (under 0: inside out) */
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
@@ -2831,21 +2834,31 @@ static struct {
 } pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
 /* The TARGETs' order (a parameter + 1; 0 OFF): by number, but HIT 3's after HIT 2's (B PALETTE still the last) */
-static uint32_t dest_at(uint32_t i)          /* the i-th */
+static uint8_t dest_ord[P_N], dest_inv[P_N];   /* the TARGETs' order (parameters), each one's place in it */
+
+static void dest_order(void)                 /* by number, but HIT 3's after HIT 2's, B PALETTE the last */
 {
-    _Static_assert(P_H3DEST + 4u == P_N, "dest_at: HIT 3 the last");
-    uint32_t q = i - 1u;
-    if (!i || q <= P_H2DEPTH || q >= P_N)
-        return i;
-    return q <= P_H2DEPTH + 4u ? P_H3DEST + (q - P_H2DEPTH - 1u) + 1u : i - 4u;
+    uint32_t n = 0, p;
+    for (p = 0; p <= P_H2DEPTH; p++)
+        dest_ord[n++] = (uint8_t)p;
+    for (p = P_H3DEST; p <= P_H3DEPTH; p++)
+        dest_ord[n++] = (uint8_t)p;
+    for (p = P_H2DEPTH + 1u; p < P_N; p++)
+        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL)
+            dest_ord[n++] = (uint8_t)p;
+    dest_ord[n++] = P_BPAL;
+    for (p = 0; p < P_N; p++)
+        dest_inv[dest_ord[p]] = (uint8_t)p;
+}
+
+static uint32_t dest_at(uint32_t i)          /* the i-th (0: OFF) */
+{
+    return !i || i > P_N ? i : dest_ord[i - 1u] + 1u;
 }
 
 static uint32_t dest_pos(uint32_t t)         /* t's place (dest_at's i) */
 {
-    uint32_t q = t - 1u;
-    if (!t || q <= P_H2DEPTH || q >= P_N)
-        return t;
-    return q >= P_H3DEST && q < P_H3DEST + 4u ? P_H2DEPTH + 2u + (q - P_H3DEST) : t + 4u;
+    return !t || t > P_N ? t : dest_inv[t - 1u] + 1u;
 }
 
 static uint32_t dest_next(uint32_t p, uint32_t v, int32_t d)   /* the next TARGET of p's from v (d's way; none
@@ -3260,6 +3273,7 @@ void app_init(void)
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
     vid.held = -1;
     vid.q = VQ_MAX;
+    dest_order();
     settings_load();
     params_default();
     seq_clear();

@@ -1,4 +1,4 @@
-# EFFECTS' third row: RIPPLE (p13), TILE (p14: OFF, 2x2, 3x3, 4x4), EDGE (p15), POLAR (p55, 64 off: -64..63): set, turned,
+# EFFECTS' third row: RIPPLE (p13), TILE (p14: OFF, 2x2, 3x3, 4x4), EDGE (p15), POLAR (p65, 64 off: -64..63): set, turned,
 # locked, aimed at, stored with the scene
 wait 400
 tap FX
@@ -15,35 +15,35 @@ wait 50
 expect p13 5
 expect p14 3
 expect p15 7
-expect p55 73
+expect p65 73
 turn K2 -10
 wait 50
 expect p14 0
 set 14 9
 expect p14 3
 # POLAR either way of 64 (off): 0 is -64, inside out all the way
-set 55 0
+set 65 0
 wait 100
-expect e55 0
+expect e65 0
 shot effects-polar-in.png
 turn K4 60
 wait 50
-expect p55 60
+expect p65 60
 turn K4 4
 wait 50
-expect p55 64
+expect p65 64
 turn K4 4
 wait 50
-expect p55 68
+expect p65 68
 set 13 100
 set 14 2
 set 15 90
-set 55 127
+set 65 127
 wait 100
 expect e13 100
 expect e14 2
 expect e15 90
-expect e55 127
+expect e65 127
 shot effects-all.png
 # a step's locks
 key w0 down
@@ -52,11 +52,11 @@ turn K2 1
 turn K4 -27
 wait 50
 expect lk0_14 3
-expect lk0_55 100
+expect lk0_65 100
 key w0 up
 wait 50
 expect p14 2
-expect p55 127
+expect p65 127
 # stored, restarted
 press SAVE
 wait 800
@@ -64,31 +64,31 @@ release SAVE
 set 13 0
 set 14 0
 set 15 0
-set 55 0
+set 65 0
 reboot
 wait 2300
 expect p13 100
 expect p14 2
 expect p15 90
-expect p55 127
+expect p65 127
 expect lk0_14 3
-expect lk0_55 100
+expect lk0_65 100
 # POLAR a HIT's TARGET (a parameter + 1: 56), GATE
 press HOME
 key w0 down
 wait 50
 key w0 up
 release HOME
-expect lk0_55 -1
-set 55 64
-set 47 56
+expect lk0_65 -1
+set 65 64
+set 47 66
 set 49 2
 set 50 84
 set 51 0
 tapkey w0
 tap PLAY
 wait 20
-expect e55 104
+expect e65 104
 tap PLAY
 # ZOOM, ROTATE, TRAIL HUE are as bright as FEEDBACK (0 darkest .. 64 and over as the rest); lit all the same
 # where something raises it: a lock on another step, an LFO's or a HIT's TARGET

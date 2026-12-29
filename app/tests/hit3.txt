@@ -71,7 +71,7 @@ key w0 up
 release HOME
 expect lk0_61 -1
 expect lk0_64 -1
-# the TARGETs' order: after H2 DEPTH (55) HIT 3's DECAY, SHAPE, DEPTH (63..65), then POLAR (56) and B PALETTE (57), the last
+# the TARGETs' order: after H2 DEPTH (55) HIT 3's DECAY, SHAPE, DEPTH (63..65), then POLAR (66) and B PALETTE (57), the last
 tap LFO
 wait 50
 expect page 7
@@ -84,16 +84,16 @@ expect p24 64
 turn K1 1
 expect p24 65
 turn K1 1
-expect p24 56
+expect p24 66
 turn K1 1
 expect p24 57
 turn K1 1
 expect p24 57
 turn K1 -1
-expect p24 56
+expect p24 66
 turn K1 -1
 expect p24 65
-# DEPTH on TILE (5 values) counts them, as far as 2: from 0 (64) 1, 2 and no further; turned from what it shows (a
+# DEPTH on TILE (4 values) counts them, as far as 2: from 0 (64) 1, 2 and no further; turned from what it shows (a
 # stored 88: 2, so one down is 1), and the same downward
 set 24 15
 set 27 64

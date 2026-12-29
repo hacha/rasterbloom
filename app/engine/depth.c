@@ -184,7 +184,7 @@ static void pillars_prepare(float dt)
     }
     for (j = PI_ROWS - 1; j >= -1; j--) {
         float zc = ((float)j + 0.5f - T->f) * S;
-        for (m = nc; m >= 0; m--)            /* outer ones first, both sides */
+        for (m = nc; m >= 0; m--)            /* outer ones first, both sides (m 0: the two by the aisle) */
             for (i = -m - 1; i <= m; i += 2 * m + 1) {
                 uint32_t h = cell_hash(T->row + j, i, 333667u);
                 float px = ((float)i + 0.5f) * S - cx, xr = px * c - zc * s, zr = px * s + zc * c;
@@ -193,8 +193,6 @@ static void pillars_prepare(float dt)
                 if (zr + w < DP_NEAR || fm_fabsf(xr) - 1.5f * w > (zr + 1.5f * w) * 0.9f)
                     continue;
                 dp_box(lo, hi, &e, LIT, far, ((uint32_t)(T->row + j) * 2u) & 15u);
-                if (m == 0)
-                    break;
             }
     }
     pl_sort();
@@ -239,17 +237,12 @@ static void slabs_prepare(float dt)
                 float px = ((float)i + 0.5f + (r6 - 0.5f) * 0.4f) * SL_S - cx;
                 float pz = ((float)j + 0.5f - T->f + (r3 - 0.5f) * 0.4f) * SL_S;
                 float xr = px * c - pz * s, zr = px * s + pz * c;
+                float lo[3] = {px - ax, y - t, pz - az}, hi[3] = {px + ax, y + t, pz + az};
                 if ((h & 255u) < 64u)        /* (an empty cell) */
-                    goto next;
+                    continue;
                 if (zr + az < DP_NEAR || fm_fabsf(xr) - ax > (zr + az) * 0.9f)
-                    goto next;
-                {
-                    float lo[3] = {px - ax, y - t, pz - az}, hi[3] = {px + ax, y + t, pz + az};
-                    dp_box(lo, hi, &e, LIT, far, h2 >> 28);
-                }
-            next:
-                if (m == 0)
-                    break;
+                    continue;
+                dp_box(lo, hi, &e, LIT, far, h2 >> 28);
             }
     pl_sort();
 }

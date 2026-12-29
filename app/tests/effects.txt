@@ -1,5 +1,5 @@
-# EFFECTS' third row: RIPPLE (p13), TILE (p14: OFF, 2x2, 3x3, 4x4, 6x6), EDGE (p15), POLAR (p55): set, turned, locked,
-# aimed at, stored with the scene
+# EFFECTS' third row: RIPPLE (p13), TILE (p14: OFF, 2x2, 3x3, 4x4), EDGE (p15), POLAR (p55, 64 off: -64..63): set, turned,
+# locked, aimed at, stored with the scene
 wait 400
 tap FX
 tap FX
@@ -13,14 +13,28 @@ turn K3 7
 turn K4 9
 wait 50
 expect p13 5
-expect p14 4
+expect p14 3
 expect p15 7
-expect p55 9
+expect p55 73
 turn K2 -10
 wait 50
 expect p14 0
 set 14 9
-expect p14 4
+expect p14 3
+# POLAR either way of 64 (off): 0 is -64, inside out all the way
+set 55 0
+wait 100
+expect e55 0
+shot effects-polar-in.png
+turn K4 60
+wait 50
+expect p55 60
+turn K4 4
+wait 50
+expect p55 64
+turn K4 4
+wait 50
+expect p55 68
 set 13 100
 set 14 2
 set 15 90
@@ -66,7 +80,7 @@ wait 50
 key w0 up
 release HOME
 expect lk0_55 -1
-set 55 0
+set 55 64
 set 47 56
 set 49 2
 set 50 84
@@ -74,9 +88,10 @@ set 51 0
 tapkey w0
 tap PLAY
 wait 20
-expect e55 40
+expect e55 104
 tap PLAY
-# ZOOM, ROTATE, TRAIL HUE dim while no feedback can be on: FEEDBACK 0 and nothing raising it (a lock, an LFO, a HIT)
+# ZOOM, ROTATE, TRAIL HUE are as bright as FEEDBACK (0 darkest .. 64 and over as the rest); lit all the same
+# where something raises it: a lock on another step, an LFO's or a HIT's TARGET
 set 11 0
 set 24 0
 set 28 0
@@ -85,19 +100,34 @@ set 47 0
 set 51 0
 set 61 0
 wait 50
-expect fbidle 1
+expect fblevel 0
+shot effects-fb0.png
 set 11 20
 wait 50
-expect fbidle 0
+expect fblevel 20
+shot effects-fb20.png
+set 11 64
+wait 50
+expect fblevel 64
+set 11 100
+wait 50
+expect fblevel 64
+# an LFO's TARGET on FEEDBACK
 set 11 0
 set 24 12
 wait 50
-expect fbidle 0
+expect fblevel 64
 set 24 0
+wait 50
+expect fblevel 0
+# a HIT's
 set 47 12
 wait 50
-expect fbidle 0
+expect fblevel 64
 set 47 0
+wait 50
+expect fblevel 0
+# a step's lock: held, that step's own FEEDBACK; let go, lit for one higher than the knob's
 key w4 down
 wait 400
 tap FX
@@ -106,6 +136,30 @@ wait 50
 expect row 1
 turn K1 5
 wait 50
+expect fblevel 5
 key w4 up
 wait 50
-expect fbidle 0
+expect fblevel 64
+# a lock lower than the knob's: as the knob (the step's offset stays +5: the knob up takes it along, down to
+# the end stops it at 0)
+set 11 30
+wait 50
+expect fblevel 64
+key w4 down
+wait 400
+turn K1 -15
+wait 50
+expect fblevel 20
+key w4 up
+wait 50
+expect fblevel 30
+# HOME's K2 is ZOOM (p9)
+tap HOME
+wait 50
+expect page 0
+expect p9 72
+turn K2 5
+wait 50
+expect p9 77
+expect p2 0
+shot effects-home.png

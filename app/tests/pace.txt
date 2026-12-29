@@ -20,12 +20,13 @@ expect p0 126
 # a script's spin: exactly as given
 spin K1 -50
 expect p0 76
-# HUE (0..15): one a detent, however fast
+# HUE (0..15, COLOUR row 1): one a detent, however fast
+tap EDIT
+expect page 3
+expect row 0
 turn K2 5 10
 expect p2 5
 # a name (PALETTE): one a detent, however fast
-tap EDIT
-expect page 3
 turn K1 3 10
 expect p1 3
 # TEMPO: one BPM slowly, up to 4 fast

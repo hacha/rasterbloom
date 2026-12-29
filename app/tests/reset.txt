@@ -6,6 +6,8 @@ turn K1 10
 turn K4 50
 expect p0 74
 expect p44 50
+tap EDIT
+expect page 3
 key w2 down
 wait 300
 turn K2 3

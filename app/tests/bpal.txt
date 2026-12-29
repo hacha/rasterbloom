@@ -67,12 +67,12 @@ turn K3 -3
 tap FX
 tap FX
 wait 50
-turn K3 110
+turn K1 110
 turn K4 40
 wait 800
 expect split 9
 shot bpal-trails.png
-turn K3 -110
+turn K1 -110
 turn K4 -40
 # MIX 0: not split, the rule says so
 tap REC

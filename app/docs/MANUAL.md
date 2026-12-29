@@ -181,7 +181,7 @@ The pages are listed in the order SELECT visits them.
 | LAYER (REC) | 1 | B SOURCE | B HUE | BLEND | MIX |
 | LAYER (REC) | 2 | Per B's source | Per B's source | Per B's source | Per B's source |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
-| EFFECTS (FX) | 2 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
+| EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
 | COLOUR (EDIT) | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | COLOUR (EDIT) | 2 | B PALETTE | B HUE | – | – |
@@ -374,16 +374,16 @@ Row 1 is KEY EFFECTS, which sets how the black keys act (see KEY EFFECTS below).
 
 | Row | Parameter | What it does |
 | --- | --- | --- |
+| 2 | FEEDBACK | Leaves trails behind what moves. 0 is off, more is longer. |
 | 2 | ZOOM | Makes the trails drift outward (+) or inward (−). |
 | 2 | ROTATE | Turns the trails. 0 is straight. |
-| 2 | FEEDBACK | Leaves trails behind what moves. 0 is off, more is longer. |
 | 2 | TRAIL HUE | Changes the trails' colour as they fade. Turn it past about 20 either way. |
 | 3 | RIPPLE | Bends the picture's rows sideways in a slow wave. 0 is off, more bends further. |
 | 3 | TILE | Shrinks the picture and repeats it: OFF, 2x2, 3x3, 4x4 or 6x6. |
 | 3 | EDGE | Leaves only the outlines glowing. 0 is off, more goes further that way. |
 | 3 | POLAR | Wraps the picture round a ring, with its bottom in the middle. 0 is off, more goes further round. |
 
-ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first.
+ZOOM, ROTATE and TRAIL HUE work on the trails, so raise FEEDBACK first. While FEEDBACK is 0 and no step, LFO or hit raises it, their names and values are dim.
 
 ![The EFFECTS page, row 3, with TILE at 3x3: the ring and its trails repeated in three rows of three, with SCENE and 1 to 8 in the header, and the knobs RIPPLE 0, TILE 3x3, EDGE 0 and POLAR 0](img/screen-effects.png "TILE set to 3x3")
 

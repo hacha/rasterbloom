@@ -262,7 +262,7 @@ static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_HUE, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_FX] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_ZOOM, P_ROT, P_FB, P_TRAIL},
+    [PG_FX] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_FB, P_ZOOM, P_ROT, P_TRAIL},
                {P_RIPPLE, P_TILE, P_EDGE, P_POLAR}},   /* (row 1: KEY EFFECTS, page_p) */
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_BPAL, P_BHUE, P_NONE, P_NONE}},   /* (row 2: layer B's;
                                               * B HUE where LAYER has it too) */
@@ -2113,6 +2113,31 @@ static void draw_keys(void)
     cv_rect(4, 67, (int32_t)pbar(p), 2, C_HI);
 }
 
+/* ZOOM, ROTATE, TRAIL HUE act on the feedback only: dim while it can't be on (FEEDBACK 0, the held step's or else on
+ * every step, and no LFO's or HIT's TARGET) */
+static int fb_idle(uint32_t p)
+{
+    uint32_t i, s;
+    int32_t st = show_step();
+    if (p != P_ZOOM && p != P_ROT && p != P_TRAIL)
+        return 0;
+    if (shown_val(P_FB))
+        return 0;
+    for (i = 0; i < NLFO; i++)
+        if (pv[LFO_P[i]] == P_FB + 1u)
+            return 0;
+    for (s = 0; s < NSTEP; s++) {
+        if (st >= 0 && s != (uint32_t)st)
+            continue;
+        if (st < 0 && step_val(s, P_FB))
+            return 0;
+        for (i = 0; i < NHIT; i++)
+            if (step_val(s, HIT_P[i]) == P_FB + 1u)
+                return 0;
+    }
+    return 1;
+}
+
 /* An LFO's or a HIT's SHAPE drawn in its bar's place: the motion itself (lfo_wave, hit_env), two cycles (RANDOM
  * seven, DRIFT four), a hit from its step on; upside down when its DEPTH is under 0. Its middle (a hit's rest) a dim line */
 #define CURVE_Y 56
@@ -2448,11 +2473,12 @@ static void ui_draw(uint32_t part)
                 const rb_steps_t *sp = locked ? steps_at(pp, st) : 0;   /* (a few steps: a name's lock the
                                               * name, a count's the steps) */
                 int ofs = locked && lk_rel(pp) && !(sp && sp->name);
-                uint16_t vc = st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
+                int idle = fb_idle(pp);      /* (the feedback's knobs, no feedback: all dim) */
+                uint16_t vc = idle ? C_DIM : st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
                 p = t;
                 put_pname(&p, pp);
                 *p = 0;
-                lb_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
+                lb_text(x, 22, &FONT_XS, t, idle ? C_DIM : locked ? C_HI : C_GRAY);
                 if (ofs) {
                     int32_t o = sp ? lk_steps(sp, pat.lk[st][pp]) : (int32_t)pat.lk[st][pp] - LK_ZERO;
                     uint32_t dt = depth_target(pp);
@@ -2477,7 +2503,7 @@ static void ui_draw(uint32_t part)
                     continue;
                 }
                 cv_rect(x, 62, 52, 2, C_LINE);
-                cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
+                cv_rect(x, 62, (int32_t)pbar(pp), 2, idle ? C_DIM : locked ? C_WHITE : C_HI);
                 if (ofs)
                     cv_rect(x + (int32_t)(pbar_at(pp, step_base((uint32_t)st, pp)) * 51u / 52u), 58, 1, 8, C_GRAY);
             }
@@ -3340,6 +3366,8 @@ int app_expect(const char *what, int *got)
         *got = (int)fx_sel;
     else if (!strcmp(what, "fxlatch"))       /* the black keys kept on (bits FX_*) */
         *got = (int)fx_latch;
+    else if (!strcmp(what, "fbidle"))        /* ZOOM, ROTATE, TRAIL HUE dim: no feedback can be on */
+        *got = fb_idle(P_ZOOM);
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')

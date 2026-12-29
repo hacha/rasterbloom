@@ -76,3 +76,36 @@ tap PLAY
 wait 20
 expect e55 40
 tap PLAY
+# ZOOM, ROTATE, TRAIL HUE dim while no feedback can be on: FEEDBACK 0 and nothing raising it (a lock, an LFO, a HIT)
+set 11 0
+set 24 0
+set 28 0
+set 57 0
+set 47 0
+set 51 0
+set 61 0
+wait 50
+expect fbidle 1
+set 11 20
+wait 50
+expect fbidle 0
+set 11 0
+set 24 12
+wait 50
+expect fbidle 0
+set 24 0
+set 47 12
+wait 50
+expect fbidle 0
+set 47 0
+key w4 down
+wait 400
+tap FX
+tap FX
+wait 50
+expect row 1
+turn K1 5
+wait 50
+key w4 up
+wait 50
+expect fbidle 0

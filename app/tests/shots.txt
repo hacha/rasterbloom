@@ -145,8 +145,8 @@ turn ALGO -15
 expect src 3
 tap FX
 tap FX
-turn K3 30
-turn K2 10
+turn K1 30
+turn K3 10
 wait 1500
 shot solid-feedback.png
 # the tunnel, rippled, tiled, round a ring

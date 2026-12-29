@@ -181,7 +181,7 @@ SELECT で巡る順に並べています。
 | LAYER（REC） | 1 | B SOURCE | B HUE | BLEND | MIX |
 | LAYER（REC） | 2 | B のソースごと | B のソースごと | B のソースごと | B のソースごと |
 | EFFECTS（FX） | 1（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
-| EFFECTS（FX） | 2 | ZOOM | ROTATE | FEEDBACK | TRAIL HUE |
+| EFFECTS（FX） | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS（FX） | 3 | RIPPLE | TILE | EDGE | POLAR |
 | COLOUR（EDIT） | 1 | PALETTE | HUE | CYCLE | LIGHT |
 | COLOUR（EDIT） | 2 | B PALETTE | B HUE | – | – |
@@ -374,16 +374,16 @@ FX を押すと EFFECTS ページになります。3 段あり、ほかのペー
 
 | 段 | パラメーター | 働き |
 | --- | --- | --- |
+| 2 | FEEDBACK | 動くものに残像がつく。0 でオフ、大きいほど長い |
 | 2 | ZOOM | 残像が外へ（+）、内へ（−）流れる |
 | 2 | ROTATE | 残像が回る。0 でまっすぐ |
-| 2 | FEEDBACK | 動くものに残像がつく。0 でオフ、大きいほど長い |
 | 2 | TRAIL HUE | 残像が消えながら色を変える。左右どちらも 20 あたりを超えると効く |
 | 3 | RIPPLE | 映像の行が、ゆっくりした波で横に曲がる。0 でオフ、大きいほど大きく曲がる |
 | 3 | TILE | 映像を縮めて並べる。OFF、2x2、3x3、4x4、6x6 |
 | 3 | EDGE | 輪郭だけが光る。0 でオフ、大きいほど輪郭だけに近づく |
 | 3 | POLAR | 映像を輪のように丸め、下の端が中心に来る。0 でオフ、大きいほど丸まる |
 
-ZOOM、ROTATE、TRAIL HUE は残像に効くので、先に FEEDBACK を上げてください。
+ZOOM、ROTATE、TRAIL HUE は残像に効くので、先に FEEDBACK を上げてください。FEEDBACK が 0 で、ステップ・LFO・ヒットのどれも上げていないあいだは、この 3 つの名前と値が暗く出ます。
 
 ![EFFECTS ページの 3 段目。TILE が 3x3 で、リングと残像が縦横 3 つずつ並び、ヘッダーには SCENE と 1〜8、ノブは RIPPLE 0、TILE 3x3、EDGE 0、POLAR 0](img/screen-effects.png "TILE を 3x3 にした状態")
 

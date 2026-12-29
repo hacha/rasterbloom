@@ -27,7 +27,7 @@ wait 300
 expect e17 0
 expect e18 0
 tap PLAY
-# step 1's own TARGET (MOSAIC, held: locked, a name) and a long DECAY: the hit keeps them past the step (ENV twice
+# step 1's own TARGET (RIPPLE, held: locked, a name) and a long DECAY: the hit keeps them past the step (ENV twice
 # from row 2: HIT 3, HIT 1)
 tap ENV
 expect row 2
@@ -35,16 +35,16 @@ tap ENV
 expect row 0
 key w0 down
 wait 300
-turn K1 -3
+turn K1 -4
 turn K2 77
 key w0 up
-expect lk0_47 15
+expect lk0_47 14
 expect ofs0_48 77
 expect p47 18
 tap PLAY
 wait 400
 expect step 3
-expect e14 40
+expect e13 40
 expect e17 0
 tap PLAY
 # HOME held, step 1: its locks gone

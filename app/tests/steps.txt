@@ -1,0 +1,68 @@
+# A source's knob with only a few choices: one a detent, the value each choice's lowest (ceil(i * 128 / n)), stopping at
+# the ends; a held step's lock the same; the other knobs as before. p5..p8: A's knobs, p39..p42: B's
+wait 300
+# RIBBON (33): K4 COUNT, 4 choices
+src 33
+tap SEL
+wait 50
+expect page 1
+set 8 0
+turn K4 1
+wait 50
+expect p8 32
+turn K4 1
+wait 50
+expect p8 64
+turn K4 1
+wait 50
+expect p8 96
+turn K4 1
+wait 50
+expect p8 96
+turn K4 -1
+wait 50
+expect p8 64
+shot steps-ribbon.png
+# K3 WIDTH: every value
+set 7 50
+turn K3 3
+wait 50
+expect p7 53
+# MANDALA (29): K4 POINTS 3..12, 10 choices: from 127 one down is the ninth's lowest
+src 29
+set 8 127
+turn K4 -1
+wait 50
+expect p8 103
+shot steps-mandala.png
+turn K4 -20
+wait 50
+expect p8 0
+# a step held: its lock one choice a detent
+src 33
+set 8 0
+key w0 down
+wait 400
+turn K4 1
+wait 50
+expect lk0_8 32
+turn K4 1
+wait 50
+expect lk0_8 64
+turn K4 5
+wait 50
+expect lk0_8 96
+key w0 up
+wait 50
+expect p8 0
+# layer B's the same
+bsrc 34
+tap REC
+tap REC
+wait 50
+expect page 9
+expect row 1
+set 42 0
+turn K4 1
+wait 50
+expect p42 32

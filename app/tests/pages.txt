@@ -26,23 +26,23 @@ turn ALGO -12
 wait 50
 expect src 0
 expect p6 74
-# FX: row 1 ZOOM ROTATE FEEDBACK TRAIL HUE; row 2 MIRROR MOSAIC - GLITCH; row 3 KEY EFFECTS (keyfx.txt); FX again round
+# FX: row 1 KEY EFFECTS (keyfx.txt); row 2 ZOOM ROTATE FEEDBACK TRAIL HUE; row 3 RIPPLE TILE EDGE POLAR; FX again round
 tap FX
 wait 50
 expect page 2
 expect row 0
+tap FX
+wait 50
+expect row 1
 turn K3 3
 wait 50
 expect p11 3
 tap FX
 wait 50
-expect row 1
+expect row 2
 turn K1 1
 wait 50
 expect p13 1
-tap FX
-wait 50
-expect row 2
 tap FX
 wait 50
 expect row 0

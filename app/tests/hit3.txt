@@ -1,6 +1,6 @@
 # HIT 3 (ENV's third row), the TARGETs' order with it, DEPTH on a few values (the names, the hues: it counts them) and
 # old scenes' DEPTHs. p61..p64 HIT 3 (TARGET DECAY SHAPE DEPTH), p47..p54 HIT 1, 2; p24..p27 LFO 1, p28..p31 LFO 2.
-# TARGETs (a parameter + 1): SPEED 1, HUE 3, MIRROR 14, MOSAIC 15, SOURCE 17
+# TARGETs (a parameter + 1): SPEED 1, HUE 3, RIPPLE 14, TILE 15, SOURCE 17
 wait 300
 # three rows, ENV again round them; HIT 3 at first: OFF, DECAY 50, DROP, DEPTH 20 (84)
 tap ENV
@@ -33,27 +33,27 @@ turn K1 80
 expect p61 57
 turn K1 -80
 expect p61 0
-# on MOSAIC (which HIT 1, 2 leave alone), GATE (2 x 92 ms at DECAY 50): a played step fires it, then nothing
-set 61 15
+# on RIPPLE (which HIT 1, 2 leave alone), GATE (2 x 92 ms at DECAY 50): a played step fires it, then nothing
+set 61 14
 turn K3 2
 expect p63 2
 tapkey w0
 tap PLAY
 wait 20
-expect e14 40
+expect e13 40
 expect hitn 1
 wait 300
-expect e14 0
+expect e13 0
 tap PLAY
-# step 1's own TARGET (held: MOSAIC, the base PUNCH), a long DECAY and a DEPTH: locked, the hit kept past the step
+# step 1's own TARGET (held: RIPPLE, the base PUNCH), a long DECAY and a DEPTH: locked, the hit kept past the step
 set 61 18
 key w0 down
 wait 300
-turn K1 -3
+turn K1 -4
 turn K2 77
 turn K4 10
 key w0 up
-expect lk0_61 15
+expect lk0_61 14
 expect ofs0_62 77
 expect ofs0_64 10
 expect p61 18
@@ -61,7 +61,7 @@ expect p64 84
 tap PLAY
 wait 400
 expect step 3
-expect e14 60
+expect e13 60
 tap PLAY
 # HOME held, step 1: its locks gone
 press HOME
@@ -71,7 +71,7 @@ key w0 up
 release HOME
 expect lk0_61 -1
 expect lk0_64 -1
-# the TARGETs' order: after H2 DEPTH (55) HIT 3's DECAY, SHAPE, DEPTH (63..65), then B PALETTE (57), the last
+# the TARGETs' order: after H2 DEPTH (55) HIT 3's DECAY, SHAPE, DEPTH (63..65), then POLAR (56) and B PALETTE (57), the last
 tap LFO
 wait 50
 expect page 7
@@ -84,14 +84,18 @@ expect p24 64
 turn K1 1
 expect p24 65
 turn K1 1
+expect p24 56
+turn K1 1
 expect p24 57
 turn K1 1
 expect p24 57
 turn K1 -1
+expect p24 56
+turn K1 -1
 expect p24 65
-# DEPTH on MIRROR (4 values) counts them, as far as 2: from 0 (64) 1, 2 and no further; turned from what it shows (a
+# DEPTH on TILE (5 values) counts them, as far as 2: from 0 (64) 1, 2 and no further; turned from what it shows (a
 # stored 88: 2, so one down is 1), and the same downward
-set 24 14
+set 24 15
 set 27 64
 turn K4 1
 expect p27 65
@@ -104,21 +108,21 @@ turn K4 -1
 expect p27 65
 turn K4 -40
 expect p27 62
-# DEPTH 1 on MIRROR SIDE (1), a square at 1/2 (1000 ms at 120 BPM): one along for the first half, one back for the
+# DEPTH 1 on TILE 2x2 (1), a square at 1/2 (1000 ms at 120 BPM): one along for the first half, one back for the
 # second
-set 13 1
+set 14 1
 set 25 5
 set 26 3
 set 27 65
 tap PLAY
 wait 250
-expect e13 2
+expect e14 2
 wait 500
-expect e13 0
+expect e14 0
 wait 500
-expect e13 2
+expect e14 2
 tap PLAY
-expect p13 1
+expect p14 1
 # DEPTH 1 on SOURCE: the sources either side of TUNNEL in the knob's order, TERRAIN and (round the end) CONFETTI
 set 24 17
 set 27 65
@@ -133,22 +137,22 @@ expect e16 2
 tap PLAY
 expect src 0
 set 24 0
-set 13 0
-# a HIT the same: DEPTH 1 on MIRROR, GATE: one along while it lasts; on HUE it stops at 8, half of 16
+set 14 0
+# a HIT the same: DEPTH 1 on TILE, GATE: one along while it lasts; on HUE it stops at 8, half of 16
 tap ENV
 expect page 4
 tap ENV
 tap ENV
 expect row 2
-set 61 14
+set 61 15
 set 62 50
 set 63 2
 set 64 65
 tap PLAY
 wait 20
-expect e13 1
+expect e14 1
 wait 300
-expect e13 0
+expect e14 0
 tap PLAY
 set 61 3
 set 64 64
@@ -157,7 +161,7 @@ expect p64 72
 # an old scene (before HIT 3: a DEPTH 63 the whole range, on few values too), LFO 1 on SOURCE DEPTH +24: as far as it
 # went, 24 x 35 / 64 = 13 sources (77); LFO 2 on SPEED as it was (100); HIT 1 on SOURCE DEPTH +6 and step 1's +14: 3
 # (67) and 7 (the lock +4); HIT 3 OFF
-set 61 15
+set 61 14
 set 64 100
 set 24 17
 set 27 88
@@ -190,9 +194,9 @@ expect p61 0
 expect p62 50
 expect p63 0
 expect p64 84
-# a scene stored as now: HIT 3 (MOSAIC, DECAY, SHAPE, DEPTH +36, more than any few values) and step 1's lock come
+# a scene stored as now: HIT 3 (RIPPLE, DECAY, SHAPE, DEPTH +36, more than any few values) and step 1's lock come
 # back (changed after the SAVE, not kept)
-set 61 15
+set 61 14
 set 62 90
 set 63 1
 set 64 100
@@ -212,7 +216,7 @@ set 63 0
 set 64 84
 reboot
 wait 300
-expect p61 15
+expect p61 14
 expect p62 90
 expect p63 1
 expect p64 100
@@ -234,12 +238,12 @@ expect lk1_50 71
 expect ofs1_50 -13
 key w1 up
 expect p50 84
-# the step's own TARGET counts, not the base's: base PUNCH, step 3's locked to MIRROR (cap 2): +40 is 2 (66), one down 1
+# the step's own TARGET counts, not the base's: base PUNCH, step 3's locked to TILE (cap 2): +40 is 2 (66), one down 1
 set 47 18
 key w2 down
 wait 300
-turn K1 -4
-expect lk2_47 14
+turn K1 -3
+expect lk2_47 15
 turn K4 40
 expect lk2_50 66
 expect ofs2_50 -18

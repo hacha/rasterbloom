@@ -1,6 +1,6 @@
 # Relative locks: a step's lock is an offset from its knob (the base), so the knob turned while the pattern plays
 # takes the locked steps with it. The step's value stops at the ends (the offset kept); HUE goes round; a parameter
-# with names (MIRROR, the source) is locked to one of them. Turned back to the base: no lock. A step with its own
+# with names (TILE, the source) is locked to one of them. Turned back to the base: no lock. A step with its own
 # source: offsets on that source's knobs. Scenes stored as an earlier version did (values) come in as offsets
 wait 300
 expect page 0
@@ -72,22 +72,23 @@ key w2 up
 wait 50
 expect lk2_2 0
 expect ofs2_2 2
-# a name (MIRROR, EFFECTS' second row): locked to it, the base's turn leaves it
+# a name (TILE, EFFECTS' third row): locked to it, the base's turn leaves it
+tap FX
 tap FX
 tap FX
 wait 50
 expect page 2
-expect row 1
+expect row 2
 key w2 down
 wait 50
-turn K1 1
+turn K2 1
 key w2 up
 wait 50
-expect ofs2_13 1
-expect lk2_13 1
-turn K1 2
-expect p13 2
-expect lk2_13 1
+expect ofs2_14 1
+expect lk2_14 1
+turn K2 2
+expect p14 2
+expect lk2_14 1
 # a step with its own source (PLASMA): its S1 an offset on PLASMA's own (40), not on A's (TUNNEL's 48)
 tap SEL
 wait 50
@@ -125,7 +126,7 @@ expect lk5_5 54
 expect ofs5_5 10
 expect lk2_2 0
 expect ofs2_2 2
-expect lk2_13 1
+expect lk2_14 1
 # stored as an earlier version did (the locks values), restarted: offsets again, the same picture
 oldscenes 1
 press SAVE
@@ -141,8 +142,8 @@ expect ofs2_2 2
 expect lk5_5 54
 expect ofs5_5 10
 expect lk5_16 1
-expect lk2_13 1
-expect ofs2_13 1
+expect lk2_14 1
+expect ofs2_14 1
 tap SEL
 turn K1 -4
 expect p5 40

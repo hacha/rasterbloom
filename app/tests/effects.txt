@@ -1,0 +1,78 @@
+# EFFECTS' third row: RIPPLE (p13), TILE (p14: OFF, 2x2, 3x3, 4x4, 6x6), EDGE (p15), POLAR (p55): set, turned, locked,
+# aimed at, stored with the scene
+wait 400
+tap FX
+tap FX
+tap FX
+wait 50
+expect page 2
+expect row 2
+turn K1 5
+turn K2 10
+turn K3 7
+turn K4 9
+wait 50
+expect p13 5
+expect p14 4
+expect p15 7
+expect p55 9
+turn K2 -10
+wait 50
+expect p14 0
+set 14 9
+expect p14 4
+set 13 100
+set 14 2
+set 15 90
+set 55 127
+wait 100
+expect e13 100
+expect e14 2
+expect e15 90
+expect e55 127
+shot effects-all.png
+# a step's locks
+key w0 down
+wait 400
+turn K2 1
+turn K4 -27
+wait 50
+expect lk0_14 3
+expect lk0_55 100
+key w0 up
+wait 50
+expect p14 2
+expect p55 127
+# stored, restarted
+press SAVE
+wait 800
+release SAVE
+set 13 0
+set 14 0
+set 15 0
+set 55 0
+reboot
+wait 2300
+expect p13 100
+expect p14 2
+expect p15 90
+expect p55 127
+expect lk0_14 3
+expect lk0_55 100
+# POLAR a HIT's TARGET (a parameter + 1: 56), GATE
+press HOME
+key w0 down
+wait 50
+key w0 up
+release HOME
+expect lk0_55 -1
+set 55 0
+set 47 56
+set 49 2
+set 50 84
+set 51 0
+tapkey w0
+tap PLAY
+wait 20
+expect e55 40
+tap PLAY

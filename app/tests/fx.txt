@@ -63,15 +63,11 @@ key b8 up
 key b10 up
 wait 50
 expect fx 0
-# KEY EFFECTS (FX row 3; p65..p72): STROBE 1/16, ROLL 1/32, RUSH x4, SMEAR 64, SHAKE 64, MIRROR QUAD, MOSAIC 64,
+# KEY EFFECTS (FX row 1, where FX from another page went; p65..p72): STROBE 1/16, ROLL 1/32, RUSH x4, SMEAR 64, SHAKE 64, MIRROR QUAD, MOSAIC 64,
 # GLITCH 110 at first (as before them)
-tap FX
 wait 50
 expect page 2
-expect row 1
-tap FX
-wait 50
-expect row 2
+expect row 0
 shot fx-keys.png
 expect p65 2
 expect p66 2
@@ -81,7 +77,7 @@ expect p69 64
 expect p70 2
 expect p71 64
 expect p72 110
-# MIRROR SIDE, GLITCH 70: the keys so, GLITCH not less than the EFFECTS knob
+# MIRROR SIDE, GLITCH 70: the keys so
 # (K1 the setting of the black key pressed last: each pressed first)
 key b8 down
 wait 50

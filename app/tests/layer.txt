@@ -39,12 +39,13 @@ turn K3 1
 wait 600
 expect p43 6
 shot layer-tint.png
-# the second row: B's knobs (WAVES's ACROSS up), kept for WAVES when B goes to PLASMA and back
+# the second row: B's knobs (WAVES's ACROSS up: 16 steps, one a detent), kept for WAVES when B goes to PLASMA and back
 tap REC
 wait 50
 expect row 1
-turn K2 30
-expect p40 60
+turn K2 4
+wait 50
+expect p40 56
 tap REC
 wait 50
 expect row 0
@@ -53,7 +54,7 @@ expect p38 2
 expect p40 50
 turn K1 1
 expect p38 6
-expect p40 60
+expect p40 56
 # the same source on both: TUNNEL and TUNNEL, each moving on its own
 turn K1 -13
 expect p38 1
@@ -100,7 +101,7 @@ expect page 9
 expect row 0
 turn K1 13
 expect p38 6
-expect p40 60
+expect p40 56
 # a long pair: the names cut to four letters each with AUTO on; A's alone while a scene waits too
 bsrc 3
 src 1

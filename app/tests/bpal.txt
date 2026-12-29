@@ -65,6 +65,7 @@ shot bpal-key.png
 turn K3 -3
 # trails walking their hue (TRAIL HUE): in their half
 tap FX
+tap FX
 wait 50
 turn K3 110
 turn K4 40
@@ -124,7 +125,7 @@ turn K1 -10
 wait 50
 expect p56 0
 expect split 0
-# a scene stored by the version with KEY GLITCH (110 in parameter 55, none in 56): B PALETTE SAME, 55 unused (0), the
+# a scene stored by the version before LFO 3 (nothing from 56 on): B PALETTE SAME, 55 (POLAR) 0, the
 # scene not changed
 oldscenes 4
 press SAVE

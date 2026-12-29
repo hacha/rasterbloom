@@ -25,6 +25,11 @@ enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_
        SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI, SRC_DEBRIS, SRC_RIBBON, SRC_SLABS, SRC_N };   /* (new ones at the end: the scenes keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
 extern const char *const SRC_KNOB[SRC_N][4];   /* the source's four knobs */
+typedef struct {                         /* a source's knob that counts a few steps (SP * n / 128: the step) */
+    uint8_t n, first;                    /* how many; the first one's count (names: none) */
+    const char *const *name;             /* each one's name, or 0: counts */
+} rb_steps_t;
+const rb_steps_t *rb_steps(uint32_t src, uint32_t k);   /* source src's knob k (0..3): its steps, or 0 (all values) */
 extern const uint8_t SRC_ORDER[SRC_N];       /* the order the knobs go through them: by kind (spaces, patterns,
                                               * objects, shapes: the manual's 6), whatever their numbers */
 
@@ -44,6 +49,10 @@ typedef struct {
     uint8_t mirror;              /* 0 off, 1 left to right, 2 top to bottom, 3 both */
     uint8_t mosaic;              /* 0 off; more, bigger blocks */
     uint8_t glitch;              /* 0 off; more, more rows torn sideways */
+    uint8_t ripple;              /* 0 off; more, the rows bent further sideways by a slow wave */
+    uint8_t tile;                /* 0 off; 1..4: the picture 2, 3, 4, 6 times across and down */
+    uint8_t edge;                /* 0 off; more, the outlines alone */
+    uint8_t polar;               /* 0 off; more, the picture further round a ring (its foot in the middle) */
     uint8_t punch;               /* 0 off; the picture zoomed in (an envelope's hit) */
     uint32_t src_b;              /* layer B's source; SRC_N: none */
     uint8_t sp_b[4];             /* its knobs */

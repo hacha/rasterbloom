@@ -2,7 +2,9 @@
  * Copyright (C) 2026 hacha */
 /* Rasterbloom's sources, the layers and the post pass (rb.h). The sources draw into rb_genbuf (layer B into its own
  * buffer, then the two mixed there); the post pass reads that through a column map and a row map (mirror, mosaic and
- * the punch's zoom are each one axis at a time), tears rows sideways (glitch) and lays the result over the last frame,
+ * the punch's zoom, the tiles are each one axis at a time), tears and bends rows sideways (glitch, ripple), may wrap
+ * the picture round a ring and keep its outlines (polar, edge: a row at a time through a line), and lays the result
+ * over the last frame,
  * warped and fading (feedback): the brighter of the two wins, so trails stay behind what moves. Float for the frame's set-up (the FPU, single precision: fastmath.h), integers per
  * pixel; no 64-bit products (base/bsp/docs/CPU.md), no libc (the device has none). */
 #include <stdint.h>
@@ -52,6 +54,46 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "WIDTH", "COUNT"},     /* RIBBON */
     {"SPEED", "SIZE", "SPREAD", "WAVE"},      /* SLABS */
 };
+/* the knobs that count a few steps, each read as SP * n / 128 (their sources': the same) */
+static const char *const ST_PATTERN[] = {"CHECKS", "RINGS", "SPOKES", "WEAVE"};
+static const char *const ST_SIDES[] = {"TRIANGLE", "SQUARE", "HEXAGON", "OCTAGON"};
+static const char *const ST_MOIRE[] = {"2 RINGS", "3 RINGS", "RING+LINE", "2 LINES"};
+static const char *const ST_DOTS[] = {"CIRCLE", "SQUARE", "DIAMOND", "LINE"};
+static const char *const ST_FACES[] = {"4 FACES", "6 FACES", "8 FACES", "12 FACES", "20 FACES"};
+static const char *const ST_KNOT[] = {"KNOT 1", "KNOT 2", "KNOT 3", "KNOT 4"};
+static const char *const ST_BARS[] = {"RISE", "MIDDLE", "SIDEWAYS", "BLOCKS"};
+static const char *const ST_RATIO[] = {"1:1", "1:2", "2:3", "3:4", "2:5", "3:5", "4:5", "5:6"};
+static const char *const ST_SCOPE[] = {"CROSS", "PETALS", "LOOPS", "WAVE"};
+static const char *const ST_PULSE[] = {"CIRCLE", "TRIANGLE", "SQUARE", "HEXAGON"};
+static const char *const ST_LASER[] = {"BELOW", "CORNERS", "MIDDLE", "BOTH"};
+static const char *const ST_BLOCKS[] = {"RANDOM", "SWEEP", "RINGS", "FALL"};
+static const char *const ST_CONFETTI[] = {"SQUARE", "TRIANGLE", "STRIP", "MIX"};
+static const char *const ST_DEBRIS[] = {"4 FACES", "6 FACES", "8 FACES", "MIX"};
+static const struct {
+    uint8_t src, k;
+    rb_steps_t st;
+} STEPS[] = {
+    {SRC_TUNNEL, 2, {4, 1, 0}}, {SRC_TUNNEL, 3, {4, 0, ST_PATTERN}}, {SRC_PLASMA, 3, {8, 1, 0}},
+    {SRC_GRID, 2, {8, 1, 0}}, {SRC_WAVES, 1, {16, 1, 0}}, {SRC_WAVES, 2, {16, 1, 0}},
+    {SRC_GATES, 3, {4, 0, ST_SIDES}}, {SRC_TILES, 3, {3, 0, ST_SIDES}}, {SRC_MOIRE, 3, {4, 0, ST_MOIRE}},
+    {SRC_CRYSTAL, 3, {5, 0, ST_FACES}}, {SRC_WIRE, 2, {6, 1, 0}}, {SRC_WIRE, 3, {5, 0, ST_FACES}},
+    {SRC_ROAD, 3, {4, 1, 0}}, {SRC_DOTS, 3, {4, 0, ST_DOTS}}, {SRC_KNOT, 3, {4, 0, ST_KNOT}},
+    {SRC_CUBES, 2, {3, 2, 0}}, {SRC_HELIX, 3, {4, 1, 0}}, {SRC_BARS, 3, {4, 0, ST_BARS}},
+    {SRC_SCOPE, 1, {8, 0, ST_RATIO}}, {SRC_SCOPE, 3, {4, 0, ST_SCOPE}}, {SRC_PULSE, 3, {4, 0, ST_PULSE}},
+    {SRC_LASER, 2, {16, 1, 0}}, {SRC_LASER, 3, {4, 0, ST_LASER}}, {SRC_SPIRAL, 1, {8, 1, 0}},
+    {SRC_MANDALA, 2, {6, 1, 0}}, {SRC_MANDALA, 3, {10, 3, 0}}, {SRC_BLOCKS, 3, {4, 0, ST_BLOCKS}},
+    {SRC_CONFETTI, 3, {4, 0, ST_CONFETTI}}, {SRC_DEBRIS, 3, {4, 0, ST_DEBRIS}}, {SRC_RIBBON, 3, {4, 1, 0}},
+};
+
+const rb_steps_t *rb_steps(uint32_t src, uint32_t k)
+{
+    uint32_t i;
+    for (i = 0; i < sizeof STEPS / sizeof STEPS[0]; i++)
+        if (STEPS[i].src == src && STEPS[i].k == k)
+            return &STEPS[i].st;
+    return 0;
+}
+
 const uint8_t SRC_ORDER[SRC_N] = {
     SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS, SRC_ROAD, SRC_SEA,             /* spaces */
     SRC_PILLARS, SRC_SLABS, SRC_RIBBON, SRC_DEBRIS,                                                   /* (polygons) */
@@ -145,8 +187,8 @@ static void tunnel_prepare(float dt)
     T->turn = wrap(T->turn + dt * ((float)SP[1] - 64.0f) * 2.0f, 256.0f);
     T->v0 = (uint32_t)(int32_t)T->travel & 255u;
     T->u0 = (uint32_t)(int32_t)T->turn & 255u;
-    T->um = 1u + SP[2] / 32u;              /* 1..4 repeats around */
-    T->vm = 1u + SP[2] / 48u;
+    T->um = 1u + (uint32_t)SP[2] * 4u / 128u;   /* 1..4 repeats around, 1, 1, 2, 3 along */
+    T->vm = T->um < 3u ? 1u : T->um - 1u;
     T->pat = SP[3] / 32u;                  /* 0 checks, 1 rings, 2 spokes, 3 weave */
 }
 
@@ -1157,7 +1199,7 @@ static void wire_prepare(float dt)
     const poly_t *P = &phd[(uint32_t)SP[3] * PH_N / 128u];
     float R = 0.8f + (float)SP[1] * (1.0f / 127.0f), focal = (float)FB_H * 1.1f, dist = 4.0f, px[PH_V], py[PH_V];
     v3_t p[PH_V];
-    uint32_t copies = 1u + (uint32_t)SP[2] * 5u / 127u, c, i;
+    uint32_t copies = 1u + (uint32_t)SP[2] * 6u / 128u, c, i;
     T->a = wrap(T->a + dt * (float)SP[0] * 0.012f, TAU * 2.0f);
     pl_n = 0;
     for (c = 0; c < copies; c++) {
@@ -1606,8 +1648,11 @@ static void polar_init(void)
 
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
+static uint8_t col_id[FB_W];                 /* (a line's: as it is) */
+static float rp_ph;                          /* the ripple's wave, round 256 */
+#define PO_KV 4608u                          /* POLAR: a distance (1/16 pixels) -> rows, Q16 (80 pixels out: all 90) */
 static struct {
-    uint32_t on, dec_int, dec_frac, glitch;
+    uint32_t on, dec_int, dec_frac, glitch, ripple, rph, edge, polar;
     uint8_t walk[16];                        /* the trails' hue walk this frame: a hue -> the next (split: in its
                                               * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
@@ -1627,12 +1672,12 @@ static uint32_t walk_step(uint32_t m, uint32_t n, uint32_t f)   /* hues of n ste
     return (m * n * (f + 1u)) / 16u - (m * n * f) / 16u;
 }
 
-static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq, int32_t off)
-{                                            /* one axis: mirror, mosaic, punch (zq Q12, >= 4096), moved by off (round
-                                              * the edge, |off| < len) */
+static void axis_map(uint8_t *m, uint32_t len, uint32_t mir, uint32_t blk, int32_t zq, int32_t off, uint32_t tiles)
+{                                            /* one axis: tiles, mirror, mosaic, punch (zq Q12, >= 4096), moved by off
+                                              * (round the edge, |off| < len) */
     uint32_t i, c = len / 2u;
     for (i = 0; i < len; i++) {
-        uint32_t s = mir && i >= c ? len - 1u - i : i;
+        uint32_t t = i * tiles % len, s = mir && t >= c ? len - 1u - t : t;
         int32_t z;
         if (blk > 1u)
             s -= s % blk;
@@ -1710,11 +1755,20 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
     layer(0u, F.src, F.sp, rb_genbuf);
     blk = F.mosaic ? 1u + F.mosaic / 16u : 1u;
     zq = 4096 + F.punch * 48;                /* up to 2.5 x */
-    axis_map(colmap, FB_W, F.mirror & 1u, blk, zq, F.shake_x);
-    axis_map(rowmap, FB_H, F.mirror & 2u, blk, zq, F.shake_y);
+    {
+        static const uint8_t TILES[5] = {1, 2, 3, 4, 6};
+        uint32_t tl = TILES[F.tile < 5u ? F.tile : 4u];
+        axis_map(colmap, FB_W, F.mirror & 1u, blk, zq, F.shake_x, tl);
+        axis_map(rowmap, FB_H, F.mirror & 2u, blk, zq, F.shake_y, tl);
+    }
     for (i = 0; i < FB_W; i++)
         colmap[FB_W + i] = colmap[i];
     po.glitch = F.glitch;
+    rp_ph = wrap(rp_ph + dt * 60.0f, 256.0f);   /* (a slow wave: a turn in 4 s at SPEED's 1) */
+    po.ripple = F.ripple * 20u / 127u;       /* (as far as 20 pixels) */
+    po.rph = (uint32_t)rp_ph & 255u;
+    po.edge = F.edge + (F.edge >> 6);        /* (0..128) */
+    po.polar = F.polar + (F.polar >> 6);
     po.on = F.fb_amt != 0;
     {                                        /* the fade a frame, in 1/256 shade: long trails at 127 */
         uint32_t d = (128u - F.fb_amt) * 1024u / 128u;
@@ -1861,16 +1915,64 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 
 static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
 
+/* a row of the picture through POLAR and EDGE: each pixel where it comes from (round the ring: the angle across, the
+ * distance up from the foot; some of the way: as much of the way), then through the axes' maps; its outline the
+ * difference from the pixels right of it and under it there, the brighter one's hue */
+static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
+{
+    uint32_t x, lower = y >= CY, j = lower ? y - CY : CY - 1u - y;
+    const uint16_t *ra = pq_ang[j], *rr = pq_r[j];
+    int32_t pa = (int32_t)po.polar, ea = (int32_t)po.edge;
+    for (x = 0; x < FB_W; x++) {
+        int32_t u = (int32_t)x, v = (int32_t)y;
+        uint32_t row, col, idx, gv;
+        if (pa) {
+            uint32_t h = x >= CX, i = h ? x - CX : CX - 1u - x, pr = rr[i] * PO_KV >> 16;
+            int32_t sg = (h != 0u) == (lower != 0u) ? 1 : -1;
+            uint32_t ang = ((h ? 0u : 32768u) + (uint32_t)(sg * (int32_t)ra[i]) + 16384u) & 0xFFFFu;   /* (0 up) */
+            int32_t pu = (int32_t)(ang * FB_W >> 16), pv = (int32_t)FB_H - 1 - (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
+            u += (pu - u) * pa / 128;
+            v += (pv - v) * pa / 128;
+        }
+        row = rowmap[v];
+        col = cm[u];
+        idx = row * FB_W + col;
+        gv = POST_IN[idx];
+        if (ea) {
+            uint32_t g1 = POST_IN[col + 1u < FB_W ? idx + 1u : idx], g2 = POST_IN[row + 1u < FB_H ? idx + FB_W : idx];
+            int32_t s0 = (int32_t)(gv >> 4), s1 = (int32_t)(g1 >> 4), s2 = (int32_t)(g2 >> 4);
+            int32_t e = (s0 > s1 ? s0 - s1 : s1 - s0) + (s0 > s2 ? s0 - s2 : s2 - s0), so;
+            uint32_t hue = s1 > s0 && s1 >= s2 ? g1 & 15u : s2 > s0 ? g2 & 15u : gv & 15u;
+            e = e * 2 > 15 ? 15 : e * 2;
+            so = s0 + (e - s0) * ea / 128;
+            gv = (uint32_t)so << 4 | hue;
+        }
+        line[x] = (uint8_t)gv;
+    }
+}
+
 void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     uint32_t y, x;
+    uint8_t line[FB_W];
     for (y = first_unit(a, part, n); y < b; y += n) {
         const uint8_t *g = POST_IN + rowmap[y] * FB_W, *cm = colmap;
         uint8_t *o = OUT + y * FB_W;
+        uint32_t slide = 0;
         if (po.glitch) {                     /* torn: this row slid sideways, more rows and further with more */
             uint32_t h = hash32(y / 3u * 977u + F.frame / 2u * 131u);
             if ((h & 127u) < po.glitch)
-                cm += (h >> 8) % (po.glitch / 2u + 2u) * 2u % FB_W;
+                slide = (h >> 8) % (po.glitch / 2u + 2u) * 2u % FB_W;
+        }
+        if (po.ripple) {                     /* bent: a slow wave down the rows */
+            int32_t r = (int32_t)SINT[(y * 5u + po.rph) & 255u] * (int32_t)po.ripple / 127;
+            slide = (slide + (uint32_t)(r + (int32_t)FB_W)) % FB_W;
+        }
+        cm += slide;
+        if (po.polar || po.edge) {           /* (then as it is) */
+            post_line(y, cm, line);
+            g = line;
+            cm = col_id;
         }
         if (!po.on) {
             for (x = 0; x < FB_W; x++)
@@ -1903,6 +2005,8 @@ void rb_init(void)
     uint32_t i;
     for (i = 0; i < 256u; i++)
         SINT[i] = (int8_t)(fm_sinf((float)i * (6.2831853f / 256.0f)) * 127.0f);
+    for (i = 0; i < FB_W; i++)
+        col_id[i] = (uint8_t)i;
     tunnel_init();
     terrain_init();
     solid_init();

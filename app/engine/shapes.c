@@ -187,7 +187,7 @@ static las_t la[2];
 static void laser_prepare(float dt)
 {
     las_t *T = &la[LY];
-    uint32_t form = (uint32_t)SP[3] * 4u / 128u, n = 1u + (uint32_t)SP[2] * 15u / 127u, i;
+    uint32_t form = (uint32_t)SP[3] * 4u / 128u, n = 1u + (uint32_t)SP[2] * 16u / 128u, i;
     float spread = 0.15f + (float)SP[1] * (1.25f / 127.0f);
     T->ph = wrap(T->ph + dt * (float)SP[0] * 0.004f, 1.0f);
     pl_n = 0;

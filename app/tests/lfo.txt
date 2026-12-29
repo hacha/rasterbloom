@@ -5,7 +5,8 @@ wait 50
 expect page 7
 expect row 0
 expect p24 0
-# LFO 1 on HUE (p2, the fourth: OFF SPEED PALETTE HUE), a ramp a 1/4 at full depth
+# LFO 1 on HUE (p2, the fourth: OFF SPEED PALETTE HUE), a ramp a 1/4 at full depth (DEPTH counts the hues: it stops
+# at 8, half of 16)
 turn K1 3
 turn K2 -2
 turn K3 2
@@ -14,7 +15,7 @@ wait 50
 expect p24 3
 expect p25 2
 expect p26 2
-expect p27 118
+expect p27 72
 shot lfo.png
 # the hue moves: two moments a beat apart are the same, half a beat apart differ (120 BPM: 500 ms a beat)
 tap LFO

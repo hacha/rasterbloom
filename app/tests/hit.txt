@@ -1,4 +1,4 @@
-# HIT 1 and 2 (ENV, two rows, as the LFOs): TARGET, DECAY, SHAPE, DEPTH. As it was by default: HIT 1 PUNCH 40, HIT 2
+# HIT 1, 2 and 3 (ENV, three rows, as the LFOs; HIT 3: hit3.txt): TARGET, DECAY, SHAPE, DEPTH. As it was by default: HIT 1 PUNCH 40, HIT 2
 # FLASH 24 (DEPTH half: an LFO's reach), DROP, DECAY 50; PUNCH and FLASH 0 at rest
 wait 300
 expect p47 18
@@ -27,7 +27,10 @@ wait 300
 expect e17 0
 expect e18 0
 tap PLAY
-# step 1's own TARGET (MOSAIC, held: locked, a name) and a long DECAY: the hit keeps them past the step
+# step 1's own TARGET (MOSAIC, held: locked, a name) and a long DECAY: the hit keeps them past the step (ENV twice
+# from row 2: HIT 3, HIT 1)
+tap ENV
+expect row 2
 tap ENV
 expect row 0
 key w0 down

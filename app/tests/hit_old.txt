@@ -15,9 +15,10 @@ expect used 1
 reboot
 wait 500
 expect scene 0
-# SHIFT +36 (72 by its range) first, then PUNCH 40; FLASH 0 left out
+# SHIFT +36 (72 by its range) first, then PUNCH 40; FLASH 0 left out. HIT 1 on HUE: DEPTH +18 of 64 counted in the
+# 16 hues, 4 (68); on PUNCH as it was
 expect p47 3
-expect p50 82
+expect p50 68
 expect p51 18
 expect p54 84
 expect p48 60
@@ -43,7 +44,7 @@ expect p51 19
 expect p54 76
 expect p17 0
 expect p18 0
-# the oldest format (locks values): a step's SHIFT 100 (+36 by its base 64) still found, HIT 1 HUE, its DEPTH +18 there
+# the oldest format (locks values): a step's SHIFT 100 (+36 by its base 64) still found, HIT 1 HUE, its DEPTH +18 (4 hues) there
 oldscenes 1
 oldhit 0 0 64 50
 oldhitlock 2 19 100
@@ -54,6 +55,6 @@ reboot
 wait 500
 expect p47 3
 expect p50 64
-expect ofs2_50 18
+expect ofs2_50 4
 expect p51 0
 expect lk2_19 -1

@@ -677,6 +677,8 @@ static uint32_t few_n(uint32_t p)            /* p (a TARGET) has few values, the
     return PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE ? PDEF[p].max + 1u : 0u;
 }
 
+static uint32_t few_n_t(uint32_t t) { return t ? few_n(t - 1u) : 0u; }   /* (a TARGET t: a parameter + 1, 0 OFF) */
+
 static int32_t depth_of(uint32_t t, uint32_t v)   /* a DEPTH's value v for TARGET t (a parameter + 1; 0 OFF): -64..63;
                                                   * on few values (few_n) how many of them, as far as all of them
                                                   * (half either way: they go round) */
@@ -1950,14 +1952,19 @@ static void pvalue(char *t, uint32_t p)
     *q = 0;
 }
 
-static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
+static uint32_t pbar_at(uint32_t p, uint32_t v)   /* value v's bar, 0..52 px */
 {
     uint32_t t = depth_target(p) != P_NONE ? shown_val(depth_target(p)) : 0u;
+    if (few_n_t(t))                          /* (a DEPTH counting few values (its TARGET's, shown): as far as all) */
+        return (uint32_t)(depth_of(t, v) + (int32_t)few_n(t - 1u) / 2) * 52u / (few_n(t - 1u) / 2u * 2u);
+    return named_pos(p, v) * 52u / PDEF[p].max;   /* (a source: its place in the knob's order) */
+}
+
+static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
+{
     if (PDEF[p].kind == PK_TEMPO)
         return (uint32_t)(pat.bpm10 - 400u) * 52u / 2000u;
-    if (t && few_n(t - 1u))                  /* (a DEPTH counting few values: as far as all of them) */
-        return (uint32_t)(depth_of(t, shown_val(p)) + (int32_t)few_n(t - 1u) / 2) * 52u / (few_n(t - 1u) / 2u * 2u);
-    return named_pos(p, shown_val(p)) * 52u / PDEF[p].max;   /* (a source: its place in the knob's order) */
+    return pbar_at(p, shown_val(p));
 }
 
 /* A layer's letter boxed, set apart from the name after it: in the header, and wherever a name is layer B's
@@ -2297,6 +2304,11 @@ static void ui_draw(uint32_t part)
                 lb_text(x, 22, &FONT_XS, t, locked ? C_HI : C_GRAY);
                 if (ofs) {
                     int32_t o = (int32_t)pat.lk[st][pp] - LK_ZERO;
+                    uint32_t dt = depth_target(pp);
+                    if (dt != P_NONE && few_n_t(step_val((uint32_t)st, dt)))   /* (a DEPTH counting few values: as
+                                              * it counts) */
+                        o = depth_of(step_val((uint32_t)st, dt), step_val((uint32_t)st, pp))
+                          - depth_of(step_val((uint32_t)st, dt), step_base((uint32_t)st, pp));
                     p = t;
                     if (o > 0)
                         *p++ = '+';
@@ -2312,8 +2324,7 @@ static void ui_draw(uint32_t part)
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
                 if (ofs)
-                    cv_rect(x + (int32_t)(named_pos(pp, step_base((uint32_t)st, pp)) * 51u / PDEF[pp].max), 58, 1, 8,
-                            C_GRAY);
+                    cv_rect(x + (int32_t)(pbar_at(pp, step_base((uint32_t)st, pp)) * 51u / 52u), 58, 1, 8, C_GRAY);
             }
         }
         cv_blit(0, PIC_H + 36u);
@@ -2671,8 +2682,6 @@ static void knob_turn(uint32_t k, int32_t d)
          : PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
-    if (depth_target(p) != P_NONE && depth_of(pv[depth_target(p)], 127u) < 63)
-        step = 1;                            /* (a DEPTH counting few values: one a detent, as far as all of them) */
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
         bsrc_set(named_at(p, (uint32_t)clamp((int32_t)named_pos(p, pv[p]) + d, 0, (int32_t)SRC_N)));
         lane_set(p);
@@ -2697,18 +2706,25 @@ static void knob_turn(uint32_t k, int32_t d)
     }
     if (seq.held && PDEF[p].lock) {           /* steps held: their locks, each one's own offset (back to 0: no
                                               * lock) */
-        uint32_t s;
+        uint32_t s, dt = depth_target(p);
         for (s = 0; s < NSTEP; s++)
-            if (seq.held >> s & 1u)
-                step_nudge(s, p, d * step);
+            if (seq.held >> s & 1u) {
+                uint32_t t = dt != P_NONE ? step_val(s, dt) : 0u;
+                if (t && few_n(t - 1u))      /* (a DEPTH counting few values, the step's TARGET's: one a detent,
+                                              * as far as all of them) */
+                    step_lock(s, p, 64 + depth_of(t, (uint32_t)(64 + depth_of(t, step_val(s, p)) + d)));
+                else
+                    step_nudge(s, p, d * step);
+            }
         seq.turned |= seq.held;
         grow.on = 0;
         scr.ui_dirty |= UI_KNOBS | UI_STEPS;
         return;
     }
     v = (int32_t)pv[p] + d * step;
-    if (depth_target(p) != P_NONE)          /* (from what it shows: beyond its TARGET's values, its last) */
-        v = 64 + depth_of(pv[depth_target(p)], (uint32_t)(64 + depth_of(pv[depth_target(p)], pv[p]) + d * step));
+    if (depth_target(p) != P_NONE && pv[depth_target(p)] && few_n(pv[depth_target(p)] - 1u))   /* (a DEPTH counting
+                                              * few values: one a detent from what it shows, as far as all of them) */
+        v = 64 + depth_of(pv[depth_target(p)], (uint32_t)(64 + depth_of(pv[depth_target(p)], pv[p]) + d));
     pv[p] = (uint8_t)(v < 0 ? 0 : v > (int32_t)PDEF[p].max ? PDEF[p].max : v);
     if (PDEF[p].lock)
         lane_set(p);

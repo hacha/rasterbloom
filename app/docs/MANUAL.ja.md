@@ -143,7 +143,7 @@ EFFECTS の 3・4 段目では、ページ名が KEY EFFECTS になります。H
 | 8 | REC | LAYER ページ（2 段）。レイヤー B（電源を入れるときの使い方は 12. 困ったとき） |
 | 8 | FX | EFFECTS ページ（4 段。3・4 段目は KEY EFFECTS） |
 | 8 | EDIT | COLOUR ページ（2 段） |
-| 8 | ENV | HIT ページ（2 段）。ステップで映像がどう反応するか（8. ステップとヒット） |
+| 8 | ENV | HIT ページ（3 段）。ステップで映像がどう反応するか（8. ステップとヒット） |
 | 8 | SEQ | SEQUENCE ページ |
 | 8 | LFO | LFO ページ（3 段） |
 | 8 | ARP | GROWTH ページ（2 段）。ひとりでに変わるもの（成長と AUTO）。このページで長押しすると成長を戻す |
@@ -153,7 +153,7 @@ EFFECTS の 3・4 段目では、ページ名が KEY EFFECTS になります。H
 | 11 | 黒鍵 | 押さえている間かかるエフェクト |
 | 12 | 白鍵 | 左から順に 16 ステップ |
 
-SELECT は、HOME、SOURCE、LAYER 1/2、EFFECTS 1/2/3/4、COLOUR 1/2、HIT 1/2、SEQUENCE、LFO 1/2/3、GROWTH 1/2、SETTINGS の順にページを巡ります。1/2 や 1/2/3/4 は、そのページの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。
+SELECT は、HOME、SOURCE、LAYER 1/2、EFFECTS 1/2/3/4、COLOUR 1/2、HIT 1/2/3、SEQUENCE、LFO 1/2/3、GROWTH 1/2、SETTINGS の順にページを巡ります。1/2 や 1/2/3/4 は、そのページの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。
 
 ページのボタンは、この道の途中へ直接飛ぶための近道です。段が 2 つ以上あるページでは、そのボタンをもう一度押すと次の段に移り、最後の段の次は 1 段目に戻ります。
 
@@ -188,6 +188,7 @@ SELECT で巡る順に並べています。
 | COLOUR（EDIT） | 2 | B PALETTE | B HUE | – | – |
 | HIT（ENV） | 1（HIT 1） | TARGET | DECAY | SHAPE | DEPTH |
 | HIT（ENV） | 2（HIT 2） | TARGET | DECAY | SHAPE | DEPTH |
+| HIT（ENV） | 3（HIT 3） | TARGET | DECAY | SHAPE | DEPTH |
 | SEQUENCE（SEQ） | 1 | TEMPO | LENGTH | SWING | RATE |
 | LFO（LFO） | 1（LFO 1） | TARGET | RATE | SHAPE | DEPTH |
 | LFO（LFO） | 2（LFO 2） | TARGET | RATE | SHAPE | DEPTH |
@@ -334,7 +335,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 ![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは B SOURCE GRID、B HUE 8、BLEND ADD、MIX 100](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")
 
-2 段目のノブには、B SPEED のように、B のソースのノブ名の前に「B 」が付きます。この値はメインのソースとは別に、B のソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。
+2 段目のノブには、B SPEED のように、B のソースのノブ名の前に B が付きます。画面でレイヤー B のものを示す名前は、ヘッダーと同じように B が小さな四角で囲まれます。この値はメインのソースとは別に、B のソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。
 
 MIX は HOME と LAYER で同じ値です。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。B HUE は COLOUR ページの 2 段目にもあり、そこでは B に別のパレットも選べます（7. エフェクトと色）。
 
@@ -405,7 +406,7 @@ B PALETTE が見た目に出るのは、B が描かれていて（B SOURCE が O
 
 黒鍵を押さえるとエフェクトがかかり、離すと戻ります。同時に何本でも押さえられ、かかっているエフェクトの名前はヘッダーに出ます（4. 画面）。
 
-> **光の点滅について:** 黒鍵の STROBE と ROLL は映像を速く点滅させます（ROLL は、最初から FLASH の HIT 2 を細かく繰り返します）。HIT や LFO の TARGET を FLASH にしたときも同じです（8. ステップとヒット）。点滅する映像は光過敏性てんかんのある人に影響することがあるので、見る人に知らせ、注意して使ってください。
+> **光の点滅について:** 黒鍵の STROBE と ROLL は映像を速く点滅させます（ROLL は HIT 2 の FLASH も含め、ステップのヒットを細かく繰り返します）。HIT や LFO の TARGET を FLASH にしたときも同じです（8. ステップとヒット）。点滅する映像は光過敏性てんかんのある人に影響することがあるので、見る人に知らせ、注意して使ってください。
 
 黒鍵は左から 3 本、2 本、3 本、2 本、1 本のまとまりに並んでいて、まとまりごとに、光と拍、時間、動き、形、GLITCH を受け持ちます。
 
@@ -464,20 +465,22 @@ LENGTH より先のステップは暗く表示され、再生されません。
 
 ### ヒット
 
-ENV を押して、ヒットで何が起きるかを決めます。ヒットの反応は 2 つ持てて、1 段目が HIT 1、2 段目が HIT 2 で、ノブの上の線に今どちらにいるかが出ます。ENV をもう一度押すか、SELECT を回すと段を移れます。
+ENV を押して、ヒットで何が起きるかを決めます。ヒットの反応は 3 つ持てて、1〜3 段目が HIT 1、HIT 2、HIT 3 です。ヒットするステップでは、3 つとも起きます。
+
+ENV をもう一度押すか、SELECT を回すと段を移れます。ノブの上の線には、今いる段が出ます。
 
 | パラメーター | 働き |
 | --- | --- |
-| TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。B の 4 つのノブは「B 」を付けた名前で並ぶ |
+| TARGET | ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ |
 | DECAY | ヒットが続く長さ。DROP ではごく短いものから約 1.5 秒まで。SWELL と GATE はその約 2 倍続く |
 | SHAPE | DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える） |
-| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない（届く幅は LFO の DEPTH と同じ。9. LFO） |
+| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、MIRROR、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く |
 
 ![再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE、DEPTH 60](img/screen-hit.png "ヒットの最中の HIT 1")
 
-PUNCH と FLASH には自分のノブがなく、ふだんは 0 なので、ヒットか LFO で動かしたときだけ現れます。HIT のノブと CHANCE は、HIT の TARGET には選べません。
+PUNCH と FLASH には自分のノブがなく、ふだんは 0 なので、ヒットか LFO で動かしたときだけ現れます。HIT 1〜3 のノブと CHANCE は、HIT の TARGET には選べません。
 
-初期値は HIT 1 が PUNCH（DEPTH 20）、HIT 2 が FLASH（DEPTH 12）で、どちらも DROP、DECAY 50 です。色を跳ばしたいときは、TARGET を HUE にします。TARGET を LIGHT にして DEPTH をマイナスにすれば、ヒットのたびに映像が沈んで暗くなります。
+初期値は HIT 1 が PUNCH（DEPTH 20）、HIT 2 が FLASH（DEPTH 12）で、どちらも DROP、DECAY 50 で、HIT 3 は OFF です。色を跳ばしたいときは、TARGET を HUE にします。TARGET を LIGHT にして DEPTH をマイナスにすれば、ヒットのたびに映像が沈んで暗くなります。
 
 始まったヒットは、そのステップの TARGET、DECAY、SHAPE、DEPTH のまま最後まで続きます。次のステップに進んでも、次のヒットが起きるまでは変わりません。
 
@@ -508,7 +511,7 @@ ALGORITHM で独自のソースをロックしたステップでは、SOURCE の
 
 ロックのあるステップには下に点が出て、ステップがオフでもロックは効きます（ヒットはしません）。何も回さずに鍵を押さえ続けても、何も変わりません。
 
-ロックできるのは、HOME、SOURCE、LAYER、EFFECTS、COLOUR、HIT の各ページの値と、ソース、CHANCE（10. シーン、成長、AUTO）です。B SOURCE や MIX などレイヤー B のすべてと、HIT 1・2 の 8 つの値も含まれます。テンポ、長さ、スウィング、RATE、AUTO、ORDER、LFO、KEY EFFECTS、そのほかの成長の設定はロックできません。どのステップも同じ長さで進みます。
+ロックできるのは、HOME、SOURCE、LAYER、EFFECTS、COLOUR、HIT の各ページの値と、ソース、CHANCE（10. シーン、成長、AUTO）です。B SOURCE や MIX などレイヤー B のすべてと、HIT 1〜3 の 12 の値も含まれます。テンポ、長さ、スウィング、RATE、AUTO、ORDER、LFO、KEY EFFECTS、そのほかの成長の設定はロックできません。どのステップも同じ長さで進みます。
 
 前のバージョンで保存したシーンは、同じ映像で読み込まれますが、ヒットだけは HIT 1 と HIT 2 に移り、前に近い反応になります。そのロックは、読み込んだあとはずれとして働きます。
 
@@ -543,10 +546,10 @@ LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの
 
 | パラメーター | 働き |
 | --- | --- |
-| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B の 4 つのノブは「B 」を付けた名前で並ぶ。HIT のものは H1 DECAY、H2 DEPTH のように番号を付けて並ぶ |
+| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。B PALETTE は一覧の最後）、ソースそのもの、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
 | RATE | 1 周期の長さ。1/16、1/8、1/4、1/2 の次は、1 BAR から 32 BARS まで 1 小節刻み。ノブを速く回すと、数小節ずつ飛ばして進む |
 | SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう） |
-| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない |
+| DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る |
 
 ![LFO ページ。回るリングの残像が渦を巻き、ノブは TARGET ROTATE、RATE 1 BAR、SHAPE SINE、DEPTH 54](img/screen-lfo.png "LFO 1 で残像の回転を揺らしている状態")
 

@@ -1,22 +1,22 @@
 # KEY EFFECTS kept with the settings: no record yet (a first start), a scene SAVE writes the record: they go in as
 # they are (the defaults), not as zeros; then a change, left by a page: kept over a restart
 wait 2300
-expect p61 2
-expect p68 110
+expect p65 2
+expect p72 110
 press SAVE
 wait 100
 release SAVE
 wait 300
 reboot
 wait 2300
-expect p61 2
-expect p62 2
-expect p63 1
-expect p64 64
-expect p65 64
+expect p65 2
 expect p66 2
-expect p67 64
-expect p68 110
+expect p67 1
+expect p68 64
+expect p69 64
+expect p70 2
+expect p71 64
+expect p72 110
 tap FX
 tap FX
 tap FX
@@ -25,27 +25,27 @@ wait 50
 expect row 3
 turn K1 -10
 wait 50
-expect p65 54
+expect p69 54
 tap HOME
 wait 50
 reboot
 wait 2300
-expect p65 54
-expect p68 110
+expect p69 54
+expect p72 110
 # the record as the version before KEY EFFECTS stored it (8 bytes, FPS on): the defaults, not zeros, and FPS kept;
 # a SAVE then writes the whole record, the same over a restart
 oldsettings 1
 reboot
 wait 2300
 expect showfps 1
-expect p61 2
-expect p62 2
-expect p63 1
-expect p64 64
-expect p65 64
+expect p65 2
 expect p66 2
-expect p67 64
-expect p68 110
+expect p67 1
+expect p68 64
+expect p69 64
+expect p70 2
+expect p71 64
+expect p72 110
 press SAVE
 wait 100
 release SAVE
@@ -53,6 +53,6 @@ wait 300
 reboot
 wait 2300
 expect showfps 1
-expect p61 2
-expect p64 64
-expect p68 110
+expect p65 2
+expect p68 64
+expect p72 110

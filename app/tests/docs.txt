@@ -190,6 +190,8 @@ wait 20
 turn K4 -127
 wait 20
 tap ENV
+tap ENV
+expect row 0
 tap PLAY
 wait 2200
 expect page 4

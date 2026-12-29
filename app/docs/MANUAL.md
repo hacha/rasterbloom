@@ -143,7 +143,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 8 | REC | LAYER page, two rows: layer B (for power-on, see 12. Troubleshooting). |
 | 8 | FX | EFFECTS page, four rows; rows 3 and 4 are KEY EFFECTS. |
 | 8 | EDIT | COLOUR page, two rows. |
-| 8 | ENV | HIT page, two rows: what a step does to the picture (see 8. Steps and hits). |
+| 8 | ENV | HIT page, three rows: what a step does to the picture (see 8. Steps and hits). |
 | 8 | SEQ | SEQUENCE page. |
 | 8 | LFO | LFO page, three rows. |
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
@@ -153,7 +153,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 11 | Black keys | Effects while you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2/3, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
 The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1.
 
@@ -188,6 +188,7 @@ The pages are listed in the order SELECT visits them.
 | COLOUR (EDIT) | 2 | B PALETTE | B HUE | – | – |
 | HIT (ENV) | 1 (HIT 1) | TARGET | DECAY | SHAPE | DEPTH |
 | HIT (ENV) | 2 (HIT 2) | TARGET | DECAY | SHAPE | DEPTH |
+| HIT (ENV) | 3 (HIT 3) | TARGET | DECAY | SHAPE | DEPTH |
 | SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
@@ -334,7 +335,7 @@ Its knobs are on the LAYER page: press REC. Press REC again, or turn SELECT, to 
 
 ![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs B SOURCE GRID, B HUE 8, BLEND ADD and MIX 100](img/screen-layer.png "GRID added over SOLID")
 
-On row 2, the knobs have the names of B's source with "B " in front, such as B SPEED. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
+On row 2, the knobs have the names of B's source with B in front, such as B SPEED. Wherever the screen names something of layer B, the B sits in a small box, as in the header. B remembers these for each source, apart from the main source's, so you can use the same source on both layers with different settings.
 
 MIX is the same value on HOME and LAYER, and B HUE starts at 8, which sets the two layers' colours apart. B HUE is also on row 2 of the COLOUR page, where you can give B a palette of its own, too (see 7. Effects and colour).
 
@@ -405,7 +406,7 @@ B PALETTE shows only while B is drawn (B SOURCE not OFF, and MIX above 0) with a
 
 Hold a black key to add an effect, and let go to take it away. You can hold several at once, and the header names the effects that are on (see 4. The screen).
 
-> **Flashing light:** The STROBE and ROLL black keys make the picture flash fast (ROLL rapidly repeats HIT 2, which starts as FLASH). So does a HIT or LFO with FLASH as its TARGET (see 8. Steps and hits). Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
+> **Flashing light:** The STROBE and ROLL black keys make the picture flash fast (ROLL rapidly repeats the step's hits, HIT 2's FLASH too). So does a HIT or LFO with FLASH as its TARGET (see 8. Steps and hits). Flashing images can affect people with photosensitive epilepsy, so warn your audience and use them with care.
 
 From the left, the black keys sit in groups of 3, 2, 3, 2 and 1. The groups look after light and the beat, time, movement, shape and GLITCH.
 
@@ -464,20 +465,22 @@ Steps past LENGTH are dimmer and don't play.
 
 ### Hits
 
-Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and row 2 is HIT 2, and the line above the knobs shows which one you're on. Press ENV again, or turn SELECT, to move between the rows.
+Press ENV to choose what a hit does. A hit can do three things at once: rows 1, 2 and 3 are HIT 1, HIT 2 and HIT 3, and every step that hits sets off all three.
+
+Press ENV again, or turn SELECT, to move between the rows. The line above the knobs shows which one you're on.
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with "B " in front. |
+| TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). B's own knobs are listed with a boxed B in front. |
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
 | SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). |
-| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. It reaches as far as an LFO's DEPTH (see 9. LFOs). |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, MIRROR, BLEND and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. |
 
 ![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
-PUNCH and FLASH have no knob of their own and rest at 0, so they only show through a hit or an LFO. The HITs' own knobs and CHANCE can't be a HIT's TARGET.
+PUNCH and FLASH have no knob of their own and rest at 0, so they only show through a hit or an LFO. The knobs of HIT 1 to 3, and CHANCE, can't be a HIT's TARGET.
 
-At the start, HIT 1 is PUNCH (DEPTH 20) and HIT 2 is FLASH (DEPTH 12), both DROP with DECAY 50. To jump the colours, choose HUE as a TARGET. With LIGHT as the TARGET and a negative DEPTH, the picture dips dark on each hit.
+At the start, HIT 1 is PUNCH (DEPTH 20) and HIT 2 is FLASH (DEPTH 12), both DROP with DECAY 50, and HIT 3 is OFF. To jump the colours, choose HUE as a TARGET. With LIGHT as the TARGET and a negative DEPTH, the picture dips dark on each hit.
 
 A hit keeps its step's TARGET, DECAY, SHAPE and DEPTH to the end. Moving on to the next step doesn't change it, until another hit comes.
 
@@ -508,7 +511,7 @@ On a step with its own source, locked with ALGORITHM, the differences on the fou
 
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
-You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX, and all eight values of HIT 1 and 2. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
+You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the source and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as B SOURCE or MIX, and all twelve values of HIT 1 to 3. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
 
 Scenes saved by earlier versions load with the same picture, except that their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
@@ -543,10 +546,10 @@ Press LFO again, or turn SELECT, to move between the rows. The line above the kn
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with "B " in front. A HIT's are listed with its number, such as H1 DECAY or H2 DEPTH. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with a boxed B in front. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
 | RATE | How long one cycle takes: 1/16, 1/8, 1/4, 1/2, then 1 BAR to 32 BARS in steps of one bar. Turn the knob quickly to skip a few bars at a time. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
-| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name and for HUE and B HUE, it counts places instead: 1 swings one either side, up to all of them. With TRIANGLE or RAMP, each one shows for the same time. |
 
 ![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
 

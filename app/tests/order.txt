@@ -293,8 +293,8 @@ turn ALGO -1
 key w1 up
 wait 50
 expect lk1_16 31
-# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: ten along while it lasts (32 sources x 20 / 64,
-# rounded down), TUNNEL to TILES
+# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: on the names DEPTH counts them, capped at 16
+# (half of 32: the whole list either way), so 16 along in the knob's order while it lasts, TUNNEL to SOLID
 tap ENV
 wait 50
 expect page 4
@@ -306,5 +306,5 @@ expect p50 84
 tapkey w0
 tap PLAY
 wait 20
-expect e16 8
+expect e16 3
 tap PLAY

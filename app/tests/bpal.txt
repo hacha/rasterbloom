@@ -22,7 +22,6 @@ expect split 0
 # B: WAVES, MIX 100 (LIGHTEN): split, B in ICE, A in EMBER
 tap REC
 wait 50
-turn K1 6
 turn K4 100
 wait 300
 expect split 3
@@ -119,7 +118,6 @@ wait 60
 expect split 7
 wait 1000
 expect split 5
-tap PLAY
 # SAME again: as before B PALETTE
 turn K1 -10
 wait 50

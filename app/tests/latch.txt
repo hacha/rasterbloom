@@ -80,7 +80,9 @@ wait 400
 expect scene 1
 expect fxlatch 256
 turn PRESET -1
-wait 400
+wait 50
+tap PLAY
+wait 350
 expect scene 0
 expect fxlatch 256
 # a kept one pressed alone: held, not kept; off when let go

@@ -78,8 +78,8 @@ expect page 9
 expect row 0
 turn SELECT 1
 wait 50
-expect page 9
-expect row 1
+expect page 2
+expect row 0
 turn SELECT 40
 wait 50
 expect page 6

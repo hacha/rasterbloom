@@ -49,7 +49,9 @@ expect used 3
 expect changed 0
 # scene 1 again (FEEDBACK 0), edited (6), then on to 5 in one turn: past 2 (not loaded), 5 with the 6, to store
 turn PRESET -1
-wait 350
+wait 50
+tap PLAY
+wait 300
 expect scene 0
 expect p11 0
 turn K3 6
@@ -76,4 +78,3 @@ turn PRESET 1
 wait 350
 expect scene 5
 expect p11 6
-tap PLAY

@@ -1,4 +1,4 @@
-# A scene now, while playing: PRESET picks it (it waits for the first step), OCT+ goes to the first step at once
+# A scene now, while playing: PRESET picks it (it waits for the first step), PLAY goes to the first step at once
 wait 300
 tap PLAY
 wait 300
@@ -7,9 +7,8 @@ turn PRESET 1
 wait 50
 expect scene 0
 expect next 1
-tap OCT+
+tap PLAY
 wait 50
 expect scene 1
 expect next -1
 expect step <2
-tap PLAY

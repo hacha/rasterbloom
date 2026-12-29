@@ -55,17 +55,20 @@ expect lk0_8 112
 key w0 up
 wait 50
 expect p8 0
-# layer B's the same
-bsrc 34
-tap REC
-tap REC
+# layer B's the same (OCT+: B grabbed, its knobs on SOURCE)
+bsrc 33
+tap OCT+
+tap SEL
 wait 50
-expect page 9
-expect row 1
+expect grab 1
+expect page 1
 set 42 0
 turn K4 1
 wait 50
 expect p42 48
+tap OCT+
+wait 50
+expect grab 0
 # a count's lock: steps from the base's, also where the steps are uneven (MANDALA POINTS, ten)
 tap SEL
 wait 50
@@ -115,14 +118,33 @@ set 8 40
 expect lk3_8 48
 # an LFO's DEPTH on a source's knob with a few steps counts them: a name's round (GATES FORM: as far as 2 either way, all
 # four met, OCTAGON (112) the one below TRIANGLE; each step's middle), a count's to its ends (RIBBON COUNT: as far as 3)
+# (the steps' locks above cleared; PLAY pins the beat the LFO keeps to)
+press HOME
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+release HOME
+wait 50
+expect lk0_8 -1
+expect lk3_8 -1
 src 7
 set 8 0
 set 24 9
 set 25 0
 set 27 66
+tap PLAY
 wait 50
 wait 37
 expect e8 48
+wait 37
+expect e8 16
+wait 37
+expect e8 80
+wait 37
+expect e8 112
+wait 37
+expect e8 112
 wait 37
 expect e8 80
 wait 37
@@ -130,17 +152,9 @@ expect e8 16
 wait 37
 expect e8 48
 wait 37
-expect e8 80
-wait 37
-expect e8 80
-wait 37
-expect e8 48
-wait 37
-expect e8 48
-wait 37
-expect e8 80
-wait 37
 expect e8 112
+wait 37
+expect e8 80
 set 27 64
 tap LFO
 wait 50

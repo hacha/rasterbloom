@@ -16,7 +16,7 @@ key b10 up
 expect vover 0
 # and a second layer on it: PLASMA, every knob up, in DIFF (edges where the two meet), all of it, with SMEAR and
 # GLITCH (p38 B SOURCE, p39..p42 its knobs, p43 BLEND, p44 MIX)
-bsrc 2
+bsrc 1
 set 39 127
 set 40 127
 set 41 127
@@ -24,7 +24,7 @@ set 42 127
 set 43 2
 set 44 127
 wait 100
-expect p38 2
+expect p38 1
 expect p43 2
 expect p44 127
 wait 3000

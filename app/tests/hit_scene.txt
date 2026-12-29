@@ -19,7 +19,9 @@ release SAVE
 wait 50
 expect used 3
 turn PRESET -1
-wait 350
+wait 50
+tap PLAY
+wait 50
 expect scene 0
 expect p47 18
 # PRESET while playing: scene 2 at 2 s, its hit (RIPPLE 40), not scene 1's (PUNCH)
@@ -31,9 +33,10 @@ expect scene 1
 expect step 0
 expect e13 40
 expect e17 0
-tap PLAY
 turn PRESET -1
-wait 350
+wait 50
+tap PLAY
+wait 50
 expect scene 0
 # AUTO, every loop: the same
 tap ARP
@@ -46,7 +49,6 @@ expect scene 1
 expect step 0
 expect e13 40
 expect e17 0
-tap PLAY
 turn K1 -1
 expect p36 0
 # scene 2's step 1 off: no hit as it comes in (AUTO left it on scene 2)
@@ -56,7 +58,10 @@ press SAVE
 wait 800
 release SAVE
 turn PRESET -1
-wait 350
+wait 50
+tap PLAY
+wait 50
+expect scene 0
 tap PLAY
 wait 920
 turn PRESET 1
@@ -64,4 +69,3 @@ wait 1000
 expect scene 1
 expect e13 0
 expect e17 0
-tap PLAY

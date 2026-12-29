@@ -1,4 +1,4 @@
-# Scenes: PRESET picks one (stored, while playing: at the next first step; stopped, or empty: once PRESET rests,
+# Scenes: PRESET picks one (stored: at the next first step, PLAY brings it at once; empty: once PRESET rests,
 # 300 ms; an empty one keeps what plays), SAVE stores it as it is pressed (STORED a moment: 0.6 s); kept across a
 # restart. Eight of them
 wait 300
@@ -33,9 +33,13 @@ release SAVE
 wait 50
 expect used 3
 expect p11 0
-# back to scene 1, stopped: once PRESET rests
+# back to scene 1: PLAY brings it in at once
 turn PRESET -1
-wait 350
+wait 50
+expect scene 1
+expect next 0
+tap PLAY
+wait 50
 expect scene 0
 expect trig 257
 expect p11 6
@@ -51,7 +55,6 @@ wait 2000
 expect next -1
 expect scene 1
 expect trig 273
-tap PLAY
 # a restart: the last stored scene (2) comes back
 reboot
 wait 500
@@ -72,12 +75,13 @@ wait 2100
 expect scene 0
 wait 2000
 expect scene 1
-tap PLAY
 # eight scenes: PRESET stops at the eighth, and at the first
 wait 50
 turn PRESET 20
 wait 350
 expect scene 7
 turn PRESET -20
-wait 350
+wait 50
+tap PLAY
+wait 50
 expect scene 0

@@ -1,5 +1,5 @@
 # The sequencer: tap white keys for steps; hold a step and turn knobs for its locks (ALGO: its source); hold HOME and
-# press keys: their steps' locks cleared; PLAY; OCT- taps the tempo, OCT+ back to the first step
+# press keys: their steps' locks cleared; it plays by itself, PLAY back to the first step; OCT- taps the tempo
 wait 300
 tap SEQ
 wait 50
@@ -116,8 +116,8 @@ expect step 1
 wait 250
 expect step 3
 shot seq-playing.png
-# OCT+: the first step now
-tap OCT+
+# PLAY again: the first step now
+tap PLAY
 wait 10
 expect step 0
 # tap tempo: OCT- four times, 400 ms apart (a tap is 80 ms here): 150 BPM
@@ -130,6 +130,3 @@ wait 320
 tap OCT-
 wait 50
 expect bpm 1500
-tap PLAY
-wait 20
-expect playing 0

@@ -773,22 +773,25 @@ static void hit_stop(void)
         hit[h].on = 0;
 }
 
-static float hit_level(uint32_t h)           /* 0..1 now (DROP: 1 at the step, falling, DECAY 15 ms .. 1.5 s the
-                                              * fall's pace; SWELL, GATE: twice that long, a frame and more) */
+static float hit_env(uint32_t shape, uint32_t decay, float t)   /* a hit t ms on: 0..1, 0 once over (DROP: 1 at the
+                                              * step, falling, DECAY 15 ms .. 1.5 s the fall's pace; SWELL, GATE:
+                                              * twice that long, a frame and more) */
 {
-    float t = (float)(plat_ms() - hit[h].t0), tau = 15.0f * fm_exp2f((float)hit[h].decay * (6.64f / 127.0f)), e, len;
-    if (hit[h].shape == 0u) {
+    float tau = 15.0f * fm_exp2f((float)decay * (6.64f / 127.0f)), e, len;
+    if (shape == 0u) {
         e = fm_expf(-t / tau);
-        if (e < 0.004f)
-            hit[h].on = 0;
-        return e;
+        return e < 0.004f ? 0.0f : e;
     }
     len = 2.0f * tau < 50.0f ? 50.0f : 2.0f * tau;
-    if (t >= len) {
+    return t >= len ? 0.0f : shape == 1u ? t / len : 1.0f;
+}
+
+static float hit_level(uint32_t h)           /* hit h now (hit_env; over: off) */
+{
+    float t = (float)(plat_ms() - hit[h].t0), e = hit_env(hit[h].shape, hit[h].decay, t);
+    if (e <= 0.0f && (hit[h].shape != 1u || t > 0.0f))
         hit[h].on = 0;
-        return 0.0f;
-    }
-    return hit[h].shape == 1u ? t / len : 1.0f;
+    return e;
 }
 
 static void hit_apply(void)                  /* the hits over this frame's values */
@@ -1992,6 +1995,46 @@ static int32_t lb_w(const felucca_font_t *f, const char *s)
     return s[0] == LAYER_B[0] ? badge_w(f, "B") + BADGE_GAP + (int32_t)text_w(f, s + 1) : (int32_t)text_w(f, s);
 }
 
+/* An LFO's or a HIT's SHAPE drawn in its bar's place: the motion itself (lfo_wave, hit_env), two cycles (RANDOM
+ * seven, DRIFT four), a hit from its step on; upside down when its DEPTH is under 0. Its middle (a hit's rest) a dim line */
+#define CURVE_Y 56
+#define CURVE_H 9
+static uint32_t shape_of(uint32_t p)         /* p an LFO's SHAPE: 1; a HIT's: 2; else 0 */
+{
+    uint32_t i;
+    for (i = 0; i < NLFO; i++)
+        if (p == LFO_P[i] + 2u)
+            return 1u;
+    for (i = 0; i < NHIT; i++)
+        if (p == HIT_P[i] + 2u)
+            return 2u;
+    return 0;
+}
+
+static void draw_curve(int32_t x0, uint32_t p, uint16_t c)
+{
+    uint32_t kind = shape_of(p), sh = shown_val(p), n = kind != 1u || sh < 4u ? 2u : sh == 4u ? 7u : 4u;
+    int flip = depth_of(shown_val(p - 2u), shown_val(p + 1u)) < 0;
+    int32_t x, y, prev = -1, mid = kind == 1u ? CURVE_Y + CURVE_H / 2 : CURVE_Y + CURVE_H - 1;
+    cv_rect(x0, mid, 52, 1, C_LINE);
+    for (x = 0; x < 52; x++) {
+        float v;
+        if (kind == 1u) {                    /* -1..1 */
+            float ph = (float)x * (float)n * (1.0f / 52.0f);
+            int32_t cyc = (int32_t)ph;
+            v = 0.5f + 0.5f * lfo_wave(sh, cyc, ph - (float)cyc, 151u);   /* (a seed whose values spread) */
+        } else                               /* (from 3 px on) */
+            v = x < 3 ? 0.0f : hit_env(sh, 64u, (float)(x - 3) * 15.3f);   /* (DROP: its pace a fifth of the bar) */
+        if (flip)
+            v = 1.0f - v;
+        y = CURVE_Y + CURVE_H - 1 - (int32_t)(v * (float)(CURVE_H - 1) + 0.5f);
+        if (prev < 0)
+            prev = y;
+        cv_rect(x0 + x, y < prev ? y : prev, 1, (y < prev ? prev - y : y - prev) + 1, c);
+        prev = y;
+    }
+}
+
 /* the rule over the knobs (as HYP-1's, PaperLagoon's): at its left what the page needs saying (LAYER: B not drawn),
  * at its right the page's name, then a short bar for each stop on SELECT's road, this one lit, the page's other rows
  * a little brighter */
@@ -2303,6 +2346,10 @@ static void ui_draw(uint32_t part)
                     lb_text(x, 41, &FONT_XS, t, vc);
                 else
                     lb_text(x, 40, &FONT_S, t, vc);
+                if (shape_of(pp)) {
+                    draw_curve(x, pp, locked ? C_WHITE : C_HI);
+                    continue;
+                }
                 cv_rect(x, 62, 52, 2, C_LINE);
                 cv_rect(x, 62, (int32_t)pbar(pp), 2, locked ? C_WHITE : C_HI);
                 if (ofs)

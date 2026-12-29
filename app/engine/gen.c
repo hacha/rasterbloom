@@ -12,8 +12,9 @@
 
 const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES", "SHARDS", "GATES",
                                      "TILES", "CITY", "STARS", "MOIRE", "MAZE", "CRYSTAL", "WIRE", "ROAD", "SEA",
-                                     "CHECKER", "KALEIDO", "DOTS", "KNOT", "BLOB", "CUBES", "HELIX", "BARS", "SCOPE",
-                                     "PULSE", "LASER", "SPIRAL", "MANDALA", "BLOCKS", "CONFETTI"};
+                                     "CHECKER", "PILLARS", "DOTS", "KNOT", "BLOB", "CUBES", "HELIX", "BARS", "SCOPE",
+                                     "PULSE", "LASER", "SPIRAL", "MANDALA", "BLOCKS", "CONFETTI", "DEBRIS",
+                                     "RIBBON", "SLABS"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
@@ -33,7 +34,7 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "CURVE", "WIDTH", "LANES"},     /* ROAD */
     {"SPEED", "SCALE", "GLOW", "HEIGHT"},     /* SEA */
     {"SPEED", "SCALE", "TURN", "WARP"},       /* CHECKER */
-    {"SPEED", "SCALE", "TURN", "MIRRORS"},    /* KALEIDO */
+    {"SPEED", "GAP", "HEIGHT", "SWAY"},       /* PILLARS */
     {"SPEED", "SCALE", "WAVE", "FORM"},       /* DOTS */
     {"SPIN", "SIZE", "THICK", "FORM"},        /* KNOT */
     {"SPIN", "SIZE", "BUMPS", "LOBES"},       /* BLOB */
@@ -47,10 +48,14 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPIN", "SIZE", "LAYERS", "POINTS"},     /* MANDALA */
     {"SPEED", "SCALE", "AMOUNT", "FORM"},     /* BLOCKS */
     {"SPEED", "SIZE", "COUNT", "FORM"},       /* CONFETTI */
+    {"SPEED", "COUNT", "SIZE", "FORM"},       /* DEBRIS */
+    {"SPEED", "TWIST", "WIDTH", "COUNT"},     /* RIBBON */
+    {"SPEED", "SIZE", "SPREAD", "WAVE"},      /* SLABS */
 };
 const uint8_t SRC_ORDER[SRC_N] = {
     SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS, SRC_ROAD, SRC_SEA,             /* spaces */
-    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE, SRC_CHECKER, SRC_KALEIDO, SRC_DOTS,        /* patterns */
+    SRC_PILLARS, SRC_SLABS, SRC_RIBBON, SRC_DEBRIS,                                                   /* (polygons) */
+    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE, SRC_CHECKER, SRC_DOTS,                     /* patterns */
     SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX,           /* objects */
     SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL, SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI};    /* shapes */
 
@@ -1597,6 +1602,7 @@ static void polar_init(void)
 
 #include "shapes.c"
 #include "more.c"
+#include "depth.c"
 
 /* ------------------------------------------------------------------- post --- */
 static uint8_t colmap[FB_W * 2u], rowmap[FB_H];   /* out -> POST_IN (colmap twice: a torn row wraps) */
@@ -1657,7 +1663,10 @@ static void src_prepare(float dt)
     case SRC_ROAD: road_prepare(dt); break;
     case SRC_SEA: sea_prepare(dt); break;
     case SRC_CHECKER: checker_prepare(dt); break;
-    case SRC_KALEIDO: kaleido_prepare(dt); break;
+    case SRC_PILLARS: pillars_prepare(dt); break;
+    case SRC_DEBRIS: debris_prepare(dt); break;
+    case SRC_RIBBON: ribbon_prepare(dt); break;
+    case SRC_SLABS: slabs_prepare(dt); break;
     case SRC_DOTS: dots_prepare(dt); break;
     case SRC_KNOT: knot_prepare(dt); break;
     case SRC_BLOB: blob_prepare(dt); break;
@@ -1769,7 +1778,11 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_PULSE:
     case SRC_LASER:
     case SRC_MANDALA:
-    case SRC_CONFETTI: poly_rows(a, b, part, n); break;
+    case SRC_CONFETTI:
+    case SRC_PILLARS:
+    case SRC_DEBRIS:
+    case SRC_RIBBON:
+    case SRC_SLABS: poly_rows(a, b, part, n); break;
     case SRC_CITY: city_cols(a, b, part, n); break;
     case SRC_MOIRE: moire_rows(a, b, part, n); break;
     case SRC_MAZE: maze_rows(a, b, part, n); break;
@@ -1777,7 +1790,6 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_ROAD: road_rows(a, b, part, n); break;
     case SRC_SEA: sea_rows(a, b, part, n); break;
     case SRC_CHECKER: checker_rows(a, b, part, n); break;
-    case SRC_KALEIDO: kaleido_rows(a, b, part, n); break;
     case SRC_DOTS: dots_rows(a, b, part, n); break;
     case SRC_SPIRAL: spiral_rows(a, b, part, n); break;
     case SRC_BLOCKS: blocks_rows(a, b, part, n); break;

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 hacha */
-/* More sources of the first three kinds: spaces (ROAD, SEA), patterns (CHECKER, KALEIDO, DOTS), objects (KNOT, BLOB,
+/* More sources of the first three kinds: spaces (ROAD, SEA), patterns (CHECKER, DOTS), objects (KNOT, BLOB,
  * CUBES, HELIX). Part of gen.c (included there: its statics, its -O2). Per pixel, integers only: no division, no
  * float (a division is slow on the device) */
 
@@ -239,75 +239,6 @@ static void checker_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
-/* --------------------------------------------------------------- kaleido --- */
-/* a kaleidoscope: a slow coloured field (four sines, banded as PLASMA's) seen through MIRRORS mirrors (3..12 times
- * round), the whole turning (TURN, 64 still); SCALE finer. Per pixel: its angle and distance (the polar tables),
- * folded into the first half wedge, that place's across and up from a table made for the wedge, the field there */
-typedef struct {
-    float rot, p[4];                         /* the turn (65536 a turn); the field's phases (round 256) */
-    uint32_t mir, r16, p0, p1, p2, p3;
-    int32_t f;                               /* the field's waves a 1/16 pixel, Q12 table places */
-} kal_t;
-static kal_t kal[2];
-static int16_t kl_c[256], kl_s[256];         /* the wedge's cos and sin (Q12), 256 along it (one layer at a time) */
-
-static void kaleido_prepare(float dt)
-{
-    kal_t *T = &kal[LY];
-    float sp = (float)SP[0] * 0.7f, half;
-    uint32_t i;
-    T->mir = 3u + (uint32_t)SP[3] * 10u / 128u;
-    T->rot = wrap(T->rot + dt * ((float)SP[2] - 64.0f) * 60.0f, 65536.0f);
-    T->p[0] = wrap(T->p[0] + dt * sp, 256.0f);
-    T->p[1] = wrap(T->p[1] - dt * sp * 1.37f, 256.0f);
-    T->p[2] = wrap(T->p[2] + dt * sp * 0.71f, 256.0f);
-    T->p[3] = wrap(T->p[3] - dt * sp * 1.93f, 256.0f);
-    T->p0 = (uint32_t)T->p[0];
-    T->p1 = (uint32_t)T->p[1];
-    T->p2 = (uint32_t)T->p[2];
-    T->p3 = (uint32_t)T->p[3];
-    T->r16 = (uint32_t)T->rot;
-    T->f = (int32_t)((0.35f + (float)SP[1] * (2.2f / 127.0f)) * (256.0f / 40.0f / 16.0f) * 4096.0f);
-    half = 3.14159265f / (float)T->mir;      /* the half wedge's angle */
-    for (i = 0; i < 256u; i++) {
-        float t = ((float)i + 0.5f) * (half / 256.0f);
-        kl_c[i] = (int16_t)(fm_cosf(t) * 4096.0f);
-        kl_s[i] = (int16_t)(fm_sinf(t) * 4096.0f);
-    }
-}
-
-static void kaleido_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
-{
-    const kal_t *T = &kal[LY];
-    uint32_t y, h;
-    for (y = first_unit(a, part, n); y < b; y += n) {
-        uint8_t *o = G + y * FB_W;
-        uint32_t lower = y >= CY, j = lower ? y - CY : CY - 1u - y;
-        const uint16_t *ra = pq_ang[j], *rr = pq_r[j];
-        for (h = 0; h < 2u; h++) {
-            uint32_t base = (h ? 0u : 32768u) + T->r16, x;
-            int32_t sg = (h != 0u) == lower ? 1 : -1;
-            for (x = 0; x < PQ_W; x++) {
-                uint32_t i = h ? x : PQ_W - 1u - x, r = rr[i];
-                uint32_t q = ((base + (uint32_t)(sg * (int32_t)ra[i])) * T->mir) & 0xFFFFu, k, s;
-                int32_t u, v, w;
-                if (q & 0x8000u)             /* the mirror */
-                    q = 0xFFFFu - q;
-                k = q >> 7;
-                u = (int32_t)r * kl_c[k] >> 12;
-                v = (int32_t)r * kl_s[k] >> 12;
-                w = SINT[(uint32_t)((u * T->f >> 12) + (int32_t)T->p0) & 255u]
-                  + SINT[(uint32_t)((v * T->f >> 11) + (int32_t)T->p1) & 255u]
-                  + SINT[(uint32_t)(((u + v) * T->f >> 12) + (int32_t)T->p2) & 255u]
-                  + SINT[(uint32_t)(((int32_t)r * T->f >> 13) + (int32_t)T->p3) & 255u];
-                s = ((uint32_t)(w + 512) * 3u >> 5) & 31u;
-                s = s > 15u ? 31u - s : s;
-                o[h * PQ_W + x] = (uint8_t)(s << 4 | ((uint32_t)(w + 512) >> 6 & 15u));
-            }
-        }
-    }
-}
-
 /* ------------------------------------------------------------------ dots --- */
 /* a halftone: a grid of dots (FORM: circles, squares, diamonds, lines) on black, each as big as a slow field at its
  * cell says (rings from the middle and a wave across, WAVE how much they vary: 0, all the same), drifting; SCALE
@@ -370,14 +301,15 @@ static void dots_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 }
 
 /* ------------------------------------------------------------- the solids --- */
-/* KNOT's, BLOB's, HELIX's points, turned and on the screen: made and used in their prepare only (one layer at a
- * time), so one place for them all */
+/* KNOT's, BLOB's, HELIX's points, turned and on the screen (RIBBON's edges too, depth.c): made and used in their
+ * prepare only (one layer at a time), so one place for them all */
 #define BB_LAT 10u
 #define BB_LON 20u
 #define BB_N ((BB_LAT + 1u) * BB_LON)
 #define KN_U 64u
 #define KN_V 6u
 #define HX_SEG 44u
+#define RB_SEG 41u                           /* (RIBBON's lengths' ends, depth.c) */
 static union {
     struct {
         v3_t P[KN_U * KN_V], C[KN_U];
@@ -391,6 +323,9 @@ static union {
         v3_t P[4][HX_SEG + 1u];
         float sx[4][HX_SEG + 1u], sy[4][HX_SEG + 1u];
     } hx;
+    struct {
+        v3_t E[4][2][RB_SEG];
+    } rb;
 } vs PLAT_POOL;
 
 /* ------------------------------------------------------------------ knot --- */

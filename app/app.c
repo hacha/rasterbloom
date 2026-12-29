@@ -194,9 +194,10 @@ static const uint8_t SRC_DEF[SRC_N][4] = {
     {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50}, {40, 30, 20, 40},
     {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100}, {50, 70, 64, 90}, {60, 64, 100, 40}, {40, 70, 60, 0},
     {40, 60, 60, 50}, {50, 75, 60, 110}, {40, 70, 60, 40},
-    {50, 60, 50, 64}, {40, 50, 60, 50}, {40, 50, 76, 40}, {40, 50, 74, 40}, {40, 60, 90, 0}, {40, 64, 50, 0},
+    {50, 60, 50, 64}, {40, 50, 60, 50}, {40, 50, 76, 40}, {50, 50, 90, 70}, {40, 60, 90, 0}, {40, 64, 50, 0},
     {40, 60, 70, 50}, {40, 64, 50, 70}, {40, 64, 50, 40}, {50, 40, 60, 0}, {40, 40, 30, 0}, {50, 40, 50, 0},
     {50, 60, 50, 0}, {40, 40, 64, 60}, {40, 64, 64, 50}, {50, 50, 50, 0}, {50, 50, 60, 100},
+    {50, 90, 75, 120}, {50, 90, 50, 70}, {45, 80, 70, 50},   /* DEBRIS, RIBBON, SLABS */
 };
 static uint8_t SRC_RANK[SRC_N];              /* a source's place in SRC_ORDER (app_init) */
 
@@ -2172,15 +2173,16 @@ static int32_t name_w(const char *nm, uint32_t n)   /* the first n letters' widt
 }
 
 static uint64_t head_drawn = ~0ull;          /* what the header last drew (head_key) */
+_Static_assert(SRC_N + 1u < 64u && NSCENE <= 16u, "head_key: a source in 6 bits, a scene in 4");
 static uint64_t head_key(void)                /* what the header shows that may change by itself: the strip; the
                                               * scenes, stored, picked (blinking), changed */
 {
     uint32_t a, b, q, lit = head_layers(&a, &b, &q), i, used = 0;
     for (i = 0; i < NSCENE; i++)
         used |= (uint32_t)scenes[i].used << i;
-    return (uint64_t)(lit | a << 2 | b << 7 | q << 13 | (uint32_t)(show_step() >= 0) << 17 | scn.cur << 18
-                      | scn.next << 22 | scn.pending << 26 | (scn.pending && (plat_ms() / 200u & 1u)) << 27
-                      | scn.changed << 28 | (pv[P_AUTO] != 0) << 29)
+    return (uint64_t)(lit | a << 2 | b << 8 | q << 14 | (uint32_t)(show_step() >= 0) << 18 | scn.cur << 19
+                      | scn.next << 23 | scn.pending << 27 | (scn.pending && (plat_ms() / 200u & 1u)) << 28
+                      | scn.changed << 29 | (pv[P_AUTO] != 0) << 30)
            | (uint64_t)used << 32;
 }
 

@@ -154,7 +154,7 @@ static void pulse_prepare(float dt)
     pl_n = 0;
     for (k = 0; k <= nk; k++) {
         float r = gap * ((float)k + fr), ri = fm_maxf(0.0f, r - wid), b = 1.0f - r / rend, step, a0;
-        uint32_t id = (g0 - (uint32_t)k) & 15u, ns = sides ? sides : 6u + (uint32_t)(r * 0.2f);
+        uint32_t id = (g0 - (uint32_t)k) & 15u, ns = sides ? sides : 8u + (uint32_t)(r * 0.28f);
         if (b <= 0.0f)
             continue;
         step = TAU / (float)ns;
@@ -249,7 +249,8 @@ static void spiral_init(void)
 {
     uint32_t i;
     for (i = 0; i < SPI_LOG; i++)
-        spi_log[i] = (uint16_t)(fm_log2f(((float)i + 0.5f) * 0.25f) * 256.0f + 512.0f);
+        spi_log[i] = (uint16_t)fm_maxf(0.0f, fm_log2f(((float)i + 0.5f) * 0.25f) * 256.0f + 512.0f);   /* (under 0:
+                                                                                    * nearer than any pixel) */
 }
 
 static void spiral_prepare(float dt)

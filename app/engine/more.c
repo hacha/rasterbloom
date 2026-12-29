@@ -113,6 +113,7 @@ typedef struct {
     float t[3];                              /* the waves' phases, table places (round 256) */
     float k, eye, pw;                        /* waves a unit; the eye's height; the path's width (px, near) */
     int32_t gl;                              /* the glints' threshold lowered on the path */
+    float sg;                                /* the far shimmer's brightest */
 } sea_t;
 static sea_t se[2];
 static const float SE_DIR[3][2] = {{1.0f, 0.18f}, {0.83f, -0.3f}, {0.45f, 0.95f}};   /* along, across */
@@ -127,6 +128,7 @@ static void sea_prepare(float dt)
     T->eye = 0.3f + (float)SP[3] * (1.5f / 127.0f);
     T->pw = 8.0f + (float)SP[2] * (40.0f / 127.0f);
     T->gl = 90 + (int32_t)SP[2] * 150 / 127;
+    T->sg = 4.0f + (float)SP[2] * (6.0f / 127.0f);
 }
 
 static void sea_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
@@ -162,7 +164,7 @@ static void sea_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         wr = T->pw * (0.12f + 0.88f * fm_minf(1.0f, dyr * (1.0f / 45.0f)));
         inv = (int32_t)(256.0f / wr);
         gain = (int32_t)(near * 256.0f);
-        sh16 = (int32_t)((1.0f - 0.5f * near) * fog * 4.0f * 16.0f);
+        sh16 = (int32_t)((1.0f - 0.5f * near) * fog * T->sg * 16.0f);
         base = pcol(0.4f + 0.7f * fog, 9u);
         mid = pcol(0.4f + (0.7f + 0.6f * near) * fog, 9u);   /* (the texture only where the waves are rows apart) */
         crest = pcol(0.4f + (0.7f + 1.8f * near) * fog, 9u);
@@ -338,18 +340,20 @@ static void dots_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     const dot_t *T = &dts[LY];
     uint32_t y, x;
-    int32_t ic = (T->u0 + (int32_t)CX * T->inv) >> 16, jc = (T->v0 + (int32_t)CY * T->inv) >> 16;
+    int32_t uc = T->u0 + (int32_t)CX * T->inv, vc = T->v0 + (int32_t)CY * T->inv;   /* the middle (Q16 cells) */
     for (y = first_unit(a, part, n); y < b; y += n) {
         uint8_t *o = G + y * FB_W;
         int32_t V = T->v0 + (int32_t)y * T->inv + T->inv / 2, j = V >> 16, fv = (V >> 8 & 255) - 128, av = fv < 0 ? -fv : fv;
-        int32_t U = T->u0 + T->inv / 2, ci = 0x7FFFFFFF, lim = 0, fv2 = fv * fv;
+        int32_t U = T->u0 + T->inv / 2, ci = 0x7FFFFFFF, lim = 0, fv2 = fv * fv, dj = j * 65536 + 32768 - vc;
+        uint32_t rj = ((uint32_t)(dj < 0 ? -dj : dj) >> 8) * 27u >> 8;   /* the cell's middle from the picture's,
+                                                                       * smoothly as they drift (27 a cell) */
         uint8_t c = 0;
         for (x = 0; x < FB_W; x++, U += T->inv) {
             int32_t i = U >> 16, fu = (U >> 8 & 255) - 128, au = fu < 0 ? -fu : fu, in;
             if (i != ci) {                   /* a new cell: its size (0..120 of 128) and colour */
-                int32_t di = i - ic, dj = j - jc, f;
-                uint32_t d = (uint32_t)(di < 0 ? -di : di) * 3u + (uint32_t)(dj < 0 ? -dj : dj) * 3u;
-                f = SINT[(d * 9u - T->p) & 255u] + SINT[((uint32_t)i * 11u + (uint32_t)j * 5u + T->p2) & 255u];   /* +-254 */
+                int32_t di = i * 65536 + 32768 - uc, f;
+                uint32_t d = (((uint32_t)(di < 0 ? -di : di) >> 8) * 27u >> 8) + rj;
+                f = SINT[(d - T->p) & 255u] + SINT[((uint32_t)i * 11u + (uint32_t)j * 5u + T->p2) & 255u];   /* +-254 */
                 lim = 64 + (f * (int32_t)T->wave >> 9);                 /* 4 .. 124 */
                 c = (uint8_t)(14u << 4 | ((uint32_t)(f + 256) >> 5 & 15u));
                 ci = i;

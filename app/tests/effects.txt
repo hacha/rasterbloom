@@ -140,8 +140,8 @@ expect fblevel 5
 key w4 up
 wait 50
 expect fblevel 64
-# a lock lower than the knob's: as the knob (the step's offset stays +5: the knob up takes it along, down to
-# the end stops it at 0)
+# the knob up: the step's lock is an offset (+5), so it goes along; then held and turned below the knob: held, the
+# step's own; let go, the knob's (a lower lock doesn't light it)
 set 11 30
 wait 50
 expect fblevel 64

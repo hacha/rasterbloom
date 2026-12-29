@@ -150,9 +150,9 @@ static uint32_t cell_hash(int32_t row, int32_t i, uint32_t salt)
 }
 
 /* --------------------------------------------------------------- pillars --- */
-/* down an aisle of square pillars standing in rows on a floor of bands, the dark beyond: GAP how far apart, HEIGHT
- * how tall (low: blocks to look down on; high: up out of sight), SWAY the aisle's winding (the eye looking along it).
- * Drawn row by row from the far end, the outer ones first; the floor before them all */
+/* down an aisle of pillars (each its own width and depth) standing in rows on a floor of bands, the dark beyond: GAP
+ * how far apart, HEIGHT how tall (low: blocks to look down on; high: up out of sight), SWAY the aisle's winding (the
+ * eye looking along it). Drawn row by row from the far end, the outer ones first; the floor before them all */
 #define PI_ROWS 9
 static walk_t pil[2];
 
@@ -189,7 +189,10 @@ static void pillars_prepare(float dt)
                 uint32_t h = cell_hash(T->row + j, i, 333667u);
                 float px = ((float)i + 0.5f) * S - cx, xr = px * c - zc * s, zr = px * s + zc * c;
                 float hh = H * (1.0f - 0.35f * (float)(h >> 24) * (1.0f / 255.0f));
-                float lo[3] = {px - w, -1.0f, zc - w}, hi[3] = {px + w, -1.0f + hh, zc + w};
+                float wx = w * (0.6f + 0.4f * (float)(h >> 8 & 255u) * (1.0f / 255.0f));   /* (each its own across and
+                                              * deep: 0.6 .. 1 of w) */
+                float wz = w * (0.6f + 0.4f * (float)(h >> 16 & 255u) * (1.0f / 255.0f));
+                float lo[3] = {px - wx, -1.0f, zc - wz}, hi[3] = {px + wx, -1.0f + hh, zc + wz};
                 if (zr + w < DP_NEAR || fm_fabsf(xr) - 1.5f * w > (zr + 1.5f * w) * 0.9f)
                     continue;
                 dp_box(lo, hi, &e, LIT, far, ((uint32_t)(T->row + j) * 2u) & 15u);
@@ -232,7 +235,7 @@ static void slabs_prepare(float dt)
                 float r3 = (float)(h >> 24) * (1.0f / 255.0f), r4 = (float)(h2 & 255u) * (1.0f / 255.0f);
                 float r5 = (float)(h2 >> 8 & 255u) * (1.0f / 255.0f), r6 = (float)(h2 >> 16 & 255u) * (1.0f / 255.0f);
                 float ax = SL_S * sz * (0.6f + 0.8f * r1), az = SL_S * sz * (0.6f + 0.8f * r2);
-                float t = (0.05f + 0.1f * r3) * (0.6f + sz * 2.0f);
+                float t = (0.035f + 0.07f * r3) * (0.6f + sz * 2.0f);
                 float yb = -0.9f + (r4 - 0.5f) * spread, y = yb + wave * fm_sinf(T->bob + r5 * TAU);
                 float px = ((float)i + 0.5f + (r6 - 0.5f) * 0.4f) * SL_S - cx;
                 float pz = ((float)j + 0.5f - T->f + (r3 - 0.5f) * 0.4f) * SL_S;

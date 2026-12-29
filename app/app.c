@@ -50,6 +50,7 @@ enum {
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
     P_SPARE,                                 /* (KEY GLITCH once, a scene's: its place kept, unused, always 0) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
+    P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -75,9 +76,21 @@ static const char *const MIRROR_NAME[4] = {"OFF", "SIDE", "FLIP", "QUAD"};
 static const char *const KSTROBE_NAME[3] = {"1/4", "1/8", "1/16"};
 static const char *const KROLL_NAME[3] = {"1/8", "1/16", "1/32"};
 static const char *const KRUSH_NAME[3] = {"x2", "x4", "x8"};
-#define NRATE 8u
-static const char *const RATE_NAME[NRATE] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
-static const float RATE_BEATS[NRATE] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
+#define NRATE 36u                            /* an LFO's cycle: 1/16 .. 1/2, then 1 BAR a step to 32 BARS */
+static const char *const RATE_NAME[NRATE] = {
+    "1/16",    "1/8",     "1/4",     "1/2",     "1 BAR",   "2 BARS",  "3 BARS",  "4 BARS",  "5 BARS",
+    "6 BARS",  "7 BARS",  "8 BARS",  "9 BARS",  "10 BARS", "11 BARS", "12 BARS", "13 BARS", "14 BARS",
+    "15 BARS", "16 BARS", "17 BARS", "18 BARS", "19 BARS", "20 BARS", "21 BARS", "22 BARS", "23 BARS",
+    "24 BARS", "25 BARS", "26 BARS", "27 BARS", "28 BARS", "29 BARS", "30 BARS", "31 BARS", "32 BARS"};
+#define NLFO 3u
+static const uint8_t LFO_P[NLFO] = {P_L1DEST, P_L2DEST, P_L3DEST};   /* each LFO's first (TARGET, RATE, SHAPE, DEPTH) */
+#define RATE_OLD_N 8u
+static const uint8_t RATE_OLD[RATE_OLD_N] = {0, 1, 2, 3, 4, 5, 7, 11};   /* (a scene's from before: 1/16 .. 8 BARS) */
+static uint32_t rate_16ths(uint32_t r)       /* an LFO's cycle in 1/16s */
+{
+    r %= NRATE;
+    return r < 4u ? 1u << r : (r - 3u) * 16u;
+}
 static const char *const SHAPE_NAME[6] = {"SINE", "TRIANGLE", "RAMP", "SQUARE", "RANDOM", "DRIFT"};
 static const char *const HSHAPE_NAME[3] = {"DROP", "SWELL", "GATE"};   /* a hit: falling; rising, then gone; held */
 static const char *const EVERY_NAME[5] = {"1 LOOP", "2 LOOPS", "4 LOOPS", "8 LOOPS", "16 LOOPS"};
@@ -119,7 +132,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_L1SHAPE] = {"SHAPE", 5, 0, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L1DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_L2DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
-    [P_L2RATE] = {"RATE", NRATE - 1u, 6, PK_ENUM, RATE_NAME, 0, 0},
+    [P_L2RATE] = {"RATE", NRATE - 1u, 7, PK_ENUM, RATE_NAME, 0, 0},
     [P_L2SHAPE] = {"SHAPE", 5, 5, PK_ENUM, SHAPE_NAME, 0, 0},
     [P_L2DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_CHANCE] = {"CHANCE", 127, 127, PK_NUM, 0, 0, 1},
@@ -147,6 +160,10 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
     [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
     [P_BPAL] = {"B PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
+    [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
+    [P_L3RATE] = {"RATE", NRATE - 1u, 11, PK_ENUM, RATE_NAME, 0, 0},
+    [P_L3SHAPE] = {"SHAPE", 5, 1, PK_ENUM, SHAPE_NAME, 0, 0},
+    [P_L3DEPTH] = {"DEPTH", 127, 88, PK_CENTER, 0, 0, 0},
     [P_KSTROBE] = {"STROBE", 2, 2, PK_ENUM, KSTROBE_NAME, 0, 0},   /* (the first ones as they were before them) */
     [P_KROLL] = {"ROLL", 2, 2, PK_ENUM, KROLL_NAME, 0, 0},
     [P_KRUSH] = {"RUSH", 2, 1, PK_ENUM, KRUSH_NAME, 0, 0},
@@ -241,17 +258,19 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_ENV] = {{P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH}, {P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH}},
     [PG_SEQ] = {{P_TEMPO, P_LENGTH, P_SWING, P_RATE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
     [PG_SET] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH}},
+    [PG_LFO] = {{P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH}, {P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH},
+                {P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
     [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 2, 1, 1, 2, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 4, 2, 2, 1, 1, 3, 2, 2};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
 static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
                                   {PG_FX, 2}, {PG_FX, 3}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1},
-                                  {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_GROW, 0}, {PG_GROW, 1}, {PG_SET, 0}};
+                                  {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0}, {PG_GROW, 1},
+                                  {PG_SET, 0}};
 #define NWALK (sizeof WALK / sizeof WALK[0])
 
 static struct {
@@ -316,7 +335,9 @@ static struct {                              /* the tick's; the main loop sets p
 } sq;
 static struct {                              /* the main loop's */
     uint32_t step, count, restarts, firsts;  /* the step shown, the count, restarts and first steps seen */
-    float beat;                              /* the LFOs' time, in beats: from the steps while playing */
+    float beat;                              /* the beat's time, in beats (4096 round): from the steps while playing */
+    uint32_t b16;                            /* and as whole 1/16s and the part of one (the LFOs': any cycle whole) */
+    float bph;
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
     uint32_t held, turned, press_ms[NSTEP];  /* white keys held; touched by a knob while held; when pressed */
     uint32_t wipe;                           /* keys pressed with HOME held: their locks cleared (not held) */
@@ -585,12 +606,16 @@ static void beat_advance(float dt)           /* the LFOs' beat: the sequencer's 
             n = sq.s16;
             ph = sq.ph16;
         } while (n != sq.s16);
-        seq.beat = ((float)n + (float)ph * (1.0f / (float)STEP_Q)) * 0.25f;
+        seq.b16 = n;
+        seq.bph = (float)ph * (1.0f / (float)STEP_Q);
     } else {
-        seq.beat += dt * (float)pat.bpm10 * (1.0f / 600.0f);
-        if (seq.beat > 4096.0f)
-            seq.beat -= 4096.0f;             /* (a whole number of every rate's cycles) */
+        seq.bph += dt * (float)pat.bpm10 * (4.0f / 600.0f);
+        while (seq.bph >= 1.0f) {
+            seq.bph -= 1.0f;
+            seq.b16++;
+        }
     }
+    seq.beat = ((float)(seq.b16 & 16383u) + seq.bph) * 0.25f;   /* (4096 beats: whole for the 1/4s, 1/8s ..) */
 }
 
 static float lfo_rand(int32_t n, uint32_t seed)   /* -1..1, the same for the same cycle */
@@ -604,10 +629,9 @@ static float lfo_rand(int32_t n, uint32_t seed)   /* -1..1, the same for the sam
     return (float)(x & 0xFFFFu) * (1.0f / 32768.0f) - 1.0f;
 }
 
-static float lfo_wave(uint32_t shape, float ph, uint32_t seed)   /* ph in cycles -> -1..1 */
+static float lfo_wave(uint32_t shape, int32_t n, float f, uint32_t seed)   /* cycle n, f of the way -> -1..1 */
 {
-    float fl = fm_floorf(ph), f = ph - fl, a, b;
-    int32_t n = (int32_t)fl;
+    float a, b;
     switch (shape) {
     case 0: return fm_sinf(f * 6.2831853f);
     case 1: return f < 0.5f ? 4.0f * f - 1.0f : 3.0f - 4.0f * f;
@@ -639,31 +663,35 @@ static int dest_ok(uint32_t p, uint32_t t)   /* t (a parameter + 1; 0 OFF) a TAR
         return 1;
     if (q >= P_N || !PDEF[q].lock || PDEF[q].kind == PK_DEST)
         return 0;
-    return p < P_H1DEST || (q != P_CHANCE && (q < P_H1DEST || q > P_H2DEPTH));
+    return p < P_H1DEST || p > P_H2DEPTH || (q != P_CHANCE && (q < P_H1DEST || q > P_H2DEPTH));
 }
 
-static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it */
+static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 with the LFOs aimed at it (several:
+                                                  * added) */
 {
     uint32_t l, max = PDEF[p].max;
     int32_t v = (int32_t)named_pos(p, v0);
-    for (l = 0; l < 2u; l++) {
-        uint32_t base = P_L1DEST + l * 4u;
+    for (l = 0; l < NLFO; l++) {
+        uint32_t base = LFO_P[l], len = rate_16ths(pv[base + 1u]);
         int32_t depth = (int32_t)pv[base + 3u] - 64;
         float w;
         if (pv[base] != p + 1u || !depth)
             continue;
-        w = lfo_wave(pv[base + 2u], seq.beat / RATE_BEATS[pv[base + 1u] % NRATE], l);
+        w = lfo_wave(pv[base + 2u], (int32_t)(seq.b16 / len), ((float)(seq.b16 % len) + seq.bph) / (float)len, l);
         v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
     return named_at(p, mod_fit(p, v));
 }
 
-static void lfo_apply(void)                  /* the LFOs over this frame's values */
+static void lfo_apply(void)                  /* the LFOs over this frame's values (a TARGET once: lfo_mod adds them
+                                              * all) */
 {
-    uint32_t l;
-    for (l = 0; l < 2u; l++) {
-        uint32_t dest = pv[P_L1DEST + l * 4u];
-        if (dest && dest_ok(P_L1DEST, dest))
+    uint32_t l, m;
+    for (l = 0; l < NLFO; l++) {
+        uint32_t dest = pv[LFO_P[l]];
+        for (m = 0; m < l && pv[LFO_P[m]] != dest; m++)
+            ;
+        if (dest && m == l && dest_ok(LFO_P[l], dest))
             ev[dest - 1u] = (uint8_t)lfo_mod(dest - 1u, ev[dest - 1u]);
     }
 }
@@ -1052,6 +1080,9 @@ static void scenes_load(void)                /* every object into scenes[] (an a
                 scene_offsets(c);
             if (np <= P_H1DEST && np > P_DECAY)   /* (before HIT 1 and 2) */
                 scene_hits(c);
+            if (np <= P_L3DEST)              /* (before LFO 3: RATE's 8 steps, 1/16 .. 8 BARS) */
+                for (i = 0; i < 2u; i++)
+                    c->pv[LFO_P[i] + 1u] = RATE_OLD[c->pv[LFO_P[i] + 1u] % RATE_OLD_N];
         }
     }
 }
@@ -1066,6 +1097,8 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
         np = P_H1DEST;
     if (sim_oldfmt == 4u)                    /* (`oldscenes 4`: as the version with KEY GLITCH, 110, in 55) */
         np = P_BPAL;
+    if (sim_oldfmt == 5u)                    /* (`oldscenes 5`: as the version before LFO 3) */
+        np = P_L3DEST;
 #endif
     sc_io[0] = (uint8_t)SC_MAGIC;
     sc_io[1] = (uint8_t)(SC_MAGIC >> 8);
@@ -1093,6 +1126,12 @@ static int scene_store(uint32_t s)           /* scenes[s]'s object to the flash:
                 sc_io[at - 1u] = sim_oldhit[i - P_PUNCH];
             if (sim_oldfmt == 4u && i == P_SPARE)
                 sc_io[at - 1u] = 110;
+            if (np <= P_L3DEST && (i == P_L1RATE || i == P_L2RATE)) {   /* (RATE as it was: the step at or below) */
+                uint32_t r = RATE_OLD_N - 1u;
+                while (r && RATE_OLD[r] > c->pv[i])
+                    r--;
+                sc_io[at - 1u] = (uint8_t)r;
+            }
 #endif
         }
         for (i = 0; i < SRC_N; i++)
@@ -1837,6 +1876,15 @@ static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 static void draw_rule(void)
 {
     const char *ctx = 0, *name = ui.page == PG_FX && ui.row >= 2u ? "KEY EFFECTS" : PAGE_NAME[ui.page];
+    char nb[12];
+    if (ui.page == PG_LFO || ui.page == PG_ENV) {   /* (which one: LFO 1 .. 3, HIT 1, 2) */
+        char *q = nb;
+        put_str(&q, name);
+        put_str(&q, " ");
+        put_uint(&q, ui.row + 1u);
+        *q = 0;
+        name = nb;
+    }
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
     if (ui.page == PG_LAYER || (ui.page == PG_COLOR && ui.row == 1u))   /* (B's: not drawn, and why) */
@@ -1893,6 +1941,19 @@ static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the
     return layers_lit();
 }
 
+/* a layer's letter, boxed (the name after it apart from it); the names shortened to fit */
+#define BADGE_Y 5
+#define BADGE_TY 4
+#define BADGE_FONT FONT_T
+#define BADGE_H 10
+#define BADGE_PAD 2
+#define BADGE_GAP 4
+static const uint8_t HEAD_CUT[] = {99, 6, 5, 4, 3, 2, 0};
+static int32_t badge_w(uint32_t ly)
+{
+    return (int32_t)text_w(&BADGE_FONT, ly ? "B" : "A") + 2 * BADGE_PAD;
+}
+
 static uint64_t head_drawn = ~0ull;          /* what the header last drew (head_key) */
 static uint64_t head_key(void)                /* what the header shows that may change by itself: the strip; the
                                               * scenes, stored, picked (blinking), changed */
@@ -1900,9 +1961,9 @@ static uint64_t head_key(void)                /* what the header shows that may 
     uint32_t a, b, q, lit = head_layers(&a, &b, &q), i, used = 0;
     for (i = 0; i < NSCENE; i++)
         used |= (uint32_t)scenes[i].used << i;
-    return (uint64_t)(lit | a << 2 | b << 6 | q << 10 | (uint32_t)(show_step() >= 0) << 14 | scn.cur << 15
-                      | scn.next << 19 | scn.pending << 23 | (scn.pending && (plat_ms() / 200u & 1u)) << 24
-                      | scn.changed << 25 | (pv[P_AUTO] != 0) << 26)
+    return (uint64_t)(lit | a << 2 | b << 7 | q << 13 | (uint32_t)(show_step() >= 0) << 17 | scn.cur << 18
+                      | scn.next << 22 | scn.pending << 26 | (scn.pending && (plat_ms() / 200u & 1u)) << 27
+                      | scn.changed << 28 | (pv[P_AUTO] != 0) << 29)
            | (uint64_t)used << 32;
 }
 
@@ -1952,7 +2013,7 @@ static void ui_draw(uint32_t part)
         if (fx_held) {                       /* the effects on, ending where the scenes begin; too many: the first
                                               * ones and +n (room left for the layers' letters) */
             uint32_t i, n = 0, k, fl[FX_N];
-            int32_t room = xl - x - (int32_t)text_w(&FONT_XS, "A") - (int32_t)text_w(&FONT_XS, "B") - 7 - 8, w = 0, ex;
+            int32_t room = xl - x - badge_w(0) - badge_w(1) - 7 - 8, w = 0, ex;
             for (i = 0; i < FX_N; i++)
                 if (fx_held >> i & 1u)
                     fl[n++] = i;
@@ -1977,35 +2038,43 @@ static void ui_draw(uint32_t part)
                 cv_text(ex, 3, &FONT_XS, t, C_WHITE);
             xl -= w + 8;
         }
-        for (cut = 0; cut < 5u; cut++) {     /* the names whole; four letters, three, two; the letters alone */
+        for (cut = 0; cut < sizeof HEAD_CUT; cut++) {   /* the names whole; six letters .. two; the letters alone */
             int32_t w = 0;
-            lim = cut == 0u ? 99u : cut == 4u ? 0u : 5u - cut;
+            lim = HEAD_CUT[cut];
             for (ly = 0; ly < 2u; ly++) {
                 const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
                 uint32_t j;
                 p = t;
-                *p++ = ly ? 'B' : 'A';
-                *p++ = ' ';
                 for (j = 0; nm[j] && j < lim; j++)
                     *p++ = nm[j];
                 *p = 0;
-                w += (int32_t)text_w(&FONT_XS, t) + (ly ? 0 : 7);
+                w += badge_w(ly) + (lim ? BADGE_GAP + (int32_t)text_w(&FONT_XS, t) : 0) + (ly ? 0 : 7);
             }
             if (x + w <= xl)
                 break;
         }
-        for (ly = 0; ly < 2u; ly++) {
+        for (ly = 0; ly < 2u; ly++) {        /* its letter in a box (filled; B not drawn: framed), then its name */
             const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
-            uint32_t j, hl = lit >> ly & 1u;
-            p = t;
-            *p++ = ly ? 'B' : 'A';
-            if (lim)
-                *p++ = ' ';
-            for (j = 0; nm[j] && j < lim; j++)
-                *p++ = nm[j];
-            *p = 0;
+            uint32_t j, hl = lit >> ly & 1u, off = ly && !q;
+            uint16_t c = off ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY;
+            int32_t bw = badge_w(ly);
             cx[ly] = x;
-            x = cv_text(x, 3, &FONT_XS, t, ly && !q ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY);
+            if (off) {
+                cv_rect(x, BADGE_Y, bw, 1, c);
+                cv_rect(x, BADGE_Y + BADGE_H - 1, bw, 1, c);
+                cv_rect(x, BADGE_Y, 1, BADGE_H, c);
+                cv_rect(x + bw - 1, BADGE_Y, 1, BADGE_H, c);
+            } else
+                cv_rect(x, BADGE_Y, bw, BADGE_H, c);
+            cv_text(x + BADGE_PAD, BADGE_TY, &BADGE_FONT, ly ? "B" : "A", off ? c : C_BLACK);
+            x += bw;
+            if (lim) {
+                p = t;
+                for (j = 0; nm[j] && j < lim; j++)
+                    *p++ = nm[j];
+                *p = 0;
+                x = cv_text(x + BADGE_GAP, 3, &FONT_XS, t, c);
+            }
             ce[ly] = x;
             x += 7;
         }
@@ -2403,6 +2472,7 @@ static int32_t knob_pace(uint32_t k, int32_t d)
 #define PACE_TOP 8                           /* a 0..127 value's (and an offset's): 16 detents end to end at
                                               * the fastest */
 #define PACE_TEMPO 4                         /* TEMPO's, in BPM */
+#define PACE_RATE 4                          /* an LFO's RATE's, in steps */
 
 static void knob_turn(uint32_t k, int32_t d)
 {
@@ -2450,8 +2520,10 @@ static void knob_turn(uint32_t k, int32_t d)
         scr.ui_dirty |= UI_KNOBS;
         return;
     }
-    /* the wide values one a detent, more when spun; the names and the narrow ones (HUE, LENGTH, SWING) always one */
-    step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
+    /* the wide values one a detent, more when spun; the names and the narrow ones (HUE, LENGTH, SWING) always one,
+     * but an LFO's RATE (36 of them) a few when spun */
+    step = p == P_L1RATE || p == P_L2RATE || p == P_L3RATE ? (pace < PACE_RATE ? pace : PACE_RATE)
+         : PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
     if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */

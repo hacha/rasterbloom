@@ -80,9 +80,9 @@ The header can show these.
 
 | In the header | Meaning |
 | --- | --- |
-| A TUNNEL B WAVES (left) | The layers: A is the main source, B is layer B's. Names get shorter when space is tight. |
+| A TUNNEL B WAVES (left) | The layers: A is the main source, B is layer B's. Each letter sits in a small box, set apart from the source's name. Names get shorter when space is tight. |
 | A line under the names (left) | The layer the current page, or the knob you just turned, works on. Its name turns white. |
-| A grey line under B | Layer B's MIX. When B isn't in the picture (MIX 0, or B SOURCE OFF), there's no line and B is dim. |
+| A grey line under B | Layer B's MIX. When B isn't in the picture (MIX 0, or B SOURCE OFF), there's no line, B is dim and its box is just an outline. |
 | A framed 11 (left) | The white key you're holding, followed by that step's sources. +2 means you hold two more. |
 | SCENE and 1 to 8 (middle) | The scene numbers (see 10. Scenes, growth and AUTO). The table below says how they look. |
 | AUTO (middle, amber) | While AUTO is on, this word takes the place of SCENE. |
@@ -105,13 +105,13 @@ For about a second after you turn a knob, the line moves to the layer that knob 
 
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
-On rows 3 and 4 of EFFECTS, the page's name reads KEY EFFECTS.
+On rows 3 and 4 of EFFECTS, the page's name reads KEY EFFECTS. On HIT and LFO, it also gives the row's number, such as HIT 2 or LFO 3.
 
 While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
-![A held step: the header shows a framed 11, A SOLID and B WAVES, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+![A held step: the header shows a framed 11, A and B with their names shortened to SOLI and WAVE, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ### At power-on
 
@@ -145,7 +145,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 8 | EDIT | COLOUR page, two rows. |
 | 8 | ENV | HIT page, two rows: what a step does to the picture (see 8. Steps and hits). |
 | 8 | SEQ | SEQUENCE page. |
-| 8 | LFO | LFO page, two rows. |
+| 8 | LFO | LFO page, three rows. |
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
 | 8 | GLO | SETTINGS. |
 | 9 | SAVE | Press it to store the scene. |
@@ -153,7 +153,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 11 | Black keys | Effects while you hold them. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2, SEQUENCE, LFO 1/2, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE, LAYER 1/2, EFFECTS 1/2/3/4, COLOUR 1/2, HIT 1/2, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3/4 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
 The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1.
 
@@ -191,6 +191,7 @@ The pages are listed in the order SELECT visits them.
 | SEQUENCE (SEQ) | 1 | TEMPO | LENGTH | SWING | RATE |
 | LFO (LFO) | 1 (LFO 1) | TARGET | RATE | SHAPE | DEPTH |
 | LFO (LFO) | 2 (LFO 2) | TARGET | RATE | SHAPE | DEPTH |
+| LFO (LFO) | 3 (LFO 3) | TARGET | RATE | SHAPE | DEPTH |
 | GROWTH (ARP) | 1 | CHANCE | EVOLVE | EVERY | RETURN |
 | GROWTH (ARP) | 2 | AUTO | ORDER | – | GROW |
 | SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
@@ -463,7 +464,7 @@ Steps past LENGTH are dimmer and don't play.
 
 ### Hits
 
-Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and row 2 is HIT 2. Press ENV again, or turn SELECT, to move between the rows.
+Press ENV to choose what a hit does. A hit can do two things: row 1 is HIT 1 and row 2 is HIT 2, and the line above the knobs shows which one you're on. Press ENV again, or turn SELECT, to move between the rows.
 
 | Parameter | What it does |
 | --- | --- |
@@ -536,18 +537,20 @@ Hold OCT− and turn SELECT to set the tempo 0.1 BPM per click, from any page. T
 
 ## 9. LFOs
 
-An LFO turns a knob back and forth for you. Press LFO: row 1 is LFO 1 and row 2 is LFO 2.
+An LFO turns a knob back and forth for you. There are three: press LFO, and rows 1, 2 and 3 are LFO 1, 2 and 3.
+
+Press LFO again, or turn SELECT, to move between the rows. The line above the knobs names the one you're on: LFO 1, LFO 2 or LFO 3.
 
 | Parameter | What it does |
 | --- | --- |
 | TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; B PALETTE comes last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with "B " in front. A HIT's are listed with its number, such as H1 DECAY or H2 DEPTH. |
-| RATE | 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS, 8 BARS. |
+| RATE | How long one cycle takes: 1/16, 1/8, 1/4, 1/2, then 1 BAR to 32 BARS in steps of one bar. Turn the knob quickly to skip a few bars at a time. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). |
 | DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. |
 
 ![The LFO page: the trails of a tumbling ring swirl round, with the knobs TARGET ROTATE, RATE 1 BAR, SHAPE SINE and DEPTH 54](img/screen-lfo.png "LFO 1 swinging the rotation of the trails")
 
-An LFO swings to both sides of the knob's value, while a hit (see 8. Steps and hits) moves it one way. HUE, B HUE and named choices go round; the others stop at their ends.
+An LFO swings to both sides of the knob's value, while a hit (see 8. Steps and hits) moves it one way. HUE, B HUE and named choices go round; the others stop at their ends. If two or three LFOs share one TARGET, their movements add up.
 
 The LFOs follow the tempo and line up with the first step when you press PLAY or OCT+.
 

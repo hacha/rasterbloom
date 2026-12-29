@@ -1,4 +1,4 @@
-# LFO: two rows (SELECT or LFO again); TARGET a parameter (OFF first), RATE with the tempo, SHAPE, DEPTH
+# LFO: three rows (SELECT or LFO again; LFO 3: lfo3.txt); TARGET a parameter (OFF first), RATE with the tempo, SHAPE, DEPTH
 wait 300
 tap LFO
 wait 50

@@ -21,7 +21,8 @@
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source). Hold HOME and press keys:
- * their steps' locks cleared. PLAY starts and stops it; OCT- taps the tempo, OCT+ goes back to the first step.
+ * their steps' locks cleared. It plays from the start's end on, never stopped: PLAY takes it back to the first step;
+ * OCT- taps the tempo; OCT+ grabs the other layer, A or B (ALGO and SOURCE act on the one grabbed).
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
  * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and GROW (K4: right, grown now; left,
@@ -44,7 +45,8 @@ enum {
     P_L1DEST, P_L1RATE, P_L1SHAPE, P_L1DEPTH, P_L2DEST, P_L2RATE, P_L2SHAPE, P_L2DEPTH,
     P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC,
     P_AUTO, P_ORDER,
-    P_BSRC, P_B1, P_B2, P_B3, P_B4,          /* layer B: its source (0 none), its four (kept per source, as A's) */
+    P_BSRC, P_B1, P_B2, P_B3, P_B4,          /* layer B: its source (MIX 0: none drawn), its four (kept per source,
+                                              * as A's) */
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
@@ -107,7 +109,6 @@ static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
 #define NSRATE 6u
 static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4", "1/2", "1/1"};
 static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 1/32s) */
-static const char *BSRC_NAME[SRC_N + 1u];   /* OFF, then the sources' (app_init) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
 
 #define LAYER_B "\001"                       /* (a name's start: layer B's, its B boxed, lb_text) */
@@ -150,7 +151,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_ELASTIC] = {"RETURN", 127, 40, PK_NUM, 0, 0, 0},
     [P_AUTO] = {"AUTO", 5, 0, PK_ENUM, AUTO_NAME, 0, 0},
     [P_ORDER] = {"ORDER", 1, 0, PK_ENUM, ORDER_NAME, 0, 0},
-    [P_BSRC] = {LAYER_B "SOURCE", SRC_N, SRC_WAVES + 1u, PK_ENUM, BSRC_NAME, 0, 1},   /* (MIX 0: not drawn till MIX) */
+    [P_BSRC] = {LAYER_B "SOURCE", SRC_N - 1u, SRC_WAVES, PK_ENUM, SRC_NAME, 0, 1},   /* (MIX 0: not drawn till MIX) */
     [P_B1] = {"B1", 127, 40, PK_NUM, 0, 0, 1},   /* (WAVES's own, SRC_DEF) */
     [P_B2] = {"B2", 127, 30, PK_NUM, 0, 0, 1},
     [P_B3] = {"B3", 127, 20, PK_NUM, 0, 0, 1},
@@ -205,24 +206,16 @@ static const uint8_t SRC_DEF[SRC_N][4] = {
 };
 static uint8_t SRC_RANK[SRC_N];              /* a source's place in SRC_ORDER (app_init) */
 
-/* SOURCE's and B SOURCE's values as their places in the order the knobs go through them (SRC_ORDER: by kind; B's 0,
- * OFF, first), and back: the knobs, a step's lock, an LFO and a hit move them along that order */
+/* SOURCE's and B SOURCE's values as their places in the order the knobs go through them (SRC_ORDER: by kind), and
+ * back: ALGORITHM, a step's lock, an LFO and a hit move them along that order */
 static uint32_t named_pos(uint32_t p, uint32_t v)
 {
-    if (p == P_SRC)
-        return SRC_RANK[v % SRC_N];
-    if (p == P_BSRC)
-        return v ? 1u + SRC_RANK[(v - 1u) % SRC_N] : 0u;
-    return v;
+    return p == P_SRC || p == P_BSRC ? SRC_RANK[v % SRC_N] : v;
 }
 
 static uint32_t named_at(uint32_t p, uint32_t i)
 {
-    if (p == P_SRC)
-        return SRC_ORDER[i % SRC_N];
-    if (p == P_BSRC)
-        return i ? 1u + SRC_ORDER[(i - 1u) % SRC_N] : 0u;
-    return i;
+    return p == P_SRC || p == P_BSRC ? SRC_ORDER[i % SRC_N] : i;
 }
 
 static void src_set(uint32_t s)              /* the source, its four knobs with it */
@@ -235,14 +228,14 @@ static void src_set(uint32_t s)              /* the source, its four knobs with 
         pv[P_S1 + k] = sv[cur_src][k];
 }
 
-static void bsrc_set(uint32_t s)             /* layer B's source (0: none), its four knobs with it */
+static void bsrc_set(uint32_t s)             /* layer B's source, its four knobs with it */
 {
     uint32_t k;
-    for (k = 0; k < 4u && pv[P_BSRC]; k++)
-        svb[pv[P_BSRC] - 1u][k] = pv[P_B1 + k];
-    pv[P_BSRC] = (uint8_t)(s % (SRC_N + 1u));
-    for (k = 0; k < 4u && pv[P_BSRC]; k++)
-        pv[P_B1 + k] = svb[pv[P_BSRC] - 1u][k];
+    for (k = 0; k < 4u; k++)
+        svb[pv[P_BSRC]][k] = pv[P_B1 + k];
+    pv[P_BSRC] = (uint8_t)(s % SRC_N);
+    for (k = 0; k < 4u; k++)
+        pv[P_B1 + k] = svb[pv[P_BSRC]][k];
 }
 
 static void params_default(void)
@@ -253,8 +246,10 @@ static void params_default(void)
     for (i = 0; i < SRC_N; i++)
         for (k = 0; k < 4u; k++)
             sv[i][k] = svb[i][k] = SRC_DEF[i][k];
-    for (k = 0; k < 4u; k++)
+    for (k = 0; k < 4u; k++) {
         pv[P_S1 + k] = sv[cur_src][k];
+        pv[P_B1 + k] = svb[pv[P_BSRC]][k];
+    }
 }
 
 /* ------------------------------------------------------------------- pages --- */
@@ -277,12 +272,13 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                 {P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
-    [PG_LAYER] = {{P_BSRC, P_BHUE, P_BLEND, P_MIX}, {P_B1, P_B2, P_B3, P_B4}},   /* (HUE and MIX where HOME has them) */
+    [PG_LAYER] = {{P_NONE, P_BHUE, P_BLEND, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (MIX where HOME has it;
+                                              * B's source and knobs: ALGORITHM and SOURCE, B grabbed) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 3, 2, 3, 1, 1, 3, 2, 2};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 3, 2, 3, 1, 1, 3, 2, 1};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
-static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_LAYER, 1}, {PG_FX, 0}, {PG_FX, 1},
+static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_FX, 0}, {PG_FX, 1},
                                   {PG_FX, 2}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_ENV, 2},
                                   {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0}, {PG_GROW, 1},
                                   {PG_SET, 0}};
@@ -297,6 +293,8 @@ static struct {
     uint32_t lane, lane_ms;                  /* a lockable knob just turned (not a step's): its parameter + 1, when */
     uint32_t touch, touch_ms;
     const char *chg_word;                    /* GROW turned: GREW or BACK in its place, a moment (CHG_MS) */
+    uint32_t grab;                           /* the layer grabbed (OCT+): 0 A, 1 B; ALGORITHM changes its source,
+                                              * SOURCE shows its knobs (kept across the pages and the scenes) */
     uint32_t chg_ms;                /* any knob just turned (a step's too, ALGO): its parameter + 1, when */
 } ui;
 
@@ -370,7 +368,7 @@ void app_tick(void)
     }
     if (!sq.playing)
         return;
-    if (sq.start || (down >> B_OCTUP & 1u)) {   /* the first step, now */
+    if (sq.start || (down >> B_PLAY & 1u)) {   /* the first step, now (PLAY: again) */
         sq.start = 0;
         sq.restarts++;
         sq.acc = 0;
@@ -462,9 +460,9 @@ static uint32_t base_of(const uint8_t *v, const uint8_t (*b)[4], const uint8_t (
             return b[src][p - P_S1];
     }
     if (p >= P_B1 && p <= P_B4) {             /* (layer B's the same way) */
-        src = lk[P_BSRC] <= SRC_N ? lk[P_BSRC] : v[P_BSRC];
-        if (src != v[P_BSRC] && src)
-            return bb[src - 1u][p - P_B1];
+        src = lk[P_BSRC] < SRC_N ? lk[P_BSRC] : v[P_BSRC];
+        if (src != v[P_BSRC])
+            return bb[src][p - P_B1];
     }
     return v[p];
 }
@@ -519,7 +517,7 @@ static const rb_steps_t *steps_at(uint32_t p, int32_t s)
     }
     if (p >= P_B1 && p <= P_B4) {
         src = s < 0 ? pv[P_BSRC] : step_val((uint32_t)s, P_BSRC);
-        return src ? rb_steps(src - 1u, p - P_B1) : 0;
+        return rb_steps(src, p - P_B1);
     }
     return 0;
 }
@@ -641,6 +639,8 @@ static uint32_t page_p(uint32_t page, uint32_t row, uint32_t k)   /* the paramet
 {
     if (page == PG_FX && row == KEY_ROW)
         return k ? P_NONE : KEY_P[fx_sel];
+    if (page == PG_SRC && ui.grab)           /* (SOURCE: the grabbed layer's) */
+        return P_B1 + k;
     return PAGE_P[page][row][k];
 }
 static uint32_t roll_step, roll_n;           /* ROLL: the step it repeats, the 1/32 it last fired on */
@@ -747,7 +747,7 @@ static const rb_steps_t *few_steps(uint32_t p)   /* p a source's knob counting a
     }
     if (p >= P_B1 && p <= P_B4) {
         src = few_ev ? ev[P_BSRC] : shown_val(P_BSRC);
-        return src && src <= SRC_N ? rb_steps(src - 1u, p - P_B1) : 0;
+        return src < SRC_N ? rb_steps(src, p - P_B1) : 0;
     }
     return 0;
 }
@@ -1079,8 +1079,8 @@ static void scene_take(scene_t *c)           /* what plays now -> c */
     uint32_t i, k;
     for (k = 0; k < 4u; k++)
         sv[pv[P_SRC]][k] = pv[P_S1 + k];
-    for (k = 0; k < 4u && pv[P_BSRC]; k++)
-        svb[pv[P_BSRC] - 1u][k] = pv[P_B1 + k];
+    for (k = 0; k < 4u; k++)
+        svb[pv[P_BSRC]][k] = pv[P_B1 + k];
     c->used = 1;
     c->trig = pat.trig;
     c->bpm10 = pat.bpm10;
@@ -1128,7 +1128,7 @@ static int scene_same(const scene_t *c)      /* what plays is c as stored (the t
     for (i = 0; i < SRC_N; i++)
         for (k = 0; k < 4u; k++)
             if (c->sv[i][k] != (i == sa ? pv[P_S1 + k] : sv[i][k])
-                || c->svb[i][k] != (sb && i == sb - 1u ? pv[P_B1 + k] : svb[i][k]))
+                || c->svb[i][k] != (i == sb ? pv[P_B1 + k] : svb[i][k]))
                 return 0;
     for (i = 0; i < NSTEP; i++)
         for (k = 0; k < P_N; k++)
@@ -1613,7 +1613,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         master_used = set.no_master ? 4096u : plat_master();
         if (!(fx >> FX_FREEZE & 1u)) {       /* B PALETTE: B drawn, its colours shown (LIGHTEN, ADD, DIFF, KEY), a
                                               * palette not A's: the hues split (FREEZE: the picture's as it is) */
-            uint32_t bp = ev[P_BPAL], sp = bp && ev[P_BSRC] && ev[P_MIX] && ev[P_BLEND] <= BL_KEY
+            uint32_t bp = ev[P_BPAL], sp = bp && ev[P_MIX] && ev[P_BLEND] <= BL_KEY
                                            && bp - 1u != ev[P_PALETTE] ? bp : 0u;
             if (!sp != !split_bp) {          /* the picture shown (fed back, on the screen) into the new layout */
                 uint8_t *q = frm[shown];
@@ -1648,7 +1648,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.edge = ev[P_EDGE];
     f.polar = ev[P_POLAR];
     f.punch = ev[P_PUNCH];
-    f.src_b = ev[P_BSRC] ? ev[P_BSRC] - 1u : SRC_N;
+    f.src_b = ev[P_BSRC];
     for (k = 0; k < 4u; k++)
         f.sp_b[k] = ev[P_B1 + k];
     f.blend = ev[P_BLEND];
@@ -1795,6 +1795,8 @@ static void intro_name(void)                 /* the name, from one of the palett
 static void intro_end(void)
 {
     intro.on = 0;
+    sq.start = 1;                            /* (playing from here on, never stopped) */
+    sq.playing = 1;
     scr.ui_dirty |= UI_ALL;
 }
 
@@ -2013,17 +2015,16 @@ static uint32_t shown_val(uint32_t p)        /* the panel's value: the held step
 
 static const char *pname(uint32_t p)         /* a knob's name: the (shown) source's own for P_S1..P_S4, B's */
 {
-    uint32_t b = shown_val(P_BSRC);
     if (p >= P_S1 && p <= P_S4)
         return SRC_KNOB[shown_val(P_SRC)][p - P_S1];
-    if (p >= P_B1 && p <= P_B4 && b)
-        return SRC_KNOB[b - 1u][p - P_B1];
+    if (p >= P_B1 && p <= P_B4)
+        return SRC_KNOB[shown_val(P_BSRC)][p - P_B1];
     return PDEF[p].name;
 }
 
 static void put_pname(char **q, uint32_t p)  /* the name, layer B's knobs marked */
 {
-    if (p >= P_B1 && p <= P_B4 && shown_val(P_BSRC))
+    if (p >= P_B1 && p <= P_B4)
         put_str(q, LAYER_B);
     put_str(q, pname(p));
 }
@@ -2091,19 +2092,25 @@ static int32_t badge_w(const felucca_font_t *f, const char *l)
 }
 
 /* by f's text at y; its end */
-static int32_t badge_draw(int32_t x, int32_t y, const felucca_font_t *f, const char *l, uint16_t c)
+static int32_t badge_box(int32_t x, int32_t y, const felucca_font_t *f, const char *l, uint16_t c, int framed)
 {
     int big = f == &FONT_S;
     int32_t w = badge_w(f, l), by = y + (big ? 1 : 2), bh = big ? 12 : 10;   /* (its foot on the text's) */
-    if (c == C_DIM) {
+    if (framed) {
         cv_rect(x, by, w, 1, c);
         cv_rect(x, by + bh - 1, w, 1, c);
         cv_rect(x, by, 1, bh, c);
         cv_rect(x + w - 1, by, 1, bh, c);
     } else
         cv_rect(x, by, w, bh, c);
-    cv_text(x + BADGE_PAD, y + (big ? 0 : 1), badge_font(f), l, c == C_DIM ? c : C_BLACK);
+    cv_text(x + BADGE_PAD, y + (big ? 0 : 1), badge_font(f), l, framed ? c : C_BLACK);
     return x + w;
+}
+
+static int32_t badge_draw(int32_t x, int32_t y, const felucca_font_t *f, const char *l, uint16_t c)   /* (dim:
+                                                                                                     * framed) */
+{
+    return badge_box(x, y, f, l, c, c == C_DIM);
 }
 
 /* cv_text, a LAYER_B at the start boxed */
@@ -2268,7 +2275,7 @@ static void draw_rule(void)
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
     if (ui.page == PG_LAYER || (ui.page == PG_COLOR && ui.row == 1u))   /* (B's: not drawn, and why) */
-        ctx = !shown_val(P_BSRC) ? LAYER_B "SOURCE OFF" : !shown_val(P_MIX) ? LAYER_B "MIX 0" : 0;
+        ctx = !shown_val(P_MIX) ? LAYER_B "MIX 0" : 0;
     if (ctx)
         xs = lb_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
     if (xt - 6 > xs)
@@ -2300,7 +2307,7 @@ static uint32_t layers_lit(void)             /* a knob just turned: its layers; 
     uint32_t pg = ui.page;
     if (ui.touch && plat_ms() - ui.touch_ms < LANE_MS && layers_of(ui.touch - 1u))
         return layers_of(ui.touch - 1u);
-    return pg == PG_SRC ? LY_A : pg == PG_LAYER || (pg == PG_COLOR && ui.row == 1u) ? LY_B
+    return pg == PG_SRC ? (ui.grab ? LY_B : LY_A) : pg == PG_LAYER || (pg == PG_COLOR && ui.row == 1u) ? LY_B
          : pg == PG_HOME || pg == PG_FX || pg == PG_COLOR || pg == PG_ENV ? LY_A | LY_B : 0u;
 }
 
@@ -2317,7 +2324,7 @@ static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the
     uint32_t m = st >= 0 ? shown_val(P_MIX) : ev[P_MIX];
     *a = st >= 0 ? shown_val(P_SRC) : ev[P_SRC];
     *b = st >= 0 ? shown_val(P_BSRC) : ev[P_BSRC];
-    *q = *b && m ? 1u + m * 7u / 127u : 0u;
+    *q = m ? 1u + m * 7u / 127u : 0u;
     return layers_lit();
 }
 
@@ -2345,7 +2352,7 @@ static uint64_t head_key(void)                /* what the header shows that may 
     return (uint64_t)(lit | a << 2 | b << 8 | q << 14 | (uint32_t)(show_step() >= 0) << 18 | scn.cur << 19
                       | scn.next << 23 | scn.pending << 27 | (scn.pending && (plat_ms() / 200u & 1u)) << 28
                       | scn.changed << 29 | (pv[P_AUTO] != 0) << 30)
-           | (uint64_t)used << 32;
+           | (uint64_t)used << 32 | (uint64_t)ui.grab << 40;
 }
 
 static void ui_draw(uint32_t part)
@@ -2422,7 +2429,7 @@ static void ui_draw(uint32_t part)
         }
         nm[0] = SRC_NAME[a];                 /* the names whole; else a letter off the wider one at a time, to two
                                               * letters each; then the letters alone */
-        nm[1] = b ? SRC_NAME[b - 1u] : "OFF";
+        nm[1] = SRC_NAME[b];
         for (ly = 0; ly < 2u; ly++)
             for (lim[ly] = 0; nm[ly][lim[ly]]; lim[ly]++)
                 ;
@@ -2441,7 +2448,8 @@ static void ui_draw(uint32_t part)
             uint32_t j, hl = lit >> ly & 1u;
             uint16_t c = ly && !q ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY;
             cx[ly] = x;
-            x = badge_draw(x, HEAD_TY, &FONT_XS, ly ? "B" : "A", c);   /* (B not drawn: dim, framed) */
+            x = badge_box(x, HEAD_TY, &FONT_XS, ly ? "B" : "A", ly == ui.grab ? C_AMB : c, ly && !q);   /* (the
+                                              * grabbed one's orange; B not drawn: framed) */
             if (lim[ly]) {
                 p = t;
                 for (j = 0; nm[ly][j] && j < lim[ly]; j++)
@@ -2942,12 +2950,6 @@ static void knob_turn(uint32_t k, int32_t d)
     step = PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u ? 1 : pace < PACE_TOP ? pace : PACE_TOP;
     if (PDEF[p].kind == PK_ENUM || PDEF[p].max < 32u)
         d = d > 0 ? 1 : -1;
-    if (p == P_BSRC && !seq.held) {          /* layer B's source: its knobs with it */
-        bsrc_set(named_at(p, (uint32_t)clamp((int32_t)named_pos(p, pv[p]) + d, 0, (int32_t)SRC_N)));
-        lane_set(p);
-        scr.ui_dirty |= UI_KNOBS | UI_HEAD;
-        return;
-    }
     if (PDEF[p].kind == PK_DEST) {           /* the TARGETs (and OFF), in order (dest_ok); a HIT's held steps:
                                               * theirs, locked */
         uint32_t s;
@@ -3090,9 +3092,11 @@ static void lights(void)
             kdim |= 1u << BK[i];
     if (sq.playing && seq.beat - fm_floorf(seq.beat) < 0.25f)
         lit |= 1u << B_OCTDN;                /* the tap button on the beat (its first 1/16) */
+    if (ui.grab)
+        lit |= 1u << B_OCTUP;                /* B grabbed */
     dim = ((1u << NB) - 1u) & ~lit & ~(1u << B_PLAY);
-    if (sq.playing)
-        lit |= LED_PLAY_GREEN;
+    if (sq.playing && !seq.step)
+        lit |= LED_PLAY_GREEN;               /* (the first step: where PLAY takes it) */
     else
         dim |= LED_PLAY_GREEN;
     plat_lights(lit, klit, dim, kdim, 2);
@@ -3194,17 +3198,11 @@ static void input(void)
         grow_back();
         scr.ui_dirty |= UI_ALL;
     }
-    if (down >> B_PLAY & 1u) {
-        if (sq.playing) {
-            sq.playing = 0;
-            if (scn.pending)                 /* stopped: the picked scene now */
-                scene_go(scn.next);
-        } else {
-            sq.start = 1;
-            sq.playing = 1;
-        }
-        hit_stop();
+    if (down >> B_PLAY & 1u)                 /* PLAY: the first step again (the tick's), a scene picked in with it */
         scr.ui_dirty |= UI_STEPS | UI_HEAD;
+    if (down >> B_OCTUP & 1u) {              /* OCT+: the other layer grabbed */
+        ui.grab ^= 1u;
+        scr.ui_dirty |= UI_ALL;
     }
     if (fxb.wait && !(btn >> B_FX & 1u)) {
         if (!fxb.used && ui.page == PG_FX)
@@ -3227,20 +3225,26 @@ static void input(void)
         if ((uint32_t)w != walk_at())
             page_to(WALK[w][0], WALK[w][1]);
     }
-    if (e[EN_ALGO])
-        touched(P_SRC);
-    if (e[EN_ALGO] && seq.held) {            /* steps held: their source locked */
-        for (s = 0; s < NSTEP; s++)
-            if (seq.held >> s & 1u)
-                pat.lk[s][P_SRC] = (uint8_t)named_at(P_SRC, named_pos(P_SRC, step_val(s, P_SRC))
-                                                                + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u));
-        seq.turned |= seq.held;
-        grow.on = 0;
-        scr.ui_dirty |= UI_ALL;
-    } else if (e[EN_ALGO]) {                 /* the source, from any page */
-        src_set(named_at(P_SRC, named_pos(P_SRC, cur_src) + (e[EN_ALGO] > 0 ? 1u : SRC_N - 1u)));
-        lane_set(P_SRC);
-        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    if (e[EN_ALGO]) {                        /* the grabbed layer's source, from any page, round the order */
+        uint32_t sp = ui.grab ? P_BSRC : P_SRC, by = e[EN_ALGO] > 0 ? 1u : SRC_N - 1u;
+        touched(sp);
+        if (seq.held) {                      /* steps held: their source locked */
+            for (s = 0; s < NSTEP; s++)
+                if (seq.held >> s & 1u)
+                    pat.lk[s][sp] = (uint8_t)named_at(sp, named_pos(sp, step_val(s, sp)) + by);
+            seq.turned |= seq.held;
+            grow.on = 0;
+            scr.ui_dirty |= UI_ALL;
+        } else {
+            if (ui.grab)
+                bsrc_set(named_at(P_BSRC, named_pos(P_BSRC, pv[P_BSRC]) + by));
+            else
+                src_set(named_at(P_SRC, named_pos(P_SRC, cur_src) + by));
+            lane_set(sp);
+            scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+        }
+        if (ui.grab && !ev[P_MIX])           /* (B not drawn: why nothing changes) */
+            say("B MIX 0");
     }
     for (k = 0; k < 4u; k++)
         if (e[EN_K1 + k])
@@ -3265,11 +3269,8 @@ void app_panic(void) {}
 void app_init(void)
 {
     uint32_t i;
-    BSRC_NAME[0] = "OFF";
     for (i = 0; i < SRC_N; i++)
         SRC_RANK[SRC_ORDER[i]] = (uint8_t)i;
-    for (i = 0; i < SRC_N; i++)
-        BSRC_NAME[i + 1u] = SRC_NAME[i];
     plat_cpu2_set(1);                        /* the one time it may start (fallback: one core if it cannot) */
     vid.held = -1;
     vid.q = VQ_MAX;
@@ -3423,7 +3424,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         if (pn < P_N && pn != P_SRC && pn != P_BSRC)
             pv[pn] = (uint8_t)clamp(atoi(b), 0, (int32_t)PDEF[pn].max);
         scr.ui_dirty |= UI_ALL;
-    } else if (!strcmp(cmd, "bsrc")) {       /* `bsrc N`: B SOURCE to N (0 OFF, else source N - 1) */
+    } else if (!strcmp(cmd, "bsrc")) {       /* `bsrc N`: B SOURCE to source N (its number) */
         bsrc_set((uint32_t)atoi(a));
         lane_set(P_BSRC);
         scr.ui_dirty |= UI_HEAD | UI_KNOBS;
@@ -3443,6 +3444,8 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.page;
     else if (!strcmp(what, "src"))
         *got = (int)cur_src;
+    else if (!strcmp(what, "grab"))          /* the layer grabbed: 0 A, 1 B */
+        *got = (int)ui.grab;
     else if (!strcmp(what, "row"))
         *got = (int)ui.row;
     else if (!strcmp(what, "fxsel"))         /* KEY EFFECTS' black key (FX_*) */

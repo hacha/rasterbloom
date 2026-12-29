@@ -732,9 +732,45 @@ static uint32_t mod_fit(uint32_t p, int32_t v)   /* a value moved (an LFO, a hit
     return (uint32_t)clamp(v, 0, n - 1);
 }
 
-static uint32_t few_n(uint32_t p)            /* p (a TARGET) has few values, the names and the hues: how many; else 0 */
+static uint32_t shown_val(uint32_t p);
+static int few_ev;                           /* few_steps' sources: the picture's (ev, while it is made: the LFOs, the
+                                              * hits), else the panel's (shown) */
+static const rb_steps_t *few_steps(uint32_t p)   /* p a source's knob counting a few steps (there): its steps; else 0 */
 {
-    return PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE ? PDEF[p].max + 1u : 0u;
+    uint32_t src;
+    if (p >= P_S1 && p <= P_S4) {
+        src = few_ev ? ev[P_SRC] : shown_val(P_SRC);
+        return src < SRC_N ? rb_steps(src, p - P_S1) : 0;
+    }
+    if (p >= P_B1 && p <= P_B4) {
+        src = few_ev ? ev[P_BSRC] : shown_val(P_BSRC);
+        return src && src <= SRC_N ? rb_steps(src - 1u, p - P_B1) : 0;
+    }
+    return 0;
+}
+
+static uint32_t few_n(uint32_t p)            /* p (a TARGET) has few values, the names, the hues, a source's knob's
+                                              * steps: how many; else 0 */
+{
+    const rb_steps_t *st;
+    if (PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE)
+        return PDEF[p].max + 1u;
+    st = few_steps(p);
+    return st ? st->n : 0u;
+}
+
+static uint32_t few_move(uint32_t p, uint32_t v0, int32_t o)   /* v0 moved o of p's few values: names and hues round;
+                                                              * a source's steps, names round, counts at their ends
+                                                              * (the step's middle) */
+{
+    const rb_steps_t *st = PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE ? 0 : few_steps(p);
+    int32_t n, i;
+    if (!st)
+        return named_at(p, mod_fit(p, (int32_t)named_pos(p, v0) + o));
+    n = (int32_t)st->n;
+    i = (int32_t)(v0 * st->n / 128u) + o;
+    i = st->name ? (i % n + n) % n : clamp(i, 0, n - 1);
+    return (2u * (uint32_t)i + 1u) * 64u / st->n;
 }
 
 static uint32_t few_n_t(uint32_t t) { return t ? few_n(t - 1u) : 0u; }   /* (a TARGET t: a parameter + 1, 0 OFF) */
@@ -743,7 +779,8 @@ static int32_t depth_of(uint32_t t, uint32_t v)   /* a DEPTH's value v for TARGE
                                                   * on few values (few_n) how many of them, as far as all of them
                                                   * (half either way: they go round) */
 {
-    int32_t d = (int32_t)v - 64, m = t ? (int32_t)few_n(t - 1u) / 2 : 0;
+    const rb_steps_t *st = t ? few_steps(t - 1u) : 0;   /* (a count's steps: not round, all of them either way) */
+    int32_t d = (int32_t)v - 64, m = st && !st->name ? (int32_t)st->n - 1 : t ? (int32_t)few_n(t - 1u) / 2 : 0;
     return m ? clamp(d, -m, m) : d;
 }
 
@@ -775,7 +812,7 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
                                                   * added) */
 {
     uint32_t l, max = PDEF[p].max, n = few_n(p);
-    int32_t v = (int32_t)named_pos(p, v0);
+    int32_t v = (int32_t)named_pos(p, v0), o = 0;
     for (l = 0; l < NLFO; l++) {
         uint32_t base = LFO_P[l], len = RATE_16[pv[base + 1u] % NRATE];
         int32_t depth = depth_of(p + 1u, pv[base + 3u]);
@@ -783,14 +820,17 @@ static uint32_t lfo_mod(uint32_t p, uint32_t v0)   /* parameter p's value v0 wit
         if (pv[base] != p + 1u || !depth)
             continue;
         w = lfo_wave(pv[base + 2u], (int32_t)(seq.b16 / len), ((float)(seq.b16 % len) + seq.bph) / (float)len, l);
-        if (n) {                             /* few values: DEPTH of them either way, each as long (all: each once) */
-            int32_t r = depth < 0 ? -depth : depth, bins = 2 * r + 1 < (int32_t)n ? 2 * r + 1 : (int32_t)n;
+        if (n) {                             /* few values: DEPTH of them either way, each as long (all: each once;
+                                              * a source's counts stop at their ends: all the way either way) */
+            const rb_steps_t *st = few_steps(p);
+            int32_t r = depth < 0 ? -depth : depth;
+            int32_t bins = 2 * r + 1 < (int32_t)n || (st && !st->name) ? 2 * r + 1 : (int32_t)n;
             int32_t i = (int32_t)(((depth < 0 ? -w : w) + 1.0f) * 0.5f * (float)bins);
-            v += (i < bins ? i : bins - 1) - r;
+            o += (i < bins ? i : bins - 1) - r;
         } else
             v += (int32_t)(w * (float)depth * (float)(max + 1u) * (1.0f / 64.0f));
     }
-    return named_at(p, mod_fit(p, v));
+    return n ? few_move(p, v0, o) : named_at(p, mod_fit(p, v));
 }
 
 static void lfo_apply(void)                  /* the LFOs over this frame's values (a TARGET once: lfo_mod adds them
@@ -819,7 +859,9 @@ static uint32_t hit_fires;                   /* (counted: the host's expect) */
 static void hit_fire(uint32_t s, uint32_t t0)   /* s: a step, or NSTEP: the base values */
 {
     uint32_t h;
+    int was = few_ev;
     hit_fires++;
+    few_ev = 1;                              /* (a DEPTH on a source's steps: the picture's) */
     for (h = 0; h < NHIT; h++) {
         uint32_t b = HIT_P[h];
 #define HV(q) (s < NSTEP ? step_val(s, q) : pv[q])
@@ -831,6 +873,7 @@ static void hit_fire(uint32_t s, uint32_t t0)   /* s: a step, or NSTEP: the base
         hit[h].t0 = t0;
         hit[h].on = hit[h].dest && hit[h].depth && dest_ok(b, hit[h].dest);
     }
+    few_ev = was;
 }
 
 static void hit_stop(void)
@@ -875,8 +918,10 @@ static void hit_apply(void)                  /* the hits over this frame's value
             o = (int32_t)(e * (float)((d < 0 ? -d : d) + 1));
             o = o > (d < 0 ? -d : d) ? (d < 0 ? -d : d) : o;
             o = d < 0 ? -o : o;
-        } else
-            o = (int32_t)(e * (float)d * (float)(PDEF[p].max + 1u) * (1.0f / 64.0f));
+            ev[p] = (uint8_t)few_move(p, ev[p], o);
+            continue;
+        }
+        o = (int32_t)(e * (float)d * (float)(PDEF[p].max + 1u) * (1.0f / 64.0f));
         ev[p] = (uint8_t)named_at(p, mod_fit(p, (int32_t)named_pos(p, ev[p]) + o));
     }
 }
@@ -1524,7 +1569,9 @@ static void ev_build(void)                   /* this frame's values: the held st
         s = fx_act >> FX_ROLL & 1u ? (int32_t)roll_step : seq.pass ? (int32_t)seq.step : -1;
     for (p = 0; p < P_N; p++)
         ev[p] = s < 0 ? pv[p] : (uint8_t)step_val((uint32_t)s, p);
+    few_ev = 1;
     lfo_apply();
+    few_ev = 0;
 }
 
 static uint32_t pic_t3, pics;                /* the last picture's time (thirds of a ms); pictures made */
@@ -1544,7 +1591,9 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
             hit_fire(sq.playing ? roll_step : NSTEP, plat_ms());
         }
     }
+    few_ev = 1;
     hit_apply();
+    few_ev = 0;
     hue_acc += dt * ((float)ev[P_CYCLE] - 64.0f) * (6.0f / 64.0f);   /* up to 6 hues a second either way */
     while (hue_acc >= 16.0f)
         hue_acc -= 16.0f;

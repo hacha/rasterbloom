@@ -1916,7 +1916,8 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
 
 /* a row of the picture through POLAR and EDGE: each pixel where it comes from (round the ring: the angle across, the
- * distance up from the foot; some of the way: as much of the way), then through the axes' maps; its outline the
+ * distance up from the foot; across it down the right side and back up the left, mirrored, so no seam; some of the
+ * way: as much of the way), then through the axes' maps; its outline the
  * difference from the pixels right of it and under it there, the brighter one's hue */
 static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
 {
@@ -1930,7 +1931,9 @@ static void post_line(uint32_t y, const uint8_t *cm, uint8_t *line)
             uint32_t h = x >= CX, i = h ? x - CX : CX - 1u - x, pr = rr[i] * PO_KV >> 16;
             int32_t sg = (h != 0u) == (lower != 0u) ? 1 : -1;
             uint32_t ang = ((h ? 0u : 32768u) + (uint32_t)(sg * (int32_t)ra[i]) + 16384u) & 0xFFFFu;   /* (0 up) */
-            int32_t pu = (int32_t)(ang * FB_W >> 16), pv = (int32_t)FB_H - 1 - (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
+            uint32_t half = ang < 32768u ? ang : 65535u - ang;   /* (across the picture down the right, back up the
+                                              * left: its two edges never meet) */
+            int32_t pu = (int32_t)(half * FB_W >> 15), pv = (int32_t)FB_H - 1 - (int32_t)(pr > FB_H - 1u ? FB_H - 1u : pr);
             u += (pu - u) * pa / 128;
             v += (pv - v) * pa / 128;
         }

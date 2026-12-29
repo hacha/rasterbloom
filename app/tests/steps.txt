@@ -113,3 +113,46 @@ src 33
 wait 50
 set 8 40
 expect lk3_8 48
+# an LFO's DEPTH on a source's knob with a few steps counts them: a name's round (GATES FORM: as far as 2 either way, all
+# four met, OCTAGON (112) the one below TRIANGLE; each step's middle), a count's to its ends (RIBBON COUNT: as far as 3)
+src 7
+set 8 0
+set 24 9
+set 25 0
+set 27 66
+wait 50
+wait 37
+expect e8 48
+wait 37
+expect e8 80
+wait 37
+expect e8 16
+wait 37
+expect e8 48
+wait 37
+expect e8 80
+wait 37
+expect e8 80
+wait 37
+expect e8 48
+wait 37
+expect e8 48
+wait 37
+expect e8 80
+wait 37
+expect e8 112
+set 27 64
+tap LFO
+wait 50
+turn K4 10
+wait 50
+expect p27 66
+src 33
+set 8 16
+set 27 64
+wait 50
+turn K4 10
+wait 50
+expect p27 67
+set 24 0
+set 27 64

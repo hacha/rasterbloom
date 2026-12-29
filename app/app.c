@@ -1947,11 +1947,21 @@ static uint32_t head_layers(uint32_t *a, uint32_t *b, uint32_t *q)   /* what the
 #define BADGE_FONT FONT_T
 #define BADGE_H 10
 #define BADGE_PAD 2
-#define BADGE_GAP 4
-static const uint8_t HEAD_CUT[] = {99, 6, 5, 4, 3, 2, 0};
+#define BADGE_GAP 3                          /* (the box to its name) */
+#define LAYER_GAP 6                          /* (A's name to B's box) */
 static int32_t badge_w(uint32_t ly)
 {
     return (int32_t)text_w(&BADGE_FONT, ly ? "B" : "A") + 2 * BADGE_PAD;
+}
+
+static int32_t name_w(const char *nm, uint32_t n)   /* the first n letters' width (0: none, nor the gap before) */
+{
+    char t[16];
+    uint32_t j;
+    for (j = 0; nm[j] && j < n && j < sizeof t - 1u; j++)
+        t[j] = nm[j];
+    t[j] = 0;
+    return j ? BADGE_GAP + (int32_t)text_w(&FONT_XS, t) : 0;
 }
 
 static uint64_t head_drawn = ~0ull;          /* what the header last drew (head_key) */
@@ -1975,7 +1985,8 @@ static void ui_draw(uint32_t part)
                                               * for them); the scenes; at the right a word (first: the rest keeps
                                               * left of it, the layers' names shorter, SCENE gone, the numbers) */
         int32_t st = show_step(), x = 4, cx[2], ce[2], xr = 240, xl;
-        uint32_t a, b, q, lit = head_layers(&a, &b, &q), cut, ly, lim = 99u;
+        uint32_t a, b, q, lit = head_layers(&a, &b, &q), ly, lim[2];
+        const char *nm[2];
         char r[96], *pr = r;
         head_drawn = head_key();
         cv_begin(240, 18, C_BLACK);
@@ -2013,7 +2024,7 @@ static void ui_draw(uint32_t part)
         if (fx_held) {                       /* the effects on, ending where the scenes begin; too many: the first
                                               * ones and +n (room left for the layers' letters) */
             uint32_t i, n = 0, k, fl[FX_N];
-            int32_t room = xl - x - badge_w(0) - badge_w(1) - 7 - 8, w = 0, ex;
+            int32_t room = xl - x - badge_w(0) - badge_w(1) - LAYER_GAP - 8, w = 0, ex;
             for (i = 0; i < FX_N; i++)
                 if (fx_held >> i & 1u)
                     fl[n++] = i;
@@ -2038,23 +2049,24 @@ static void ui_draw(uint32_t part)
                 cv_text(ex, 3, &FONT_XS, t, C_WHITE);
             xl -= w + 8;
         }
-        for (cut = 0; cut < sizeof HEAD_CUT; cut++) {   /* the names whole; six letters .. two; the letters alone */
-            int32_t w = 0;
-            lim = HEAD_CUT[cut];
-            for (ly = 0; ly < 2u; ly++) {
-                const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
-                uint32_t j;
-                p = t;
-                for (j = 0; nm[j] && j < lim; j++)
-                    *p++ = nm[j];
-                *p = 0;
-                w += badge_w(ly) + (lim ? BADGE_GAP + (int32_t)text_w(&FONT_XS, t) : 0) + (ly ? 0 : 7);
-            }
-            if (x + w <= xl)
+        nm[0] = SRC_NAME[a];                 /* the names whole; else a letter off the wider one at a time, to two
+                                              * letters each; then the letters alone */
+        nm[1] = b ? SRC_NAME[b - 1u] : "OFF";
+        for (ly = 0; ly < 2u; ly++)
+            for (lim[ly] = 0; nm[ly][lim[ly]]; lim[ly]++)
+                ;
+        for (;;) {
+            int32_t w0 = name_w(nm[0], lim[0]), w1 = name_w(nm[1], lim[1]);
+            if (x + badge_w(0) + badge_w(1) + LAYER_GAP + w0 + w1 <= xl || (!lim[0] && !lim[1]))
                 break;
+            if (lim[0] <= 2u && lim[1] <= 2u)
+                lim[0] = lim[1] = 0;
+            else if (lim[1] > 2u && (lim[0] <= 2u || w1 > w0))
+                lim[1]--;
+            else
+                lim[0]--;
         }
         for (ly = 0; ly < 2u; ly++) {        /* its letter in a box (filled; B not drawn: framed), then its name */
-            const char *nm = ly ? (b ? SRC_NAME[b - 1u] : "OFF") : SRC_NAME[a];
             uint32_t j, hl = lit >> ly & 1u, off = ly && !q;
             uint16_t c = off ? C_DIM : st >= 0 ? C_HI : hl ? C_WHITE : C_GRAY;
             int32_t bw = badge_w(ly);
@@ -2068,15 +2080,15 @@ static void ui_draw(uint32_t part)
                 cv_rect(x, BADGE_Y, bw, BADGE_H, c);
             cv_text(x + BADGE_PAD, BADGE_TY, &BADGE_FONT, ly ? "B" : "A", off ? c : C_BLACK);
             x += bw;
-            if (lim) {
+            if (lim[ly]) {
                 p = t;
-                for (j = 0; nm[j] && j < lim; j++)
-                    *p++ = nm[j];
+                for (j = 0; nm[ly][j] && j < lim[ly]; j++)
+                    *p++ = nm[ly][j];
                 *p = 0;
                 x = cv_text(x + BADGE_GAP, 3, &FONT_XS, t, c);
             }
             ce[ly] = x;
-            x += 7;
+            x += LAYER_GAP;
         }
         if (lit) {                           /* what is touched: under it (both: one line, the two together) */
             int32_t x0 = lit & LY_A ? cx[0] : cx[1], x1 = lit & LY_B ? ce[1] : ce[0];

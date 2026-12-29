@@ -111,7 +111,7 @@ While you hold a step, the values it has locked are bright and show how far they
 
 The knob's bar shows the step's value, and on a knob with a difference, a thin grey tick marks the base. Values that aren't locked are dim and show the base.
 
-![A held step: the header shows a framed 11, A and B with their names shortened to SOLI and WAVE, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
+![A held step: the header shows a framed 11, A SOLID and B with its name shortened to WAVE, and SCENE with 1 to 8, HUE +5 and FEEDBACK −20 are bright, the FEEDBACK bar has a thin tick to the right of its filled part marking the base, and SPEED 64 and MIX 0 are dim](img/screen-step.png "Holding a step shows its locks")
 
 ### At power-on
 

@@ -120,3 +120,16 @@ reboot
 wait 300
 expect p25 7
 expect p29 3
+# a scene stored as now: LFO 3's TARGET and RATE (32 BARS) come back (changed again after the SAVE, not kept)
+set 57 3
+set 58 35
+oldscenes 0
+press SAVE
+wait 1100
+release SAVE
+set 57 0
+set 58 11
+reboot
+wait 300
+expect p57 3
+expect p58 35

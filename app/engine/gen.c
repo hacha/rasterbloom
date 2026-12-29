@@ -1584,7 +1584,7 @@ static void maze_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 
 /* ----------------------------------------------------------------- polar --- */
 /* a quarter of the picture's pixels (their centres lie even about the middle), each one's angle from across towards
- * down (65536 a turn: 0..16383 here) and its distance (1/16 pixels): KALEIDO, SPIRAL. The other quarters by mirror */
+ * down (65536 a turn: 0..16383 here) and its distance (1/16 pixels): SPIRAL. The other quarters by mirror */
 #define PQ_W (FB_W / 2u)
 #define PQ_H (FB_H / 2u)
 static uint16_t pq_ang[PQ_H][PQ_W] PLAT_POOL, pq_r[PQ_H][PQ_W] PLAT_POOL;

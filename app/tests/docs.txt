@@ -89,9 +89,6 @@ wait 200
 expect page 6
 shot screen-settings.png
 tap GLO
-tap PLAY
-wait 20
-expect playing 0
 # the other pages, each from a fresh start
 # SOURCE: the hills, raised
 reboot
@@ -115,7 +112,7 @@ src 3
 wait 200
 expect src 3
 tap REC
-bsrc 5
+bsrc 4
 wait 240
 wait 20
 turn K3 1
@@ -123,10 +120,21 @@ wait 20
 turn K4 100
 wait 1500
 expect page 9
-expect p38 5
+expect p38 4
 expect p43 1
 expect p44 100
 shot screen-layer.png
+# B grabbed (OCT+): SOURCE, the GRID's four; its letter orange in the header
+tap OCT+
+tap SEL
+turn K2 20
+wait 1500
+expect grab 1
+expect page 1
+shot screen-grab.png
+# (A again: a simulated restart keeps the grab)
+tap OCT+
+expect grab 0
 # COLOUR: PLASMA in EMBER
 reboot
 src 1
@@ -232,7 +240,6 @@ expect page 4
 expect p49 2
 expect e17 120
 shot screen-hit.png
-tap PLAY
 # SEQUENCE: a shorter pattern, with swing
 reboot
 wait 300
@@ -263,7 +270,6 @@ wait 2300
 expect page 5
 expect p22 11
 shot screen-sequence.png
-tap PLAY
 # LFO: LFO 1 on ROTATE over the trails
 reboot
 wait 300
@@ -309,7 +315,6 @@ wait 4300
 expect page 8
 expect grown 1
 shot screen-growth.png
-tap PLAY
 # a scene waiting: two stored, playing, the second picked (its number on the blink)
 reboot
 wait 300
@@ -340,16 +345,17 @@ press SAVE
 wait 100
 release SAVE
 turn PRESET -1
-wait 400
+wait 50
+tap PLAY
+wait 50
 expect scene 0
 tap PLAY
 wait 600
 turn PRESET 1
-wait 900
+wait 700
 expect next 1
 expect scene 0
 shot screen-scene-waiting.png
-tap PLAY
 # FPS and LOAD on, with a device's numbers (the host has none)
 reboot
 wait 300
@@ -385,6 +391,13 @@ wait 300
 tap HOME
 wait 20
 expect src 4
+# its steps off: nothing hits over the pictures
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+wait 20
+expect trig 0
 tap EDIT
 turn K1 -1
 wait 20

@@ -50,13 +50,14 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
-    P_SPARE,                                 /* (a spare, 0 in every scene: POLAR at the end, so that the scenes from
-                                              * before it bring it in off, 0 here being its far end) */
+    P_WIPE,                                  /* how B comes in over the picture as MIX goes up (WP_*: 0 FADE, even; the
+                                              * scenes from before it had 0 here) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
     P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH,   /* HIT 3 (as 1 and 2; and from here a DEPTH on a few values counts
                                               * them) */
     P_POLAR,                                 /* EFFECTS' fourth on its third row (64 off) */
+    P_SOFT,                                  /* WIPE's edge: hard .. soft */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -110,8 +111,10 @@ static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
 static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4", "1/2", "1/1"};
 static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 1/32s) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
+static const char *const WIPE_NAME[WP_N] = {"FADE", "SIDE", "DOWN", "IRIS", "BLINDS", "DISSOLVE"};
 
 #define LAYER_B "\001"                       /* (a name's start: layer B's, its B boxed, lb_text) */
+#define LAYER_A "\002"                       /* (and A's: its source's knobs) */
 static const pdef_t PDEF[P_NALL] = {
     [P_SPEED] = {"SPEED", 127, 64, PK_NUM, 0, 0, 1},
     [P_PALETTE] = {"PALETTE", NPAL - 1u, 0, PK_ENUM, PAL_NAME, 0, 1},
@@ -168,7 +171,8 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
-    [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
+    [P_WIPE] = {"WIPE", WP_N - 1u, WP_FADE, PK_ENUM, WIPE_NAME, 0, 1},
+    [P_SOFT] = {"SOFT", 127, 40, PK_NUM, 0, 0, 1},
     [P_POLAR] = {"POLAR", 127, 64, PK_CENTER, 0, 0, 1},   /* (under 0: inside out) */
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
@@ -272,8 +276,9 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                 {P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
-    [PG_LAYER] = {{P_NONE, P_BHUE, P_BLEND, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (MIX where HOME has it;
-                                              * B's source and knobs: ALGORITHM and SOURCE, B grabbed) */
+    [PG_LAYER] = {{P_MIX, P_BLEND, P_WIPE, P_SOFT}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (how B lies on A; B's
+                                              * source and knobs: ALGORITHM and SOURCE, B grabbed; its colours:
+                                              * COLOUR's second row) */
 };
 static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 3, 2, 3, 1, 1, 3, 2, 1};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
@@ -1653,6 +1658,8 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         f.sp_b[k] = ev[P_B1 + k];
     f.blend = ev[P_BLEND];
     f.mix = ev[P_MIX];
+    f.wipe = ev[P_WIPE];
+    f.soft = ev[P_SOFT];
     f.hue_b = ev[P_BHUE];
     f.split = split_bp != 0u;
     f.shake_x = f.shake_y = 0;
@@ -2022,8 +2029,10 @@ static const char *pname(uint32_t p)         /* a knob's name: the (shown) sourc
     return PDEF[p].name;
 }
 
-static void put_pname(char **q, uint32_t p)  /* the name, layer B's knobs marked */
+static void put_pname(char **q, uint32_t p)  /* the name, the sources' knobs marked with their layer */
 {
+    if (p >= P_S1 && p <= P_S4)
+        put_str(q, LAYER_A);
     if (p >= P_B1 && p <= P_B4)
         put_str(q, LAYER_B);
     put_str(q, pname(p));
@@ -2113,11 +2122,11 @@ static int32_t badge_draw(int32_t x, int32_t y, const felucca_font_t *f, const c
     return badge_box(x, y, f, l, c, c == C_DIM);
 }
 
-/* cv_text, a LAYER_B at the start boxed */
+/* cv_text, a LAYER_B or LAYER_A at the start boxed */
 static int32_t lb_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
-    if (s[0] == LAYER_B[0]) {
-        x = badge_draw(x, y, f, "B", c) + BADGE_GAP;
+    if (s[0] == LAYER_B[0] || s[0] == LAYER_A[0]) {
+        x = badge_draw(x, y, f, s[0] == LAYER_B[0] ? "B" : "A", c) + BADGE_GAP;
         s++;
     }
     return cv_text(x, y, f, s, c);
@@ -2125,7 +2134,9 @@ static int32_t lb_text(int32_t x, int32_t y, const felucca_font_t *f, const char
 
 static int32_t lb_w(const felucca_font_t *f, const char *s)
 {
-    return s[0] == LAYER_B[0] ? badge_w(f, "B") + BADGE_GAP + (int32_t)text_w(f, s + 1) : (int32_t)text_w(f, s);
+    return s[0] == LAYER_B[0] || s[0] == LAYER_A[0]
+               ? badge_w(f, s[0] == LAYER_B[0] ? "B" : "A") + BADGE_GAP + (int32_t)text_w(f, s + 1)
+               : (int32_t)text_w(f, s);
 }
 
 /* KEY EFFECTS: the black keys as they lie on the keyboard (3 2 3 2 1, over the steps: a white key 15 dots), each a
@@ -2176,10 +2187,33 @@ static void draw_keys(void)
  * over, trails plain to see: as the rest). Lit all the same where something raises it: a lock on another step (no step
  * held), an LFO's or a HIT's TARGET */
 #define FB_LIT 64u
+static int wipe_used(void)
+{
+    uint32_t i, s;
+    int32_t st = show_step();
+    if (shown_val(P_WIPE))
+        return 1;
+    for (i = 0; i < NLFO; i++)
+        if (pv[LFO_P[i]] == P_WIPE + 1u)
+            return 1;
+    for (s = 0; s < NSTEP; s++) {
+        if (st >= 0 && s != (uint32_t)st)
+            continue;
+        if (st < 0 && pat.lk[s][P_WIPE] != NO_LOCK && step_val(s, P_WIPE))
+            return 1;
+        for (i = 0; i < NHIT; i++)
+            if (step_val(s, HIT_P[i]) == P_WIPE + 1u)
+                return 1;
+    }
+    return 0;
+}
+
 static uint32_t fb_level(uint32_t p)
 {
     uint32_t i, s, v;
     int32_t st = show_step();
+    if (p == P_SOFT)                         /* SOFT: lit with a WIPE but FADE (shown, an LFO's or a HIT's, a lock) */
+        return wipe_used() ? FB_LIT : 0u;
     if (p != P_ZOOM && p != P_ROT && p != P_TRAIL)
         return FB_LIT;
     v = shown_val(P_FB);
@@ -2297,7 +2331,8 @@ static uint32_t layers_of(uint32_t p)        /* the layers a parameter acts on (
 {
     if (p == P_SRC || (p >= P_S1 && p <= P_S4))
         return LY_A;
-    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_BHUE || p == P_BPAL)
+    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_WIPE || p == P_SOFT
+        || p == P_BHUE || p == P_BPAL)
         return LY_B;
     return PDEF[p].lock && p != P_CHANCE ? LY_A | LY_B : 0u;
 }
@@ -2841,18 +2876,24 @@ static struct {
     int32_t dir;
 } pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
-/* The TARGETs' order (a parameter + 1; 0 OFF): by number, but HIT 3's after HIT 2's (B PALETTE still the last) */
+/* The TARGETs' order (a parameter + 1; 0 OFF): by number, but WIPE and SOFT after MIX, HIT 3's after HIT 2's (B
+ * PALETTE still the last) */
 static uint8_t dest_ord[P_N], dest_inv[P_N];   /* the TARGETs' order (parameters), each one's place in it */
 
 static void dest_order(void)                 /* by number, but HIT 3's after HIT 2's, B PALETTE the last */
 {
     uint32_t n = 0, p;
-    for (p = 0; p <= P_H2DEPTH; p++)
+    for (p = 0; p <= P_H2DEPTH; p++) {
         dest_ord[n++] = (uint8_t)p;
+        if (p == P_MIX) {                    /* (LAYER's together) */
+            dest_ord[n++] = P_WIPE;
+            dest_ord[n++] = P_SOFT;
+        }
+    }
     for (p = P_H3DEST; p <= P_H3DEPTH; p++)
         dest_ord[n++] = (uint8_t)p;
     for (p = P_H2DEPTH + 1u; p < P_N; p++)
-        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL)
+        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL && p != P_WIPE && p != P_SOFT)
             dest_ord[n++] = (uint8_t)p;
     dest_ord[n++] = P_BPAL;
     for (p = 0; p < P_N; p++)
@@ -3454,6 +3495,8 @@ int app_expect(const char *what, int *got)
         *got = (int)fx_latch;
     else if (!strcmp(what, "fblevel"))       /* ZOOM, ROTATE, TRAIL HUE: how bright (0 darkest .. 64 as the rest) */
         *got = (int)fb_level(P_ZOOM);
+    else if (!strcmp(what, "softlevel"))     /* SOFT: 0 dark (WIPE FADE), 64 lit */
+        *got = (int)fb_level(P_SOFT);
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')

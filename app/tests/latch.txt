@@ -111,3 +111,26 @@ expect fxlatch 0
 expect hitn 19
 wait 1000
 expect hitn 19
+# FX and a black key in the same moment, on EFFECTS: kept on, the row stays
+tap HOME
+wait 50
+tap FX
+wait 50
+expect page 2
+expect row 0
+press FX
+key b8 down
+wait 50
+key b8 up
+release FX
+wait 50
+expect fxlatch 256
+expect row 0
+press FX
+key b8 down
+wait 50
+key b8 up
+release FX
+wait 50
+expect fxlatch 0
+expect row 0

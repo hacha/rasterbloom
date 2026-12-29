@@ -66,3 +66,34 @@ set 42 0
 turn K4 1
 wait 50
 expect p42 32
+# a count's lock: steps from the base's, also where the steps are uneven (MANDALA POINTS, ten)
+tap SEL
+wait 50
+src 29
+wait 50
+set 8 52
+key w1 down
+wait 400
+turn K4 1
+wait 50
+expect lk1_8 64
+expect ofs1_8 1
+key w1 up
+wait 50
+set 8 13
+wait 50
+expect lk1_8 26
+# a name's lock: the one chosen, whatever the base (GATES FORM)
+src 7
+wait 50
+set 8 0
+key w2 down
+wait 400
+turn K4 2
+wait 50
+expect lk2_8 64
+key w2 up
+wait 50
+set 8 96
+wait 50
+expect lk2_8 64

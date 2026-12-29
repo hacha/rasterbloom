@@ -505,8 +505,51 @@ static int lk_ok(uint32_t p, uint32_t l)     /* a stored lock that can be */
 }
 
 static uint32_t step_base(uint32_t s, uint32_t p) { return base_of(pv, sv, svb, pat.lk[s], p); }
-static uint32_t step_val(uint32_t s, uint32_t p) { return lk_over(p, step_base(s, p), pat.lk[s][p]); }
-static void step_lock(uint32_t s, uint32_t p, int32_t v) { pat.lk[s][p] = lk_make(p, step_base(s, p), v); }
+static uint32_t step_val(uint32_t s, uint32_t p);
+/* a source's knob counting a few steps (rb_steps): its steps there, at step s (-1: the pattern's own); else 0 */
+static const rb_steps_t *steps_at(uint32_t p, int32_t s)
+{
+    uint32_t src;
+    if (p >= P_S1 && p <= P_S4) {
+        src = s < 0 ? pv[P_SRC] : step_val((uint32_t)s, P_SRC);
+        return rb_steps(src, p - P_S1);
+    }
+    if (p >= P_B1 && p <= P_B4) {
+        src = s < 0 ? pv[P_BSRC] : step_val((uint32_t)s, P_BSRC);
+        return src ? rb_steps(src - 1u, p - P_B1) : 0;
+    }
+    return 0;
+}
+
+static uint32_t step_rep(const rb_steps_t *st, uint32_t v, int32_t d)   /* v moved d steps: the value of its step */
+{
+    int32_t i = clamp((int32_t)(v * st->n / 128u) + d, 0, (int32_t)st->n - 1);
+    return ((uint32_t)i * 128u + st->n - 1u) / st->n;
+}
+
+/* A lock on a source's knob counting a few steps counts them: a name's, the one chosen (as the names'); a count's,
+ * how many steps from its base's (stored LK_ZERO + 1 + the step; LK_ZERO + the steps) */
+static uint32_t step_val(uint32_t s, uint32_t p)
+{
+    uint32_t base = step_base(s, p), l = pat.lk[s][p];
+    const rb_steps_t *st = l != NO_LOCK ? steps_at(p, (int32_t)s) : 0;
+    if (st && st->name)
+        return step_rep(st, 0u, (int32_t)l - LK_ZERO - 1);
+    if (st)
+        return step_rep(st, base, (int32_t)l - LK_ZERO);
+    return lk_over(p, base, l);
+}
+
+static void step_lock(uint32_t s, uint32_t p, int32_t v)
+{
+    const rb_steps_t *st = steps_at(p, (int32_t)s);
+    if (st) {
+        int32_t i = clamp(v, 0, 127) * (int32_t)st->n / 128, b = (int32_t)(step_base(s, p) * st->n / 128u);
+        pat.lk[s][p] = (uint8_t)(st->name ? LK_ZERO + 1 + i : i != b ? LK_ZERO + i - b : (int32_t)NO_LOCK);
+        return;
+    }
+    pat.lk[s][p] = lk_make(p, step_base(s, p), v);
+}
 
 static void step_nudge(uint32_t s, uint32_t p, int32_t d)   /* step s's lock of p moved by d: its offset, as the panel
                                                               * shows it (beyond an end too; 0: no lock); a name's:
@@ -1926,27 +1969,6 @@ static void put_pname(char **q, uint32_t p)  /* the name, layer B's knobs marked
     put_str(q, pname(p));
 }
 
-/* a source's knob counting a few steps (rb_steps): its steps there, at step s (-1: the pattern's own); else 0 */
-static const rb_steps_t *steps_at(uint32_t p, int32_t s)
-{
-    uint32_t src;
-    if (p >= P_S1 && p <= P_S4) {
-        src = s < 0 ? pv[P_SRC] : step_val((uint32_t)s, P_SRC);
-        return rb_steps(src, p - P_S1);
-    }
-    if (p >= P_B1 && p <= P_B4) {
-        src = s < 0 ? pv[P_BSRC] : step_val((uint32_t)s, P_BSRC);
-        return src ? rb_steps(src - 1u, p - P_B1) : 0;
-    }
-    return 0;
-}
-
-static uint32_t step_rep(const rb_steps_t *st, uint32_t v, int32_t d)   /* v moved d steps: the value of its step */
-{
-    int32_t i = clamp((int32_t)(v * st->n / 128u) + d, 0, (int32_t)st->n - 1);
-    return ((uint32_t)i * 128u + st->n - 1u) / st->n;
-}
-
 static void pvalue(char *t, uint32_t p)
 {
     char *q = t;
@@ -2416,7 +2438,9 @@ static void ui_draw(uint32_t part)
                                               * value, a tick at the base), the rest as the base, dim */
                 int32_t st = show_step();
                 int lockable = PDEF[pp].lock, locked = st >= 0 && lockable && pat.lk[st][pp] != NO_LOCK;
-                int ofs = locked && lk_rel(pp);
+                const rb_steps_t *sp = locked ? steps_at(pp, st) : 0;   /* (a few steps: a name's lock the
+                                              * name, a count's the steps) */
+                int ofs = locked && lk_rel(pp) && !(sp && sp->name);
                 uint16_t vc = st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE;
                 p = t;
                 put_pname(&p, pp);
@@ -2971,6 +2995,11 @@ static void input(void)
                                               * a key going home) */
         seq.turned |= seq.held;
     step_keys();
+    if (down >> B_FX & 1u) {                 /* FX on its page: the next row when let go (FX held, a black key
+                                              * pressed: kept on, no row) */
+        fxb.wait = ui.page == PG_FX;
+        fxb.used = 0;
+    }
     k = fx_keys();
     {                                        /* the black keys */
         uint32_t on = k, nd = on & ~fx_held, act;
@@ -3062,11 +3091,7 @@ static void input(void)
         hit_stop();
         scr.ui_dirty |= UI_STEPS | UI_HEAD;
     }
-    if ((down >> B_FX & 1u) && ui.page == PG_FX) {   /* FX on its page: the next row when let go (FX held, a black key
-                                              * pressed: kept on, no row) */
-        fxb.wait = 1;
-        fxb.used = 0;
-    } else if (fxb.wait && !(btn >> B_FX & 1u)) {
+    if (fxb.wait && !(btn >> B_FX & 1u)) {
         if (!fxb.used && ui.page == PG_FX)
             page_go(PG_FX);
         fxb.wait = 0;

@@ -222,7 +222,7 @@ Turn ALGORITHM to pick a source. Each source remembers its own four knobs, which
 
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
 
-Some source knobs have only a few choices, such as how many or which shape. These move one choice per click, also while you hold a step. When you aren't holding a step, the screen shows the number or the name.
+Some source knobs have only a few choices, such as how many or which shape. These move one choice per click, also while you hold a step, and the screen shows the number or the name. On a held step, a lock on a number shows how many choices away it is, such as +1 (see 8. Steps and hits).
 
 The sources fall into four kinds by how they look.
 
@@ -523,7 +523,7 @@ To clear a step's locks, hold HOME and press its white key. Keep HOME held and p
 
 These key presses don't turn steps on or off, and don't count as holding a step. Since you press HOME, the panel moves to the HOME page. If you hold a step first and then press HOME, you only go to HOME, and no locks are cleared.
 
-Settings you pick by name, such as ALGORITHM (the main source), B SOURCE, PALETTE, B PALETTE, TILE, BLEND and a HIT's TARGET and SHAPE, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
+Settings you pick by name, such as ALGORITHM (the main source), B SOURCE, PALETTE, B PALETTE, TILE, BLEND, a HIT's TARGET and SHAPE and a source's FORM, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
 
 On a step with its own source, locked with ALGORITHM, the differences on the four SOURCE knobs start from that source's own knob values. B's knobs on a step with its own B SOURCE work the same way.
 

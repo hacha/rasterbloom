@@ -619,7 +619,7 @@ When AUTO moves to the next scene, whatever growth changed is dropped, and the n
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
 
-![The GROWTH page while playing: bands of waves, steps 4 and 11 newly on beside the ones tapped in, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
+![The GROWTH page while playing: bands of waves, steps 4 and 15 newly on beside the ones tapped in, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
 
 A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 

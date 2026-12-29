@@ -549,7 +549,7 @@ A step with locks shows a dot under it, and its locks apply even if the step is 
 
 You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the sources and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as its source or MIX, and all twelve values of HIT 1 to 3. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
 
-Scenes saved by earlier versions load with the same picture, except that their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
+Scenes saved by earlier versions load with the same picture, except for layer B's source, which may come back as a different one, and their hits, which become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
@@ -582,7 +582,7 @@ Press LFO again, or turn SELECT, to move between the rows. The line above the kn
 
 | Parameter | What it does |
 | --- | --- |
-| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself, CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's own knobs are listed with a boxed B in front. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
+| TARGET | What it moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), CHANCE, PUNCH, FLASH, or a HIT's DECAY, SHAPE or DEPTH (not a HIT's TARGET). B's source and its four knobs are listed with a boxed B in front. A HIT's are listed with its number, such as H1 DECAY or H3 DEPTH. |
 | RATE | How long one cycle takes: 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1 BAR, or 2, 3, 4, 6, 8, 12, 16, 24 or 32 BARS. LFO 1 starts at 1 BAR, LFO 2 at 4 BARS and LFO 3 at 8 BARS. |
 | SHAPE | SINE, TRIANGLE, RAMP, SQUARE, RANDOM, DRIFT (wanders smoothly). The knob draws the motion as a small curve (for RANDOM and DRIFT, just an example), upside down when DEPTH is below 0. |
 | DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name and for HUE and B HUE, it counts places instead: 1 swings one either side, up to all of them. With TRIANGLE or RAMP, each one shows for the same time. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |
@@ -637,7 +637,7 @@ When AUTO moves to the next scene, whatever growth changed is dropped, and the n
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
 
-![The GROWTH page while playing: bands of waves, steps 4 and 15 newly on beside the ones tapped in, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
+![The GROWTH page while playing: bands of waves, step 16 newly on beside the ones tapped in, dots under a few steps, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
 
 A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 

@@ -549,7 +549,7 @@ ALGORITHM で独自のソースをロックしたステップでは、SOURCE の
 
 ロックできるのは、HOME、SOURCE、LAYER、EFFECTS、COLOUR、HIT の各ページの値と、ソース、CHANCE（10. シーン、成長、AUTO）です。B のソースや MIX などレイヤー B のすべてと、HIT 1〜3 の 12 の値も含まれます。テンポ、長さ、スウィング、RATE、AUTO、ORDER、LFO、KEY EFFECTS、そのほかの成長の設定はロックできません。どのステップも同じ長さで進みます。
 
-前のバージョンで保存したシーンは、同じ映像で読み込まれますが、ヒットだけは HIT 1 と HIT 2 に移り、前に近い反応になります。そのロックは、読み込んだあとはずれとして働きます。
+前のバージョンで保存したシーンは、同じ映像で読み込まれますが、例外が 2 つあります。レイヤー B のソースは別のものになることがあり、ヒットは HIT 1 と HIT 2 に移って前に近い反応になります。そのロックは、読み込んだあとはずれとして働きます。
 
 ### テンポと並び
 
@@ -582,7 +582,7 @@ LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの
 
 | パラメーター | 働き |
 | --- | --- |
-| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B の 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
+| TARGET | 動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。B のソースと 4 つのノブは、四角で囲んだ B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ |
 | RATE | 1 周期の長さ。1/16、1/8、3/16、1/4、3/8、1/2、3/4、1 BAR、または 2、3、4、6、8、12、16、24、32 BARS。初期値は LFO 1 が 1 BAR、LFO 2 が 4 BARS、LFO 3 が 8 BARS |
 | SHAPE | SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう）。ノブには動きが小さな曲線で描かれ（RANDOM と DRIFT は一例）、DEPTH が 0 より小さいと上下が逆になる |
 | DEPTH | 動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる |
@@ -637,7 +637,7 @@ AUTO で次のシーンに切り替わると、成長による変化は捨てら
 | EVERY | 変わる間隔。1、2、4、8、16 ループごと |
 | RETURN | 変化のとき、ステップを元の姿に戻す割合 |
 
-![再生中の GROWTH ページ。波の帯の映像の下で、打ち込んだステップに加えて 4 と 15 がオンになり、ノブは CHANCE 107、EVOLVE 64、EVERY 1 LOOP、RETURN 40](img/screen-growth.png "成長でパターンが変わってきた状態")
+![再生中の GROWTH ページ。波の帯の映像の下で、打ち込んだステップに加えて 16 がオンになり、いくつかのステップの下に点があり、ノブは CHANCE 107、EVOLVE 64、EVERY 1 LOOP、RETURN 40](img/screen-growth.png "成長でパターンが変わってきた状態")
 
 起きなかったステップは、その回はヒットもロックも働きません。変化では、ステップがオン・オフされたり、新しいロックがついたりしますが、成長がレイヤー B を変えることはありません。
 
@@ -698,7 +698,7 @@ K1、K2、K4 は右に回すと ON、左で OFF です。K3 は右で SCENE、�
 | エフェクトが消えない | かけっぱなしになっているので、FX を押さえたまま、その黒鍵を押す（7. エフェクトと色） |
 | MASTER を回しても明るさが変わらない | SETTINGS の MASTER が OFF になっていないか確かめる（11. 設定） |
 | レイヤー B が出ない | HOME の MIX を上げる |
-| ALGORITHM や SOURCE ページを操作しても映像が変わらない | ヘッダーの B の文字がオレンジなら、B をつかんでいます。MIX を上げるか、OCT+ を押して A に戻る |
+| ALGORITHM や SOURCE ページを操作しても映像が変わらない | ヘッダーの B の文字がオレンジなら、B をつかんでいる。MIX を上げるか、OCT+ を押して A に戻る |
 | カメラが一覧に出ない | データ通信できる USB ケーブルを使い、映像アプリを開き直す |
 | SETTINGS で NOT TAKEN | アプリで Rasterbloom FM-1 を選び、SETTINGS を開き直す |
 | ステップがオンにならない | ノブを回さずに、鍵を短く叩く |

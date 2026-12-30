@@ -620,7 +620,7 @@ static void waves_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 #define PL_MAX 1024u
 typedef struct {
     int16_t x[3], y[3];                      /* 1/16 pixels */
-    uint8_t c;
+    uint8_t c, ya, yb;                       /* the rows it fills: ya .. yb-1 (on the screen; none: ya = yb) */
 } ptri_t;
 static ptri_t pt[PL_MAX] PLAT_POOL;
 static uint8_t pl_key[PL_MAX] PLAT_POOL;
@@ -643,6 +643,19 @@ static void pl_add(const float *px, const float *py, uint32_t shade, uint32_t hu
         t->y[k] = (int16_t)(py[k] * 16.0f);
     }
     t->c = (uint8_t)((shade > 15u ? 15u : shade) << 4 | (hue & 15u));
+    {                                        /* (as tri_fill finds them: each part's rows skip the others) */
+        int32_t lo = t->y[0], hi = t->y[0], ya, yb;
+        for (k = 1; k < 3u; k++) {
+            lo = t->y[k] < lo ? t->y[k] : lo;
+            hi = t->y[k] > hi ? t->y[k] : hi;
+        }
+        ya = (lo + 7) >> 4;
+        yb = (hi + 7) >> 4;
+        ya = ya < 0 ? 0 : ya > (int32_t)FB_H ? (int32_t)FB_H : ya;
+        yb = yb < 0 ? 0 : yb > (int32_t)FB_H ? (int32_t)FB_H : yb;
+        t->ya = (uint8_t)(hi == lo ? 0 : ya);
+        t->yb = (uint8_t)(hi == lo ? 0 : yb);
+    }
     pl_key[pl_n++] = (uint8_t)(key > 63u ? 63u : key);
 }
 
@@ -672,6 +685,8 @@ static void poly_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     for (i = 0; i < pl_n; i++) {
         const ptri_t *p = &pt[pl_ord[i]];
         tri_t t;
+        if (p->ya >= b || p->yb <= a || p->ya >= p->yb)   /* (none of these rows) */
+            continue;
         for (k = 0; k < 3u; k++) {
             t.x[k] = p->x[k];
             t.y[k] = p->y[k];

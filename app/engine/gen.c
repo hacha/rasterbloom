@@ -1525,7 +1525,7 @@ static uint8_t cl_hue[2][CL_R][CL_C] PLAT_POOL;
 static void cells_prepare(float dt)
 {
     cel_t *T = &ce[LY];
-    float S = 40.0f - (float)SP[1] * (28.0f / 127.0f), sc = (float)SP[3] * (0.72f / 127.0f), u0, v0;
+    float S = 12.0f + (float)SP[1] * (28.0f / 127.0f), sc = (float)SP[3] * (0.72f / 127.0f), u0, v0;
     int32_t c0, r0, r, c;
     T->ou = wrap(T->ou + dt * (float)SP[0] * 0.0045f, 256.0f);
     T->ov = wrap(T->ov + dt * (float)SP[0] * 0.0028f, 256.0f);

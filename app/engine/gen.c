@@ -1472,27 +1472,38 @@ static inline int32_t ctr_v(const int32_t q[3])   /* the field (-381..381, Q8) a
     return sin_q8(q[0] + (s2 >> 2)) + sin_q8(q[1]) + s2;
 }
 
-static void contour_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+static int32_t ctr_up[2][FB_W] PLAT_POOL;    /* each part's row above (the field) */
+
+static void contour_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)   /* (not every n-th row: a part's rows
+                                              * together, so the row above is the one before, kept) */
 {
     const ctr_t *T = &ctl[LY];
-    uint32_t y, x, i;
-    for (y = first_unit(a, part, n); y < b; y += n) {
+    int32_t *up = ctr_up[part & 1u];
+    uint32_t y, x, i, y0 = a + (b - a) * part / n, y1 = a + (b - a) * (part + 1u) / n;
+    int32_t q[3];
+    if (y0 >= y1)
+        return;
+    for (i = 0; i < 3u; i++)                 /* (the row above the first: from pixel -1) */
+        q[i] = T->p[i] + ((int32_t)y0 - 1) * T->ay[i] - T->ax[i];
+    for (x = 0; x < FB_W; x++) {
+        for (i = 0; i < 3u; i++)
+            q[i] += T->ax[i];
+        up[x] = ctr_v(q);
+    }
+    for (y = y0; y < y1; y++) {
         uint8_t *o = G + y * FB_W;
-        int32_t q[3], u[3], vl;
-        for (i = 0; i < 3u; i++) {           /* (from pixel -1: the first one's left) */
+        int32_t vl;
+        for (i = 0; i < 3u; i++)             /* (from pixel -1: the first one's left) */
             q[i] = T->p[i] + (int32_t)y * T->ay[i] - T->ax[i];
-            u[i] = q[i] - T->ay[i];
-        }
         vl = ctr_v(q);
         for (x = 0; x < FB_W; x++) {
             int32_t v, vu, g;
             uint32_t w, r, d;
-            for (i = 0; i < 3u; i++) {
+            for (i = 0; i < 3u; i++)
                 q[i] += T->ax[i];
-                u[i] += T->ax[i];
-            }
             v = ctr_v(q);
-            vu = ctr_v(u);
+            vu = up[x];
+            up[x] = v;
             g = (v > vl ? v - vl : vl - v) + (v > vu ? v - vu : vu - v);   /* (how fast it moves here, a pixel) */
             vl = v;
             w = (uint32_t)(v + 384 * 256) * (uint32_t)T->L >> 8;   /* the levels (Q16) */
@@ -1518,6 +1529,8 @@ typedef struct {
                                               * squared distances' difference; the shade's fall (Q16); the first
                                               * row's square, as the frame's */
     float v0;                                /* pixel 0's square down */
+    uint8_t ns, sx[CL_C + 1], scc[CL_C];     /* the spans across of one column of squares: their first pixels (and
+                                              * the end), their columns (the same every row) */
 } cel_t;
 static cel_t ce[2];
 static int16_t cl_px[2][CL_R][CL_C] PLAT_POOL, cl_py[2][CL_R][CL_C] PLAT_POOL;   /* the points (1/16 pixels) */
@@ -1543,6 +1556,21 @@ static void cells_prepare(float dt)
     T->inv = (int32_t)(65536.0f / S);
     T->gap = (int32_t)(2.0f * S * 16.0f * ((float)SP[2] * (4.0f / 127.0f)) * 16.0f);
     T->kq = (int32_t)(12.0f * 65536.0f / (0.25f * S * S * 256.0f));   /* (3 half a square out) */
+    {
+        int32_t u = T->u0 + T->inv / 2, prev = -1;
+        uint32_t x, ns = 0;
+        for (x = 0; x < FB_W; x++, u += T->inv) {
+            c = u >> 16;
+            c = c < 1 ? 1 : c > CL_C - 2 ? CL_C - 2 : c;
+            if (c != prev) {
+                T->sx[ns] = (uint8_t)x;
+                T->scc[ns++] = (uint8_t)c;
+                prev = c;
+            }
+        }
+        T->sx[ns] = FB_W;
+        T->ns = (uint8_t)ns;
+    }
     for (r = 0; r < CL_R; r++)
         for (c = 0; c < CL_C; c++) {
             uint32_t gi = (uint32_t)(c0 + c) & 255u, gj = (uint32_t)(r0 + r) & 255u;
@@ -1558,15 +1586,21 @@ static void cells_prepare(float dt)
         }
 }
 
-static void cells_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+static void cells_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)   /* each pixel the nearest of the 9
+                                              * points round its square, as far from the next as GAP: over a span
+                                              * (one column of squares) only those that can be (a point at least GAP
+                                              * farther than the middle one at both its ends is all across it: the
+                                              * squares' difference is straight in x) */
 {
     const cel_t *T = &ce[LY];
     const int16_t(*PX)[CL_C] = cl_px[LY], (*PY)[CL_C] = cl_py[LY];
+    int32_t marg = T->gap > 0 ? T->gap : 1;
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
         uint8_t *o = G + y * FB_W;
-        int32_t r = (int32_t)(T->v0 + ((float)y + 0.5f) / T->s), y16 = (int32_t)y * 16 + 8, u = T->u0 + T->inv / 2;
+        int32_t r = (int32_t)(T->v0 + ((float)y + 0.5f) / T->s), y16 = (int32_t)y * 16 + 8;
         int32_t dy2[3][CL_C], k, c;
+        uint32_t sp;
         if (r < 1)
             r = 1;
         if (r > CL_R - 2)
@@ -1576,29 +1610,50 @@ static void cells_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                 int32_t d = PY[r - 1 + k][c] - y16;
                 dy2[k][c] = d * d;
             }
-        for (x = 0; x < FB_W; x++, u += T->inv) {
-            int32_t x16 = (int32_t)x * 16 + 8, cc = u >> 16, best = 0;
-            uint32_t d1 = 0xFFFFFFFFu, d2 = 0xFFFFFFFFu;
-            if (cc < 1)
-                cc = 1;
-            if (cc > CL_C - 2)
-                cc = CL_C - 2;
-            for (k = 0; k < 3; k++)
+        for (sp = 0; sp < T->ns; sp++) {
+            int32_t cc = T->scc[sp], X0 = (int32_t)T->sx[sp] * 16 + 8, X1 = (int32_t)T->sx[sp + 1] * 16 - 8;
+            int32_t cx[9], cd[9], e0 = PX[r][cc] - X0, e1 = PX[r][cc] - X1;
+            uint32_t R0 = (uint32_t)(e0 * e0 + dy2[1][cc]), R1 = (uint32_t)(e1 * e1 + dy2[1][cc]), m = 0, j;
+            uint8_t ch[9];
+            for (k = 0; k < 3; k++)          /* (the order kept: of two as near, the first) */
                 for (c = cc - 1; c <= cc + 1; c++) {
-                    int32_t dx = PX[r - 1 + k][c] - x16;
-                    uint32_t d = (uint32_t)(dx * dx + dy2[k][c]);
-                    if (d < d1) {
-                        d2 = d1;
-                        d1 = d;
-                        best = (r - 1 + k) * CL_C + c;
-                    } else if (d < d2)
-                        d2 = d;
+                    int32_t p = PX[r - 1 + k][c], f0 = p - X0, f1 = p - X1;
+                    if ((int32_t)((uint32_t)(f0 * f0 + dy2[k][c]) - R0) < marg ||
+                        (int32_t)((uint32_t)(f1 * f1 + dy2[k][c]) - R1) < marg) {
+                        cx[m] = p;
+                        cd[m] = dy2[k][c];
+                        ch[m++] = cl_hue[LY][r - 1 + k][c];
+                    }
                 }
-            if ((int32_t)(d2 - d1) < T->gap)
-                o[x] = 0u;
-            else {
-                int32_t s = 15 - (int32_t)(d1 * (uint32_t)T->kq >> 16);
-                o[x] = (uint8_t)((uint32_t)(s < 3 ? 3 : s) << 4 | cl_hue[LY][best / CL_C][best % CL_C]);
+            for (x = T->sx[sp]; x < T->sx[sp + 1]; x++) {
+                int32_t x16 = (int32_t)x * 16 + 8, s;
+                uint32_t d1 = 0x7FFFFFFFu, d2 = 0x7FFFFFFFu, bi = 0;   /* (one left: the second far) */
+                if (T->gap > 0) {
+                    for (j = 0; j < m; j++) {
+                        int32_t dx = cx[j] - x16;
+                        uint32_t d = (uint32_t)(dx * dx + cd[j]);
+                        if (d < d1) {
+                            d2 = d1;
+                            d1 = d;
+                            bi = j;
+                        } else if (d < d2)
+                            d2 = d;
+                    }
+                    if ((int32_t)(d2 - d1) < T->gap) {
+                        o[x] = 0u;
+                        continue;
+                    }
+                } else                       /* (GAP 0: never a gap, the nearest only) */
+                    for (j = 0; j < m; j++) {
+                        int32_t dx = cx[j] - x16;
+                        uint32_t d = (uint32_t)(dx * dx + cd[j]);
+                        if (d < d1) {
+                            d1 = d;
+                            bi = j;
+                        }
+                    }
+                s = 15 - (int32_t)(d1 * (uint32_t)T->kq >> 16);
+                o[x] = (uint8_t)((uint32_t)(s < 3 ? 3 : s) << 4 | ch[bi]);
             }
         }
     }

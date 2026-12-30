@@ -1,0 +1,69 @@
+# PLAY held stops it, at the hold (0.7 s, not when let go); stopped, PLAY plays it again from the first step at once
+# (held, it goes on). Stopped, the steps stay where they were and a stored scene comes in once PRESET rests (120 BPM:
+# 125 ms a step)
+wait 3000
+expect intro 0
+expect playing 1
+wait 600
+expect step >3
+# a short press: the first step again, still playing
+tap PLAY
+wait 30
+expect playing 1
+expect step <2
+wait 1000
+expect playing 1
+expect step >5
+# held: the first step at once, stopped at 0.7 s while still held (about step 5 by then)
+press PLAY
+wait 30
+expect step 0
+expect playing 1
+wait 550
+expect playing 1
+wait 200
+expect playing 0
+expect msg 1
+release PLAY
+wait 30
+expect playing 0
+# stopped: the step stays
+wait 1000
+expect playing 0
+expect step >3
+expect step <7
+# PLAY: plays again from the first step at once; held, it goes on playing
+press PLAY
+wait 30
+expect playing 1
+expect step 0
+wait 1000
+expect playing 1
+release PLAY
+wait 30
+expect playing 1
+expect step >5
+# a press while playing held only a moment: still playing
+press PLAY
+wait 300
+release PLAY
+wait 600
+expect playing 1
+# stopped again: a stored scene comes in once PRESET rests, without a first step
+press PLAY
+wait 800
+release PLAY
+expect playing 0
+tap SAVE
+wait 100
+expect used 1
+set 44 100
+turn PRESET 1
+wait 400
+expect scene 1
+expect p44 100
+turn PRESET -1
+wait 400
+expect scene 0
+expect p44 0
+expect playing 0

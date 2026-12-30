@@ -1,4 +1,4 @@
-# It plays from the start's end on, never stopped; PLAY: the first step again. OCT+ grabs the other layer, A or B:
+# It plays from the start's end on (PLAY held stops it: stop.txt); PLAY: the first step again. OCT+ grabs the other layer, A or B:
 # ALGO changes the grabbed one's source and SOURCE's row is its (A's, B's). p6 A's second knob, p38 B SOURCE, p39..p42 B's
 # knobs, p44 MIX (A: TUNNEL 0 at first; B: WAVES 5)
 # the start (2.8 s, nothing touched): not playing; then by itself

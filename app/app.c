@@ -22,7 +22,8 @@
  * The sequencer: 16 steps on the white keys. Tap a key: its step on or off (an on step hits: ENV). Hold keys and turn
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source). Hold HOME and press keys:
- * their steps' locks cleared. It plays from the start's end on, never stopped: PLAY takes it back to the first step;
+ * their steps' locks cleared. It plays from the start's end on: PLAY takes it back to the first step, held it stops
+ * it (at the hold), and stopped it plays it again from the first step;
  * OCT- taps the tempo; OCT+ grabs the other layer, A or B (ALGO changes its source; SOURCE shows its row).
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
@@ -309,6 +310,8 @@ static struct {
     uint32_t sel_wait, sel_t, sel_came;      /* SEL down at, not yet let go nor held long; it came to SOURCE (no row
                                               * then when let go) */
     uint32_t chg_ms;                /* any knob just turned (a step's too, ALGO): its parameter + 1, when */
+    uint32_t plays, play_wait, play_t;       /* PLAY presses seen (the tick's); one that came while playing, held
+                                              * since (at SAVE_HOLD_MS it stops it) */
 } ui;
 
 #define LANE_MS 1000u                        /* that long the step keys light only the steps that lock it */
@@ -348,6 +351,8 @@ static struct {
 } pat;
 static struct {                              /* the tick's; the main loop sets playing, start, inc, len, swing */
     volatile uint32_t playing, start, restarts;
+    volatile uint32_t stopped, plays, holds; /* stopped by PLAY held (PLAY plays it again); PLAY presses, the last one
+                                              * that came while playing (held, that one stops it) */
     volatile uint32_t step, count, t_ms;     /* the step it is on, the steps started, when the last one started */
     volatile uint32_t inc, len, swing;       /* the phase a ms (STEP_Q a 1/16), the length, the swing (0..25 %) */
     volatile uint32_t l32, l32_want, l32_now;   /* a step in 1/32s (RATE), asked for (from the next beat; l32_now: at
@@ -379,8 +384,14 @@ void app_tick(void)
         sq.tap_t[sq.tap_w & 7u] = now;
         sq.tap_w++;
     }
-    if (!sq.playing)
-        return;
+    if (!sq.playing) {
+        if (!sq.stopped || !(down >> B_PLAY & 1u))
+            return;
+        sq.stopped = 0;                      /* stopped: PLAY plays it again, from the first step (held, it goes on) */
+        sq.playing = 1;
+        sq.plays++;
+    } else if (down >> B_PLAY & 1u)
+        sq.holds = ++sq.plays;               /* (playing: held, this one stops it, the main loop's) */
     if (sq.start || (down >> B_PLAY & 1u)) {   /* the first step, now (PLAY: again) */
         sq.start = 0;
         sq.restarts++;
@@ -3417,8 +3428,24 @@ static void input(void)
         grow_back();
         scr.ui_dirty |= UI_ALL;
     }
-    if (down >> B_PLAY & 1u)                 /* PLAY: the first step again (the tick's), a scene picked in with it */
+    if (ui.plays != sq.plays) {              /* PLAY: the first step again (the tick's), a scene picked in with it */
+        ui.plays = sq.plays;
+        ui.play_wait = sq.holds == ui.plays; /* (it was playing: held, it stops) */
+        ui.play_t = plat_ms();
         scr.ui_dirty |= UI_STEPS | UI_HEAD;
+    }
+    if (ui.play_wait && !(btn >> B_PLAY & 1u))
+        ui.play_wait = 0;
+    if (ui.play_wait && plat_ms() - ui.play_t >= SAVE_HOLD_MS) {   /* PLAY held: stopped, at the hold */
+        ui.play_wait = 0;
+        sq.stopped = 1;
+        sq.playing = 0;
+        if (scn.pending)                     /* (a scene picked: now, as stopped) */
+            scene_go(scn.next);
+        hit_stop();
+        say("STOPPED");
+        scr.ui_dirty |= UI_ALL;
+    }
     if (down >> B_OCTUP & 1u) {              /* OCT+: the other layer grabbed (SOURCE: its row; the list stays) */
         ui.grab ^= 1u;
         if (ui.page == PG_SRC)

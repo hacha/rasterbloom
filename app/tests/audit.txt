@@ -2,8 +2,8 @@
 # RIPPLE, p16 SOURCE, p24..p27 LFO 1, p32 CHANCE, p47..p50 HIT 1 (TARGET DECAY SHAPE DEPTH); TARGETs (a parameter + 1):
 # A's K4 9, RIPPLE 14, CHANCE 33. e: this frame's value; hitn: the hits fired (first here: counted from the start)
 # CHANCE reads the LFOs at the step, not at the last picture: a square LFO a step long at full DEPTH is up at every
-# step's start (CHANCE 127 there), so five steps on all five hit (before: 0). The sequencer always runs (PLAY: from
-# step 1 again), so the steps go on at CHANCE 0 first; each check starts on HOME (a reboot keeps the page)
+# step's start (CHANCE 127 there), so five steps on all five hit (before: 0). The sequencer runs unless PLAY is held (PLAY:
+# from step 1 again), so the steps go on at CHANCE 0 first; each check starts on HOME (a reboot keeps the page)
 wait 300
 tap HOME
 wait 100

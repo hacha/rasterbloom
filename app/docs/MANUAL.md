@@ -190,7 +190,7 @@ The pages are listed in the order SELECT visits them.
 | HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE (SEL) | 1 (SOURCE A) | Per source | Per source | Per source | Per source |
 | SOURCE (SEL) | 2 (SOURCE B) | Per source | Per source | Per source | Per source |
-| LAYER (REC) | 1 | MIX | BLEND | FLOOR, ANGLE or SPREAD | – |
+| LAYER (REC) | 1 | MIX | BLEND | FLOOR | ANGLE, SPREAD or SHADOW |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -243,11 +243,11 @@ The sources fall into four kinds by how they look.
 | Kind | What it's like | Sources |
 | --- | --- | --- |
 | Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS, ROAD, SEA, PILLARS, SLABS, RIBBON, DEBRIS |
-| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, MOIRE, MAZE, CHECKER, DOTS |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, CONTOUR, CELLS, CHECKER, DOTS |
 | Objects | A solid form turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE, KNOT, BLOB, CUBES, HELIX |
 | Shapes | Flat figures and lines moving on a black background. | BARS, SCOPE, PULSE, LASER, SPIRAL, MANDALA, BLOCKS, CONFETTI |
 
-All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DOTS, have a black background. CITY, ROAD and SEA have a black sky, PILLARS is black beyond the pillars, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
+All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR and DOTS, have a black background. CITY, ROAD and SEA have a black sky, PILLARS is black beyond the pillars, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
 
 ### Spaces
 
@@ -284,8 +284,8 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DO
 ![Blobs with cyan, pink and yellow outlines flowing over black](img/src-plasma.png "PLASMA")
 ![Rows of wavy stripes with rainbow fringes at their edges](img/src-waves.png "WAVES")
 ![Hexagonal tiles in pastel colours on black, some turned edge-on into thin slivers](img/src-tiles.png "TILES")
-![Overlapping rings making a many-coloured interference pattern on black](img/src-moire.png "MOIRE")
-![Curving ribbons of many colours joining up across a black background](img/src-maze.png "MAZE")
+![Thin wavy lines of many colours looping across a black background like contour lines on a map](img/src-contour.png "CONTOUR")
+![Angular cells of many colours, bright in the middle, fitted together with black gaps between them](img/src-cells.png "CELLS")
 ![A tilted checkerboard of black squares and squares in purple, cyan, orange, white and green](img/src-checker.png "CHECKER")
 ![Rows of many-coloured dots of different sizes on black](img/src-dots.png "DOTS")
 
@@ -294,8 +294,8 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DO
 | PLASMA | SPEED, SCALE, WARP, BANDS | Flowing waves of colour. SCALE makes them finer, WARP bends them, and BANDS adds more stripes. |
 | WAVES | SPEED, ACROSS, DOWN, BEND | Bands of colour from two crossing waves, with soft colour fringes at their edges. ACROSS and DOWN set how many waves fit each way, and BEND makes the bands sway. |
 | TILES | SPEED, SCALE, FLIP, FORM | Tiles covering the screen turn over as a wave runs across them, a different colour on the back. SCALE makes the tiles smaller, FLIP turns them further (0 keeps them flat), and FORM goes from triangles to squares and hexagons. |
-| MOIRE | SPEED, SCALE, SPREAD, FORM | Interference bands from fine rings laid over each other. SCALE makes the rings finer, SPREAD moves their centres apart for more bands (just rings at 0), and FORM goes from two sets of rings to three sets of rings, rings and lines, and two sets of lines. |
-| MAZE | SPEED, SCALE, WIDTH, CHANGE | Winding ribbons made from tiles of quarter-circle arcs that join up, on black. SCALE makes the tiles smaller, WIDTH makes the ribbons wider, and CHANGE turns a tile now and then so the paths change (0: they never do). |
+| CONTOUR | SPEED, SCALE, LINES, WIDTH | Thin coloured lines on black, tracing the heights of slowly moving waves like contour lines on a map. SCALE makes the waves smaller, LINES draws more lines (3 to 18), and WIDTH makes them thicker. Higher lines are brighter, so with CONTOUR as layer A and the KEY blend, raising FLOOR removes the lower ones first (see Layer B below). |
+| CELLS | SPEED, SIZE, GAP, SCATTER | Cells slowly circling and drifting across the whole screen, each its own colour, bright in the middle and darker towards the edge. SIZE makes the cells smaller, GAP widens the black gap where two meet (0: none), and SCATTER makes their shapes more uneven (at 0 they keep to rows and columns, close to squares). |
 | CHECKER | SPEED, SCALE, TURN, WARP | A checkerboard drifting and turning, its squares swelling and shrinking, each coloured square brightest in the middle and the others black. SCALE makes the squares smaller, TURN turns it either way (64 is still), and WARP bends it in waves (0: flat). |
 | DOTS | SPEED, SCALE, WAVE, FORM | Rows of dots on black, like printed halftone, their sizes following slow waves that drift across. SCALE gives more, smaller dots, WAVE makes the sizes differ more (0: all the same), and FORM goes from circles to squares, diamonds and lines. |
 
@@ -381,32 +381,34 @@ How the two are put together is set on the LAYER page: press REC.
 | --- | --- | --- |
 | K1 | MIX | How much of B comes in, 0 to 127. The same value as MIX on HOME. |
 | K2 | BLEND | How B joins the picture. |
-| K3 | FLOOR, ANGLE or SPREAD | One more setting for the blend. Its name and job change with BLEND (see the tables below). |
+| K3 | FLOOR | How dark still counts as black, with every blend. |
+| K4 | ANGLE, SPREAD or SHADOW | The blend's own setting. Its name and job change with BLEND, and some blends have none (see the tables below). |
 
-![The LAYER page: city buildings with waves of colour showing through the sky between them, A CITY and B PLASMA in the header with B underlined, and the knobs MIX 127, BLEND KEY and FLOOR 2](img/screen-layer.png "KEY: PLASMA showing through the holes in CITY")
+![The LAYER page: city buildings with waves of colour showing through the sky between them, A CITY and B PLASMA in the header with B underlined, and the knobs MIX 127, BLEND KEY, FLOOR 2 and SHADOW 0](img/screen-layer.png "KEY: PLASMA showing through the holes in CITY")
 
 B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
 When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on SOURCE B and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
 
-| BLEND | What you see | K3 |
+| BLEND | What you see | K4 |
 | --- | --- | --- |
-| LIGHTEN | The brighter of A and B shows. | FLOOR |
-| ADD | Their brightness is added together. | FLOOR |
-| DIFF | Shows the difference: where the two are equally bright, it goes black. | FLOOR |
-| KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | FLOOR |
-| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127, A shows only through the holes. | FLOOR |
-| MASK | B's dark parts darken A. | FLOOR |
+| LIGHTEN | The brighter of A and B shows. | – |
+| ADD | Their brightness is added together. | – |
+| DIFF | Shows the difference: where the two are equally bright, it goes black. | – |
+| KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | SHADOW |
+| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127, A shows only through the holes. | SHADOW |
+| MASK | B's dark parts darken A. | – |
 | WARP | B's bright parts push A sideways, and B's colour pushes it up or down. B itself isn't seen. | ANGLE |
 | TINT | B's brightness turns A's colours round. B itself isn't seen. | SPREAD |
 
-| K3 | Range (starting value) | What it does |
+| Setting | Range (starting value) | What it does |
 | --- | --- | --- |
-| FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD and DIFF it works on B, so raising it stops B's faint parts muddying A. With MASK, raising it makes more of B count as black, so more of A goes dark. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. |
+| FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD and DIFF it works on B, so raising it stops B's faint parts muddying A. With MASK, raising it makes more of B count as black, so more of A goes dark. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. With WARP and TINT it works on B, so raising it stops B's dark parts pushing A or turning its colours. |
 | ANGLE | 0 to 127 (0) | Turns the direction of WARP's push. The whole range is one full turn. |
 | SPREAD | 0 to 127 (63) | How far TINT turns A's colours. Higher turns them further. |
+| SHADOW | 0 to 127 (0) | With KEY and OVER, the layer in front casts a shadow on the one behind, down and to the right: A on B with KEY, B on A with OVER. Higher puts the shadow further off, and 0 casts none. With OVER, the shadow comes in along with MIX. |
 
-Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
+Where B is black, the main picture is left as it is, except with KEY and MASK. With OVER, raising SHADOW also darkens A there, where B's shadow falls. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
 
 Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). While you hold a step with its own BLEND, K3 is that blend's setting. LFOs can move layer B too (see 9. LFOs).
 
@@ -727,7 +729,7 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | The picture is black | Turn MASTER up, and check that the BLACK key isn't held or latched. |
 | An effect won't go away | It's latched: hold FX and press its black key (see 7. Effects and colour). |
 | Turning MASTER doesn't change the brightness | Check that MASTER in SETTINGS isn't OFF (see 11. Settings). |
-| Layer B doesn't show | Raise MIX on HOME. With KEY, B shows only in A's dark holes, so you may need to raise FLOOR. With LIGHTEN, ADD, DIFF or OVER, a high FLOOR hides B, so lower it. |
+| Layer B doesn't show | Raise MIX on HOME. With KEY, B shows only in A's dark holes, so you may need to raise FLOOR. With LIGHTEN, ADD, DIFF or OVER, a high FLOOR hides B, so lower it. With WARP and TINT, a high FLOOR takes away B's effect, so lower it there too. |
 | ALGORITHM or the SOURCE page changes nothing you can see | Check whether B's letter in the header is orange. If it is, you're holding B: raise MIX, or press OCT+ to go back to A. |
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |

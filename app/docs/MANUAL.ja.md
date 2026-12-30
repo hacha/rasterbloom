@@ -190,7 +190,7 @@ SELECT で巡る順に並べています。
 | HOME（HOME） | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE（SEL） | 1（SOURCE A） | ソースごと | ソースごと | ソースごと | ソースごと |
 | SOURCE（SEL） | 2（SOURCE B） | ソースごと | ソースごと | ソースごと | ソースごと |
-| LAYER（REC） | 1 | MIX | BLEND | FLOOR、ANGLE、SPREAD | – |
+| LAYER（REC） | 1 | MIX | BLEND | FLOOR | ANGLE、SPREAD、SHADOW |
 | EFFECTS（FX） | 1（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
 | EFFECTS（FX） | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS（FX） | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -243,11 +243,11 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
 | 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA、PILLARS、SLABS、RIBBON、DEBRIS |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、MOIRE、MAZE、CHECKER、DOTS |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、CONTOUR、CELLS、CHECKER、DOTS |
 | 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE、KNOT、BLOB、CUBES、HELIX |
 | 図形 | 黒い背景の上で、平らな図形や線が動く | BARS、SCOPE、PULSE、LASER、SPIRAL、MANDALA、BLOCKS、CONFETTI |
 
-立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、MAZE、DOTS は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
+立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、CONTOUR、DOTS は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
@@ -284,8 +284,8 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![黒地の上で、水色・ピンク・黄の輪郭をもつ斑点がうねる](img/src-plasma.png "PLASMA")
 ![波打つ縞が並び、縁に虹色がにじむ](img/src-waves.png "WAVES")
 ![黒い地に六角形のタイルが並び、いくつかは裏返る途中で細く見える](img/src-tiles.png "TILES")
-![黒い地に、重なった輪が色とりどりの干渉の模様を作る](img/src-moire.png "MOIRE")
-![黒い背景に、色とりどりの曲がった帯がつながって広がる](img/src-maze.png "MAZE")
+![黒い背景に、色とりどりの細い線が地図の等高線のようにうねる](img/src-contour.png "CONTOUR")
+![中ほどが明るい色とりどりの角ばったセルが、黒いすき間をはさんで敷き詰められている](img/src-cells.png "CELLS")
 ![黒いマスと、紫、水色、朱色、白、緑のマスが傾いた市松に並ぶ](img/src-checker.png "CHECKER")
 ![黒い背景に、大きさの違う色とりどりの点が並ぶ](img/src-dots.png "DOTS")
 
@@ -294,8 +294,8 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | PLASMA | SPEED・SCALE・WARP・BANDS | うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える |
 | WAVES | SPEED・ACROSS・DOWN・BEND | 交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる |
 | TILES | SPEED・SCALE・FLIP・FORM | 敷き詰めたタイルが、流れる波に合わせて裏返る。裏は別の色。SCALE でタイルが細かくなり、FLIP で裏返る深さが増え（0 で平らなまま）、FORM で三角、四角、六角の順に変わる |
-| MOIRE | SPEED・SCALE・SPREAD・FORM | 細かい輪を重ねると現れる干渉の縞。SCALE で輪が細かくなり、SPREAD で輪の中心が離れて縞が増え（0 では輪のまま）、FORM で 2 組の輪、3 組の輪、輪と直線、2 組の直線の順に変わる |
-| MAZE | SPEED・SCALE・WIDTH・CHANGE | 四分の一の円弧を描いたタイルがつながってできる、曲がりくねった帯。背景は黒い。SCALE でタイルが細かくなり、WIDTH で帯が太くなり、CHANGE でときどきタイルが回って道筋が変わる（0 で変わらない） |
+| CONTOUR | SPEED・SCALE・LINES・WIDTH | 黒い背景に引いた色の細い線。ゆっくり動く波の高さを、地図の等高線のようになぞる。SCALE で波が細かくなり、LINES で線が増え（3〜18）、WIDTH で線が太くなる。高い線ほど明るいので、レイヤー A に置いて KEY で重ねると、FLOOR を上げたとき低い線から消える（下の「レイヤー B」） |
+| CELLS | SPEED・SIZE・GAP・SCATTER | 画面いっぱいのセル（仕切られた小さな区画）が、小さく回りながら流れる。セルごとに色が違い、中ほどが明るく、縁にいくほど暗い。SIZE でセルが小さくなり、GAP でセルどうしの境目の黒いすき間が広がり（0 でなくなる）、SCATTER で形が不ぞろいになる（0 では縦横に並び、四角に近い） |
 | CHECKER | SPEED・SCALE・TURN・WARP | 流れながら回る市松模様。マスはふくらんだり縮んだりし、色のマスは中ほどが明るく、ほかは黒い。SCALE でマスが細かくなり、TURN で左右に回り（64 で静止）、WARP で波打つようにゆがむ（0 で平ら） |
 | DOTS | SPEED・SCALE・WAVE・FORM | 黒い背景に、印刷の網点のような点が並び、ゆっくり流れる波に合わせて大きさが変わる。SCALE で点が小さく多くなり、WAVE で大きさの差が広がり（0 で全部同じ）、FORM で丸、四角、ひし形、線の順に変わる |
 
@@ -381,32 +381,34 @@ A が手前のレイヤー、B はその後ろで、MIX は B をどれだけ出
 | --- | --- | --- |
 | K1 | MIX | B をどれだけ出すか。0〜127。HOME の MIX と同じ値 |
 | K2 | BLEND | 重ね方 |
-| K3 | FLOOR、ANGLE、SPREAD | 重ね方ごとの追加の設定。名前と働きは BLEND で変わる（下の表） |
+| K3 | FLOOR | どこまでの暗さを黒とみなすか。どの重ね方でも同じ |
+| K4 | ANGLE、SPREAD、SHADOW | 重ね方ごとの追加の設定。名前と働きは BLEND で変わり、何もない重ね方もある（下の表） |
 
-![LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2](img/screen-layer.png "KEY で CITY の穴から PLASMA が見えている状態")
+![LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2、SHADOW 0](img/screen-layer.png "KEY で CITY の穴から PLASMA が見えている状態")
 
 B の色は COLOUR ページの 2 段目で決めます。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。そこでは B に別のパレットも選べます（7. エフェクトと色）。
 
 B が描かれていないときは、LAYER ページ、SOURCE B、COLOUR の 2 段目で、ノブの上の線に B MIX 0 と出ます。B をつかんで ALGORITHM を回したときは、ヘッダーにも同じ言葉が出ます。レイヤー B ができる前に保存したシーンは、B が隠れた状態で戻ります。
 
-| BLEND | 見え方 | K3 |
+| BLEND | 見え方 | K4 |
 | --- | --- | --- |
-| LIGHTEN | A と B のうち明るいほうが見える | FLOOR |
-| ADD | 明るさを足し合わせる | FLOOR |
-| DIFF | 明るさの差が見える。同じ明るさのところは黒になる | FLOOR |
-| KEY | A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える | FLOOR |
-| OVER | B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では、A は穴の部分だけに見える | FLOOR |
-| MASK | B の暗い部分が A を暗くする | FLOOR |
+| LIGHTEN | A と B のうち明るいほうが見える | – |
+| ADD | 明るさを足し合わせる | – |
+| DIFF | 明るさの差が見える。同じ明るさのところは黒になる | – |
+| KEY | A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える | SHADOW |
+| OVER | B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では、A は穴の部分だけに見える | SHADOW |
+| MASK | B の暗い部分が A を暗くする | – |
 | WARP | B の明るい部分が A を横に押し、B の色が上下に押す。B そのものは見えない | ANGLE |
 | TINT | B の明るさに応じて、A の色がずれる。B そのものは見えない | SPREAD |
 
-| K3 | 範囲（初期値） | 働き |
+| 項目 | 範囲（初期値） | 働き |
 | --- | --- | --- |
-| FLOOR | 0〜15（0） | どこまでの暗さを黒とみなすか。LIGHTEN、ADD、DIFF では B に働き、上げると B の薄い部分が A を濁らせなくなる。MASK では、上げるほど B の黒とみなす部分が増え、A の暗くなる部分が広がる。KEY では A の、OVER では B の暗い部分をどこまで穴にするかを決め、0 では真っ黒だけが穴になる |
+| FLOOR | 0〜15（0） | どこまでの暗さを黒とみなすか。LIGHTEN、ADD、DIFF では B に働き、上げると B の薄い部分が A を濁らせなくなる。MASK では、上げるほど B の黒とみなす部分が増え、A の暗くなる部分が広がる。KEY では A の、OVER では B の暗い部分をどこまで穴にするかを決め、0 では真っ黒だけが穴になる。WARP と TINT では B に働き、上げると B の暗い部分は A を押したり色をずらしたりしなくなる |
 | ANGLE | 0〜127（0） | WARP で押す向きを回す。全範囲で 1 周 |
 | SPREAD | 0〜127（63） | TINT で A の色をどれだけずらすか。大きいほど遠くまでずれる |
+| SHADOW | 0〜127（0） | KEY と OVER で、手前のレイヤーが後ろのレイヤーに右下へ影を落とす。KEY では A が B に、OVER では B が A に落とす。大きいほど影が離れ、0 では影がない。OVER では、影も MIX に合わせて現れる |
 
-KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
+KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。OVER で SHADOW を上げると、そこにも B の影が落ちて A が暗くなります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
 
 レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。独自の BLEND を持つステップを押さえている間は、K3 はその重ね方の設定になります。LFO で動かすこともできます（9. LFO）。
 
@@ -727,7 +729,7 @@ K1、K2、K4 は右に回すと ON、左で OFF です。K3 は右で SCENE、�
 | 映像が真っ黒 | MASTER を上げ、BLACK の鍵を押さえていないか、かけっぱなしでないか確かめる |
 | エフェクトが消えない | かけっぱなしになっているので、FX を押さえたまま、その黒鍵を押す（7. エフェクトと色） |
 | MASTER を回しても明るさが変わらない | SETTINGS の MASTER が OFF になっていないか確かめる（11. 設定） |
-| レイヤー B が出ない | HOME の MIX を上げる。KEY では B は A の暗い穴にだけ出るので、FLOOR を上げる必要があることもある。LIGHTEN、ADD、DIFF、OVER では FLOOR が高いと B が隠れるので下げる |
+| レイヤー B が出ない | HOME の MIX を上げる。KEY では B は A の暗い穴にだけ出るので、FLOOR を上げる必要があることもある。LIGHTEN、ADD、DIFF、OVER では FLOOR が高いと B が隠れるので下げる。WARP と TINT でも FLOOR が高いと B の働きがなくなるので下げる |
 | ALGORITHM や SOURCE ページを操作しても映像が変わらない | ヘッダーの B の文字がオレンジなら、B をつかんでいる。MIX を上げるか、OCT+ を押して A に戻る |
 | カメラが一覧に出ない | データ通信できる USB ケーブルを使い、映像アプリを開き直す |
 | SETTINGS で NOT TAKEN | アプリで Rasterbloom FM-1 を選び、SETTINGS を開き直す |

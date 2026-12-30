@@ -2119,14 +2119,17 @@ static void put_tenths(char **p, uint32_t v)
     put_uint(p, v % 10u);
 }
 
-/* the console (development): lines kept until it takes them (the host prints them at once) */
+/* the console (development): lines kept until it takes them (the host prints them at once; the browser's emulator has
+ * nowhere to print, and its stdout takes nothing: a printf there never returns) */
 #ifndef PLAT_HOST
 static char out_buf[2048];
 static uint32_t out_w, out_r;
 #endif
 static void out_line(const char *s)
 {
-#ifdef PLAT_HOST
+#ifdef PLAT_WEB
+    (void)s;
+#elif defined(PLAT_HOST)
     printf("%s\n", s);
     fflush(stdout);
 #else

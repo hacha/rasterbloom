@@ -51,14 +51,15 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
-    P_FLOOR,                                 /* the blend's shades taken as black (LAYER K3 but for WARP and TINT;
-                                              * 0 in the scenes from before it: as they were) */
+    P_FLOOR,                                 /* the blend's shades taken as black (LAYER K3; 0 in the scenes from
+                                              * before it: as they were) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
     P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH,   /* HIT 3 (as 1 and 2; and from here a DEPTH on a few values counts
                                               * them) */
     P_POLAR,                                 /* EFFECTS' fourth on its third row (64 off) */
-    P_ANGLE, P_SPREAD,                       /* LAYER K3 for WARP (its push turned), for TINT (how far the hues) */
+    P_ANGLE, P_SPREAD,                       /* LAYER K4 for WARP (its push turned), for TINT (how far the hues) */
+    P_SHADOW,                                /* LAYER K4 for KEY and OVER (the front one's shadow, how far) */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -174,6 +175,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_FLOOR] = {"FLOOR", 15, 0, PK_NUM, 0, 0, 1},
     [P_ANGLE] = {"ANGLE", 127, 0, PK_NUM, 0, 0, 1},
     [P_SPREAD] = {"SPREAD", 127, 63, PK_NUM, 0, 0, 1},
+    [P_SHADOW] = {"SHADOW", 127, 0, PK_NUM, 0, 0, 1},
     [P_POLAR] = {"POLAR", 127, 64, PK_CENTER, 0, 0, 1},   /* (under 0: inside out) */
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
@@ -202,8 +204,8 @@ static uint8_t svb[SRC_N][4];                /* and on layer B (P_B1..P_B4: its 
 
 static const uint8_t SRC_DEF[SRC_N][4] = {
     {48, 72, 40, 0}, {40, 50, 30, 32}, {50, 64, 70, 40}, {50, 64, 30, 70}, {60, 64, 40, 50}, {40, 30, 20, 40},
-    {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100}, {50, 70, 64, 90}, {60, 64, 100, 40}, {40, 70, 60, 0},
-    {40, 60, 60, 50}, {50, 75, 60, 110}, {40, 70, 60, 40},
+    {40, 50, 64, 64}, {50, 64, 40, 40}, {40, 64, 90, 100}, {50, 70, 64, 90}, {60, 64, 100, 40}, {40, 50, 64, 30},
+    {40, 60, 35, 90}, {50, 75, 60, 110}, {40, 70, 60, 40},
     {50, 60, 50, 64}, {40, 50, 60, 50}, {40, 50, 76, 40}, {50, 50, 90, 70}, {40, 60, 90, 0}, {40, 64, 50, 0},
     {40, 60, 70, 50}, {40, 64, 50, 70}, {40, 64, 50, 40}, {50, 40, 60, 0}, {40, 40, 30, 0}, {50, 40, 50, 0},
     {50, 60, 50, 0}, {40, 40, 64, 60}, {40, 64, 64, 50}, {50, 50, 50, 0}, {50, 50, 60, 100},
@@ -277,7 +279,7 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                 {P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
-    [PG_LAYER] = {{P_MIX, P_BLEND, P_FLOOR, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (how B lies on A, K3
+    [PG_LAYER] = {{P_MIX, P_BLEND, P_FLOOR, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (how B lies on A, K4
                                               * the blend's own: blend_p; B's
                                               * source and knobs: ALGORITHM and SOURCE, B grabbed; its colours:
                                               * COLOUR's second row) */
@@ -646,18 +648,18 @@ static struct {
 static uint32_t fx_sel = FX_STROBE;          /* the black key pressed last: KEY EFFECTS' K1 its setting */
 #define KEY_ROW 0u                           /* EFFECTS' row of KEY EFFECTS (FX: there first) */
 static uint32_t shown_val(uint32_t p);
-static uint32_t blend_p(void)                /* LAYER K3: the (shown) blend's own (WARP ANGLE, TINT SPREAD, else
-                                              * FLOOR) */
+static uint32_t blend_p(void)                /* LAYER K4: the (shown) blend's own (WARP ANGLE, TINT SPREAD, KEY and
+                                              * OVER SHADOW; the others none) */
 {
     uint32_t b = shown_val(P_BLEND);
-    return b == BL_WARP ? P_ANGLE : b == BL_TINT ? P_SPREAD : P_FLOOR;
+    return b == BL_WARP ? P_ANGLE : b == BL_TINT ? P_SPREAD : b == BL_KEY || b == BL_OVER ? P_SHADOW : P_NONE;
 }
 
 static uint32_t page_p(uint32_t page, uint32_t row, uint32_t k)   /* the parameter knob k sets there */
 {
     if (page == PG_FX && row == KEY_ROW)
         return k ? P_NONE : KEY_P[fx_sel];
-    if (page == PG_LAYER && k == 2u)         /* (the blend's own knob) */
+    if (page == PG_LAYER && k == 3u)         /* (the blend's own knob) */
         return blend_p();
     return PAGE_P[page][row][k];
 }
@@ -1688,6 +1690,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     f.floor = ev[P_FLOOR];
     f.angle = ev[P_ANGLE];
     f.spread = ev[P_SPREAD];
+    f.shadow = ev[P_SHADOW];
     f.hue_b = ev[P_BHUE];
     f.split = split_bp != 0u;
     f.shake_x = f.shake_y = 0;
@@ -2400,7 +2403,7 @@ static uint32_t layers_of(uint32_t p)        /* the layers a parameter acts on (
     if (p == P_SRC || (p >= P_S1 && p <= P_S4))
         return LY_A;
     if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_FLOOR || p == P_ANGLE
-        || p == P_SPREAD || p == P_BHUE || p == P_BPAL)
+        || p == P_SPREAD || p == P_SHADOW || p == P_BHUE || p == P_BPAL)
         return LY_B;
     return PDEF[p].lock && p != P_CHANCE ? LY_A | LY_B : 0u;
 }
@@ -2959,12 +2962,14 @@ static void dest_order(void)                 /* by number, but HIT 3's after HIT
             dest_ord[n++] = P_FLOOR;
             dest_ord[n++] = P_ANGLE;
             dest_ord[n++] = P_SPREAD;
+            dest_ord[n++] = P_SHADOW;
         }
     }
     for (p = P_H3DEST; p <= P_H3DEPTH; p++)
         dest_ord[n++] = (uint8_t)p;
     for (p = P_H2DEPTH + 1u; p < P_N; p++)
-        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL && p != P_FLOOR && p != P_ANGLE && p != P_SPREAD)
+        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL && p != P_FLOOR && p != P_ANGLE && p != P_SPREAD
+            && p != P_SHADOW)
             dest_ord[n++] = (uint8_t)p;
     dest_ord[n++] = P_BPAL;
     for (p = 0; p < P_N; p++)

@@ -20,7 +20,7 @@
 #define FB_N (FB_W * FB_H)
 
 enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_SHARDS, SRC_GATES, SRC_TILES,
-       SRC_CITY, SRC_STARS, SRC_MOIRE, SRC_MAZE, SRC_CRYSTAL, SRC_WIRE, SRC_ROAD, SRC_SEA, SRC_CHECKER, SRC_PILLARS,
+       SRC_CITY, SRC_STARS, SRC_CONTOUR, SRC_CELLS, SRC_CRYSTAL, SRC_WIRE, SRC_ROAD, SRC_SEA, SRC_CHECKER, SRC_PILLARS,
        SRC_DOTS, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX, SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL,
        SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI, SRC_DEBRIS, SRC_RIBBON, SRC_SLABS, SRC_N };   /* (new ones at the end: the scenes keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
@@ -62,6 +62,8 @@ typedef struct {
     uint8_t floor;               /* the shades taken as black (0..15): B's (KEY: A's, its holes; OVER: B's, its) */
     uint8_t angle, spread;       /* WARP: its push turned (0..127 a turn); TINT: how far B turns the hues (63: twice
                                   * its brightness) */
+    uint8_t shadow;              /* KEY, OVER: the front layer's shadow on the one behind, how far down and right (0:
+                                  * none) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
     uint8_t split;               /* 1: hues 0..11 A's, 12..15 B's (B's own palette: rb_mix narrows them; the trails
                                   * keep to their layer's) */

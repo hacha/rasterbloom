@@ -13,7 +13,7 @@
 #include "rb.h"
 
 const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GRID", "WAVES", "SHARDS", "GATES",
-                                     "TILES", "CITY", "STARS", "MOIRE", "MAZE", "CRYSTAL", "WIRE", "ROAD", "SEA",
+                                     "TILES", "CITY", "STARS", "CONTOUR", "CELLS", "CRYSTAL", "WIRE", "ROAD", "SEA",
                                      "CHECKER", "PILLARS", "DOTS", "KNOT", "BLOB", "CUBES", "HELIX", "BARS", "SCOPE",
                                      "PULSE", "LASER", "SPIRAL", "MANDALA", "BLOCKS", "CONFETTI", "DEBRIS",
                                      "RIBBON", "SLABS"};
@@ -29,8 +29,8 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "SCALE", "FLIP", "FORM"},
     {"SPEED", "HEIGHT", "TURN", "DENSITY"},
     {"SPEED", "TWIST", "COUNT", "STREAK"},
-    {"SPEED", "SCALE", "SPREAD", "FORM"},
-    {"SPEED", "SCALE", "WIDTH", "CHANGE"},
+    {"SPEED", "SCALE", "LINES", "WIDTH"},     /* CONTOUR */
+    {"SPEED", "SIZE", "GAP", "SCATTER"},      /* CELLS */
     {"SPIN", "SIZE", "SPIKE", "FORM"},
     {"SPIN", "SIZE", "COPIES", "FORM"},
     {"SPEED", "CURVE", "WIDTH", "LANES"},     /* ROAD */
@@ -57,7 +57,6 @@ const char *const SRC_KNOB[SRC_N][4] = {
 /* the knobs that count a few steps, each read as SP * n / 128 (their sources': the same) */
 static const char *const ST_PATTERN[] = {"CHECKS", "RINGS", "SPOKES", "WEAVE"};
 static const char *const ST_SIDES[] = {"TRIANGLE", "SQUARE", "HEXAGON", "OCTAGON"};
-static const char *const ST_MOIRE[] = {"2 RINGS", "3 RINGS", "RING+LINE", "2 LINES"};
 static const char *const ST_DOTS[] = {"CIRCLE", "SQUARE", "DIAMOND", "LINE"};
 static const char *const ST_FACES[] = {"4 FACES", "6 FACES", "8 FACES", "12 FACES", "20 FACES"};
 static const char *const ST_KNOT[] = {"KNOT 1", "KNOT 2", "KNOT 3", "KNOT 4"};
@@ -75,7 +74,7 @@ static const struct {
 } STEPS[] = {
     {SRC_TUNNEL, 2, {4, 1, 0}}, {SRC_TUNNEL, 3, {4, 0, ST_PATTERN}}, {SRC_PLASMA, 3, {8, 1, 0}},
     {SRC_GRID, 2, {8, 1, 0}}, {SRC_WAVES, 1, {16, 1, 0}}, {SRC_WAVES, 2, {16, 1, 0}},
-    {SRC_GATES, 3, {4, 0, ST_SIDES}}, {SRC_TILES, 3, {3, 0, ST_SIDES}}, {SRC_MOIRE, 3, {4, 0, ST_MOIRE}},
+    {SRC_GATES, 3, {4, 0, ST_SIDES}}, {SRC_TILES, 3, {3, 0, ST_SIDES}}, {SRC_CONTOUR, 2, {16, 3, 0}},
     {SRC_CRYSTAL, 3, {5, 0, ST_FACES}}, {SRC_WIRE, 2, {6, 1, 0}}, {SRC_WIRE, 3, {5, 0, ST_FACES}},
     {SRC_ROAD, 3, {4, 1, 0}}, {SRC_DOTS, 3, {4, 0, ST_DOTS}}, {SRC_KNOT, 3, {4, 0, ST_KNOT}},
     {SRC_CUBES, 2, {3, 2, 0}}, {SRC_HELIX, 3, {4, 1, 0}}, {SRC_BARS, 3, {4, 0, ST_BARS}},
@@ -97,7 +96,7 @@ const rb_steps_t *rb_steps(uint32_t src, uint32_t k)
 const uint8_t SRC_ORDER[SRC_N] = {
     SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS, SRC_ROAD, SRC_SEA,             /* spaces */
     SRC_PILLARS, SRC_SLABS, SRC_RIBBON, SRC_DEBRIS,                                                   /* (polygons) */
-    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_MOIRE, SRC_MAZE, SRC_CHECKER, SRC_DOTS,                     /* patterns */
+    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_CONTOUR, SRC_CELLS, SRC_CHECKER, SRC_DOTS,                     /* patterns */
     SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX,           /* objects */
     SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL, SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI};    /* shapes */
 
@@ -1424,207 +1423,181 @@ static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
-/* -------------------------------------------------------------- distances --- */
-/* how far each pixel's offset is from 0 (1/16 pixels; MOIRE's rings, MAZE's arcs) */
-static uint16_t md[FB_H][FB_W] PLAT_POOL;
-
-static void dist_init(void)
-{
-    uint32_t x, y;
-    for (y = 0; y < FB_H; y++)
-        for (x = 0; x < FB_W; x++)
-            md[y][x] = (uint16_t)(fm_sqrtf((float)(x * x + y * y)) * 16.0f + 0.5f);
-}
-
+/* --------------------------------------------------------------- contour --- */
+/* the level lines of a slowly moving field (three waves across each other, slowly turning, the first bent by the
+ * third), on black. LINES how many levels, WIDTH how wide a line (pixels, whatever the slope: where the field is flat
+ * no wider), SCALE the waves' size. The higher levels brighter (6..15: a FLOOR takes the lower ones first), each its
+ * hue. Per pixel the field here, left of it and above it (the line: how near a level, over how fast the field moves) */
+#define CN_MAX 19                            /* (the levels' edges: LINES' most + 1) */
 typedef struct {
-    const uint16_t *r0, *r1;                 /* the two table rows round an offset down */
-    int32_t fy;                              /* how far between them, 1/16 */
-} drow_t;
+    float ph[3], rot;
+    int32_t ax[3], ay[3], p[3];              /* the waves' table places a pixel across, down (Q8); at pixel 0 */
+    int32_t L, w32;                          /* the levels a field unit (Q16); the line's width (1/32 pixels) */
+    uint8_t col[CN_MAX + 1];                 /* each level's edge: its shade and hue (0: none) */
+} ctr_t;
+static ctr_t ctl[2];
 
-static inline drow_t dist_row(int32_t dy)    /* (1/16 pixels) */
+static void contour_prepare(float dt)
 {
-    uint32_t a = (uint32_t)(dy < 0 ? -dy : dy), iy = a >> 4;
-    drow_t r;
-    r.fy = (int32_t)(a & 15u);
-    if (iy > FB_H - 2u) {
-        iy = FB_H - 2u;
-        r.fy = 15;
+    static const float DIR[3] = {0.0f, 2.1f, 4.2f}, FK[3] = {1.0f, 1.31f, 0.77f}, FS[3] = {1.0f, -0.83f, 0.61f};
+    ctr_t *T = &ctl[LY];
+    float k = (0.6f + (float)SP[1] * (2.4f / 127.0f)) * (256.0f / (float)FB_W) * 256.0f;   /* 0.6..3 waves across */
+    uint32_t i, lines = 3u + (uint32_t)SP[2] * 16u / 128u;   /* 3..18 */
+    T->rot = wrap(T->rot + dt * (float)SP[0] * 0.0012f, TAU);
+    for (i = 0; i < 3u; i++) {
+        float th = DIR[i] + (i == 1u ? -T->rot : T->rot);
+        T->ph[i] = wrap(T->ph[i] + dt * (float)SP[0] * 0.25f * FS[i], 256.0f);
+        T->ax[i] = (int32_t)(fm_cosf(th) * k * FK[i]);
+        T->ay[i] = (int32_t)(fm_sinf(th) * k * FK[i]);
+        T->p[i] = (int32_t)(T->ph[i] * 256.0f) - (int32_t)CX * T->ax[i] - (int32_t)CY * T->ay[i];
     }
-    r.r0 = md[iy];
-    r.r1 = md[iy + 1u];
-    return r;
+    T->L = (int32_t)((float)lines * (65536.0f / 768.0f));
+    T->w32 = (int32_t)((0.7f + (float)SP[3] * (4.3f / 127.0f)) * 32.0f);
+    for (i = 0; i <= CN_MAX; i++)            /* (the edges inside: 1..lines - 1) */
+        T->col[i] = i && i < lines ? (uint8_t)((6u + i * 9u / (lines - 1u)) << 4 | (i * 3u & 15u)) : 0u;
 }
 
-static inline uint32_t dist_q4(const drow_t *r, int32_t dx)   /* the distance (1/16 px) to an offset (1/16 px) across
-                                                                * on row r, between the table's points */
+static inline int32_t sin_q8(int32_t q)     /* the sine at a table place (Q8), 127 a unit (Q8): between the table's
+                                              * points (the slope from pixel to pixel smooth) */
 {
-    uint32_t a = (uint32_t)(dx < 0 ? -dx : dx), ix = a >> 4;
-    int32_t fx = (int32_t)(a & 15u), d0, d1;
-    if (ix > FB_W - 2u) {
-        ix = FB_W - 2u;
-        fx = 15;
-    }
-    d0 = r->r0[ix] + (((int32_t)r->r0[ix + 1u] - (int32_t)r->r0[ix]) * fx >> 4);
-    d1 = r->r1[ix] + (((int32_t)r->r1[ix + 1u] - (int32_t)r->r1[ix]) * fx >> 4);
-    return (uint32_t)(d0 + ((d1 - d0) * r->fy >> 4));
+    uint32_t i = (uint32_t)(q >> 8) & 255u;
+    int32_t a = SINT[i], f = q & 255;
+    return a * 256 + (SINT[(i + 1u) & 255u] - a) * f;
 }
 
-/* ----------------------------------------------------------------- moire --- */
-/* fine rings (or lines) laid over each other: where they fall together, bright bands; where they cross, dark. FORM:
- * two ring centres, three, rings and lines, two sets of lines; SPREAD how far apart the centres (the lines' angles)
- * move, SCALE the rings' spacing. The hue follows the bands (the two phases' difference) */
-typedef struct {
-    float ph, m[3];
-    int32_t cx[3], cy[3], k, lx, ly, l2x, l2y;   /* the centres (1/16 px); k: the rings' phase a 1/16 pixel (Q12);
-                                                 * lines: Q8 a pixel */
-    uint32_t p, form;
-} moi_t;
-static moi_t mo[2];
-
-static void moire_prepare(float dt)
+static inline int32_t ctr_v(const int32_t q[3])   /* the field (-381..381, Q8) at the waves' places (Q8) */
 {
-    moi_t *T = &mo[LY];
-    float per = 24.0f - (float)SP[1] * (20.0f / 127.0f), sp = (float)SP[2] * (1.0f / 127.0f), th, th2;
-    uint32_t i;
-    T->ph = wrap(T->ph + dt * (float)SP[0] * 1.5f, 256.0f);
-    T->m[0] = wrap(T->m[0] + dt * (float)SP[0] * 0.011f, TAU);
-    T->m[1] = wrap(T->m[1] + dt * (float)SP[0] * 0.007f, TAU);
-    T->m[2] = wrap(T->m[2] + dt * (float)SP[0] * 0.004f, TAU);
-    T->p = (uint32_t)(int32_t)T->ph & 255u;
-    T->form = (uint32_t)SP[3] * 4u / 128u;
-    for (i = 0; i < 3u; i++) {               /* the centres round the middle, a third (two: a half) apart */
-        float o = (float)i * (T->form == 1u ? TAU / 3.0f : TAU / 2.0f);
-        T->cx[i] = (int32_t)(((float)CX + sp * 70.0f * fm_cosf(T->m[0] + o)) * 16.0f);
-        T->cy[i] = (int32_t)(((float)CY + sp * 38.0f * fm_sinf(T->m[1] + o)) * 16.0f);
-    }
-    T->k = (int32_t)(65536.0f / per);
-    th = T->m[2];
-    th2 = th + 0.08f + sp * 0.6f;
-    T->lx = (int32_t)(fm_cosf(th) * 256.0f / per * 256.0f);
-    T->ly = (int32_t)(fm_sinf(th) * 256.0f / per * 256.0f);
-    T->l2x = (int32_t)(fm_cosf(th2) * 256.0f / per * 256.0f);
-    T->l2y = (int32_t)(fm_sinf(th2) * 256.0f / per * 256.0f);
+    int32_t s2 = sin_q8(q[2]);
+    return sin_q8(q[0] + (s2 >> 2)) + sin_q8(q[1]) + s2;
 }
 
-static inline uint32_t tri16(uint32_t p)    /* 0..15 and back, 256 a period */
+static void contour_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
-    p &= 255u;
-    return (p < 128u ? p : 255u - p) >> 3;
-}
-
-static void moire_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
-{
-    const moi_t *T = &mo[LY];
-    uint32_t y, x;
+    const ctr_t *T = &ctl[LY];
+    uint32_t y, x, i;
     for (y = first_unit(a, part, n); y < b; y += n) {
         uint8_t *o = G + y * FB_W;
-        int32_t dy = (int32_t)y - (int32_t)CY, l1 = ((0 - (int32_t)CX) * T->lx + dy * T->ly),
-                l2 = ((0 - (int32_t)CX) * T->l2x + dy * T->l2y), x16 = 0;
-        drow_t d0 = dist_row((int32_t)y * 16 - T->cy[0]), d1 = dist_row((int32_t)y * 16 - T->cy[1]),
-               d2 = dist_row((int32_t)y * 16 - T->cy[2]);
-        for (x = 0; x < FB_W; x++, l1 += T->lx, l2 += T->l2x, x16 += 16) {
-            uint32_t p1, p2, s;
-            if (T->form <= 2u)
-                p1 = (uint32_t)((int32_t)(dist_q4(&d0, x16 - T->cx[0]) * (uint32_t)T->k >> 12) - (int32_t)T->p);
-            else
-                p1 = (uint32_t)((l1 >> 8) - (int32_t)T->p);
-            if (T->form <= 1u)
-                p2 = (uint32_t)((int32_t)(dist_q4(&d1, x16 - T->cx[1]) * (uint32_t)T->k >> 12) - (int32_t)T->p);
-            else
-                p2 = (uint32_t)((l2 >> 8) - (int32_t)T->p);
-            s = tri16(p1) * tri16(p2);
-            if (T->form == 1u) {
-                uint32_t p3 = (uint32_t)((int32_t)(dist_q4(&d2, x16 - T->cx[2]) * (uint32_t)T->k >> 12)
-                                         - (int32_t)T->p);
-                s = s * tri16(p3) / 12u;
-                p2 = (p2 + p3) >> 1;
+        int32_t q[3], u[3], vl;
+        for (i = 0; i < 3u; i++) {           /* (from pixel -1: the first one's left) */
+            q[i] = T->p[i] + (int32_t)y * T->ay[i] - T->ax[i];
+            u[i] = q[i] - T->ay[i];
+        }
+        vl = ctr_v(q);
+        for (x = 0; x < FB_W; x++) {
+            int32_t v, vu, g;
+            uint32_t w, r, d;
+            for (i = 0; i < 3u; i++) {
+                q[i] += T->ax[i];
+                u[i] += T->ax[i];
             }
-            s = s / 12u;
-            o[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | ((p1 - p2) >> 5 & 15u));
+            v = ctr_v(q);
+            vu = ctr_v(u);
+            g = (v > vl ? v - vl : vl - v) + (v > vu ? v - vu : vu - v);   /* (how fast it moves here, a pixel) */
+            vl = v;
+            w = (uint32_t)(v + 384 * 256) * (uint32_t)T->L >> 8;   /* the levels (Q16) */
+            r = w & 0xFFFFu;
+            d = r < 32768u ? r : 65536u - r;            /* to the nearest edge */
+            o[x] = (int32_t)(d * 64u) < (g * T->L >> 8) * T->w32 ?   /* (nearer than half the width) */
+                    T->col[(w >> 16) + (r >= 32768u)] : 0u;
         }
     }
 }
 
-/* ------------------------------------------------------------------ maze --- */
-/* arc tiles: a quarter circle round each of two opposite corners of a square, the squares turned either way at random
- * so the arcs join into endless winding ribbons (black between). The tiles drift (SPEED); now and then one turns a
- * quarter, smoothly, to the other way (CHANGE how often: 0 never). SCALE the tiles' size, WIDTH the ribbons'. The hue
- * runs across the picture with the tiles */
+/* ----------------------------------------------------------------- cells --- */
+/* cells drifting: a point in each square of a grid (SCATTER how far from its middle: 0, the grid itself), circling
+ * there; each pixel the nearest point's cell, bright round the point (15 down to 3), black where two cells meet (GAP:
+ * the two points about as near). SIZE the squares (zoomed round the middle), each cell its own hue. Per row, the
+ * points of the three rows of squares round it; per pixel, the nine round its square */
+#define CL_C 20                              /* the squares, across and down (SIZE's smallest: 12 pixels) */
+#define CL_R 12
 typedef struct {
-    float px, py, turn, ft;                  /* the place, in tiles (round 256); the turns, in tile-turns (round 256);
-                                              * ft: the share of one a turn takes (0.35 s: none at CHANGE 0) */
-    int32_t inv, s16, h16, hw16, u0, v0;     /* inv: tiles a pixel (Q16); s16, h16, hw16: the tile, its half, the
-                                              * ribbon's half width (1/16 pixels); u0, v0: the tile at pixel 0 (Q16) */
-} maz_t;
-static maz_t mz[2];
+    float ou, ov, ph;                        /* the drift (squares, round 256); the circling */
+    float s;                                 /* the square (pixels) */
+    int32_t u0, inv, gap, kq, r0;            /* pixel 0's square (Q16), the squares a pixel (Q16); GAP as the
+                                              * squared distances' difference; the shade's fall (Q16); the first
+                                              * row's square, as the frame's */
+    float v0;                                /* pixel 0's square down */
+} cel_t;
+static cel_t ce[2];
+static int16_t cl_px[2][CL_R][CL_C] PLAT_POOL, cl_py[2][CL_R][CL_C] PLAT_POOL;   /* the points (1/16 pixels) */
+static uint8_t cl_hue[2][CL_R][CL_C] PLAT_POOL;
 
-static void maze_prepare(float dt)
+static void cells_prepare(float dt)
 {
-    maz_t *T = &mz[LY];
-    float S = 28.0f - (float)SP[1] * (18.0f / 127.0f), rate = (float)SP[3] * (0.5f / 127.0f);
-    T->px = wrap(T->px + dt * (float)SP[0] * 0.010f, 256.0f);
-    T->py = wrap(T->py + dt * (float)SP[0] * 0.006f, 256.0f);
-    T->turn = wrap(T->turn + dt * rate, 256.0f);
-    T->ft = rate * 0.35f;
+    cel_t *T = &ce[LY];
+    float S = 40.0f - (float)SP[1] * (28.0f / 127.0f), sc = (float)SP[3] * (0.72f / 127.0f), u0, v0;
+    int32_t c0, r0, r, c;
+    T->ou = wrap(T->ou + dt * (float)SP[0] * 0.0045f, 256.0f);
+    T->ov = wrap(T->ov + dt * (float)SP[0] * 0.0028f, 256.0f);
+    T->ph = wrap(T->ph + dt * (float)SP[0] * 0.02f, TAU);
+    T->s = S;
+    u0 = T->ou - (float)CX / S;
+    v0 = T->ov - (float)CY / S;
+    c0 = (int32_t)fm_floorf(u0) - 1;
+    r0 = (int32_t)fm_floorf(v0) - 1;
+    T->u0 = (int32_t)((u0 - (float)c0) * 65536.0f);   /* (from the first column) */
+    T->v0 = v0 - (float)r0;
+    T->r0 = r0;
     T->inv = (int32_t)(65536.0f / S);
-    T->s16 = (int32_t)(S * 16.0f);
-    T->h16 = T->s16 / 2;
-    T->hw16 = (int32_t)(S * 16.0f * (0.03f + (float)SP[2] * (0.22f / 127.0f)));
-    T->u0 = (int32_t)(T->px * 65536.0f) - (int32_t)CX * T->inv;
-    T->v0 = (int32_t)(T->py * 65536.0f) - (int32_t)CY * T->inv;
+    T->gap = (int32_t)(2.0f * S * 16.0f * ((float)SP[2] * (4.0f / 127.0f)) * 16.0f);
+    T->kq = (int32_t)(12.0f * 65536.0f / (0.25f * S * S * 256.0f));   /* (3 half a square out) */
+    for (r = 0; r < CL_R; r++)
+        for (c = 0; c < CL_C; c++) {
+            uint32_t gi = (uint32_t)(c0 + c) & 255u, gj = (uint32_t)(r0 + r) & 255u;
+            uint32_t h = hash32(gi * 0x9E3779B1u ^ gj * 0x85EBCA77u);
+            float a = T->ph + (float)(h >> 20 & 255u) * (TAU / 256.0f);
+            float px = (float)(c0 + c) + 0.5f + sc * ((float)(h & 255u) * (1.0f / 256.0f) - 0.5f)
+                       + 0.12f * fm_cosf(a);
+            float py = (float)(r0 + r) + 0.5f + sc * ((float)(h >> 8 & 255u) * (1.0f / 256.0f) - 0.5f)
+                       + 0.12f * fm_sinf(a * 0.8f + 1.0f);
+            cl_px[LY][r][c] = (int16_t)(((px - T->ou) * S + (float)CX) * 16.0f);
+            cl_py[LY][r][c] = (int16_t)(((py - T->ov) * S + (float)CY) * 16.0f);
+            cl_hue[LY][r][c] = (uint8_t)(h >> 28);
+        }
 }
 
-static void maze_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+static void cells_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
-    const maz_t *T = &mz[LY];
+    const cel_t *T = &ce[LY];
+    const int16_t(*PX)[CL_C] = cl_px[LY], (*PY)[CL_C] = cl_py[LY];
     uint32_t y, x;
     for (y = first_unit(a, part, n); y < b; y += n) {
         uint8_t *o = G + y * FB_W;
-        int32_t v = T->v0 + (int32_t)y * T->inv, j = v >> 16;
-        int32_t ly = (int32_t)((uint32_t)(v & 0xFFFF) * (uint32_t)T->s16 >> 16) - T->h16;
-        int32_t u = T->u0, ci = 0x7FFFFFFF, cs = 4096, sn = 0, flip = 0;
-        uint32_t turning = 0;
+        int32_t r = (int32_t)(T->v0 + ((float)y + 0.5f) / T->s), y16 = (int32_t)y * 16 + 8, u = T->u0 + T->inv / 2;
+        int32_t dy2[3][CL_C], k, c;
+        if (r < 1)
+            r = 1;
+        if (r > CL_R - 2)
+            r = CL_R - 2;
+        for (k = 0; k < 3; k++)              /* (the three rows' points: how far down from here, squared) */
+            for (c = 0; c < CL_C; c++) {
+                int32_t d = PY[r - 1 + k][c] - y16;
+                dy2[k][c] = d * d;
+            }
         for (x = 0; x < FB_W; x++, u += T->inv) {
-            int32_t i = u >> 16, lx = (int32_t)((uint32_t)(u & 0xFFFF) * (uint32_t)T->s16 >> 16) - T->h16;
-            int32_t rx, ry, ax, bx, ay, by, da, db, d;
-            if (i != ci) {                   /* a new tile: which way it lies, whether it is turning */
-                uint32_t hc = hash32((uint32_t)(i & 255) * 0x9E3779B1u ^ (uint32_t)(j & 255) * 0x85EBCA77u), o0, o1;
-                float e = T->turn + (float)(hc >> 8) * (1.0f / 16777216.0f), f;
-                uint32_t ne = (uint32_t)e;
-                f = e - (float)ne;
-                o1 = hash32(hc + (ne & 255u) * 0x632BE5ABu) & 1u;
-                o0 = hash32(hc + ((ne - 1u) & 255u) * 0x632BE5ABu) & 1u;
-                ci = i;
-                turning = o0 != o1 && f < T->ft;
-                flip = (int32_t)(turning ? o0 : o1);
-                if (turning) {
-                    float s = f / T->ft, th = 1.5707963f * s * s * (3.0f - 2.0f * s);
-                    cs = (int32_t)(fm_cosf(th) * 4096.0f);
-                    sn = (int32_t)(fm_sinf(th) * 4096.0f);
+            int32_t x16 = (int32_t)x * 16 + 8, cc = u >> 16, best = 0;
+            uint32_t d1 = 0xFFFFFFFFu, d2 = 0xFFFFFFFFu;
+            if (cc < 1)
+                cc = 1;
+            if (cc > CL_C - 2)
+                cc = CL_C - 2;
+            for (k = 0; k < 3; k++)
+                for (c = cc - 1; c <= cc + 1; c++) {
+                    int32_t dx = PX[r - 1 + k][c] - x16;
+                    uint32_t d = (uint32_t)(dx * dx + dy2[k][c]);
+                    if (d < d1) {
+                        d2 = d1;
+                        d1 = d;
+                        best = (r - 1 + k) * CL_C + c;
+                    } else if (d < d2)
+                        d2 = d;
                 }
+            if ((int32_t)(d2 - d1) < T->gap)
+                o[x] = 0u;
+            else {
+                int32_t s = 15 - (int32_t)(d1 * (uint32_t)T->kq >> 16);
+                o[x] = (uint8_t)((uint32_t)(s < 3 ? 3 : s) << 4 | cl_hue[LY][best / CL_C][best % CL_C]);
             }
-            if (turning) {
-                rx = (lx * cs - ly * sn) >> 12;
-                ry = (lx * sn + ly * cs) >> 12;
-            } else {
-                rx = lx;
-                ry = ly;
-            }
-            if (!flip) {                     /* round (-h, -h) and (h, h); the other way: (h, -h) and (-h, h) */
-                ax = rx + T->h16; ay = ry + T->h16; bx = rx - T->h16; by = ry - T->h16;
-            } else {
-                ax = rx - T->h16; ay = ry + T->h16; bx = rx + T->h16; by = ry - T->h16;
-            }
-            {
-                drow_t ra = dist_row(ay), rb = dist_row(by);
-                da = (int32_t)dist_q4(&ra, ax) - T->h16;
-                db = (int32_t)dist_q4(&rb, bx) - T->h16;
-            }
-            da = da < 0 ? -da : da;
-            db = db < 0 ? -db : db;
-            d = da < db ? da : db;
-            o[x] = d < T->hw16 ? (uint8_t)((uint32_t)(15 - d * 12 / T->hw16) << 4 | ((uint32_t)(u + v) >> 15 & 15u))
-                               : 0u;
         }
     }
 }
@@ -1708,8 +1681,8 @@ static void src_prepare(float dt)
     case SRC_TILES: tiles_prepare(dt); break;
     case SRC_CITY: city_prepare(dt); break;
     case SRC_STARS: stars_prepare(dt); break;
-    case SRC_MOIRE: moire_prepare(dt); break;
-    case SRC_MAZE: maze_prepare(dt); break;
+    case SRC_CONTOUR: contour_prepare(dt); break;
+    case SRC_CELLS: cells_prepare(dt); break;
     case SRC_CRYSTAL: crystal_prepare(dt); break;
     case SRC_WIRE: wire_prepare(dt); break;
     case SRC_WAVES: waves_prepare(dt); break;
@@ -1818,7 +1791,7 @@ int rb_layer_b(void)
     if (F.src_b >= SRC_N || !F.mix)          /* (no amount: A alone, B not drawn) */
         return 0;
     layer(1u, F.src_b, F.sp_b, genbuf_b);
-    POST_IN = genbuf_b;
+    POST_IN = F.blend == BL_OVER ? rb_genbuf : genbuf_b;   /* (rb_mix's: OVER into A's) */
     return 1;
 }
 
@@ -1869,8 +1842,8 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_RIBBON:
     case SRC_SLABS: poly_rows(a, b, part, n); break;
     case SRC_CITY: city_cols(a, b, part, n); break;
-    case SRC_MOIRE: moire_rows(a, b, part, n); break;
-    case SRC_MAZE: maze_rows(a, b, part, n); break;
+    case SRC_CONTOUR: contour_rows(a, b, part, n); break;
+    case SRC_CELLS: cells_rows(a, b, part, n); break;
     case SRC_WAVES: waves_rows(a, b, part, n); break;
     case SRC_ROAD: road_rows(a, b, part, n); break;
     case SRC_SEA: sea_rows(a, b, part, n); break;
@@ -1882,12 +1855,15 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
-/* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe).
- * A in front, B behind: the amount how much of B comes in (0: A alone); FLOOR the shades taken as black (B's, but
- * KEY's: A's dark its holes, B in them; OVER: B in front, its dark the holes, A in them) */
+/* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe;
+ * OVER the other way round, into A's). A in front, B behind: the amount how much of B comes in (0: A alone); FLOOR
+ * the shades taken as black (B's, but KEY's: A's dark its holes, B in them; OVER: B in front, its dark the holes, A
+ * in them). SHADOW (KEY, OVER): where the front one, up and left, is not a hole, the one behind darkened */
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u, fl = F.floor, am = 128u - amt;   /* 1..128 */
+    uint32_t sk = ((uint32_t)F.shadow * 8u + 63u) / 127u, shm = 256u - (179u * amt >> 7);   /* (0..8 pixels; OVER's
+                                              * shadow coming with B, to 0.3) */
     const uint8_t *ha = mix_ha, *hbt = mix_hb;
 #define B_SH(vb) ((vb) >> 4 > fl ? (vb) >> 4 : 0u)   /* (B's shade, FLOOR's black) */
     for (y = first_unit(a, part, n); y < b; y += n) {
@@ -1920,6 +1896,8 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                     continue;
                 }
                 sb = (vb >> 4) * amt >> 7;
+                if (sk && y >= sk && x >= sk && rb_genbuf[(y - sk) * FB_W + x - sk] >> 4 > fl)
+                    sb = sb * 77u >> 8;      /* (in A's shadow: 0.3) */
                 s2 = sa * am >> 7;
                 rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
             }
@@ -1927,14 +1905,17 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         case BL_OVER:                        /* B in front, its dark (FLOOR) holes showing A: the rest of it comes
                                               * up over A as A there goes */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sb = vb >> 4, s2;
+                uint8_t *ro = rb_genbuf + y * FB_W;   /* (into A's: B's read anywhere for the shadow) */
+                uint32_t va = ro[x], vb = rv[x], sb = vb >> 4, s2 = va >> 4;
                 if (sb <= fl) {
-                    rv[x] = (uint8_t)((va & 0xF0u) | ha[va & 15u]);
+                    if (sk && y >= sk && x >= sk && genbuf_b[(y - sk) * FB_W + x - sk] >> 4 > fl)
+                        s2 = s2 * shm >> 8;  /* (in B's shadow) */
+                    ro[x] = (uint8_t)(s2 << 4 | ha[va & 15u]);
                     continue;
                 }
                 sb = sb * amt >> 7;
-                s2 = (va >> 4) * am >> 7;
-                rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
+                s2 = s2 * am >> 7;
+                ro[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
             }
             break;
         case BL_MASK:                        /* B's dark parts darken A */
@@ -1946,7 +1927,7 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         case BL_WARP:                        /* A pushed by B's brightness: across by it, up or down by B's hue (that
                                               * turned by ANGLE) */
             for (x = 0; x < FB_W; x++) {
-                uint32_t vb = rv[x], d = (vb >> 4) * amt;
+                uint32_t vb = rv[x], d = B_SH(vb) * amt;
                 int32_t px = (int32_t)(d >> 6), py = ((int32_t)d * ((int32_t)((vb + hb) & 15u) - 8)) >> 10;   /* 0..30
                                               * across, -15..14 down */
                 int32_t ax = (int32_t)x + ((px * mx_c - py * mx_s) >> 8), ay = (int32_t)y + ((px * mx_s + py * mx_c) >> 8);
@@ -1959,7 +1940,7 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         default:                             /* BL_TINT: A's shades, its hues turned by B's brightness (SPREAD how far) */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x];
-                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * amt * (F.spread + 1u) >> 12)) & 15u));
+                rv[x] = (uint8_t)((va & 0xF0u) | ((va + (B_SH(rv[x]) * amt * (F.spread + 1u) >> 12)) & 15u));
             }
             break;
         }
@@ -2083,7 +2064,6 @@ void rb_init(void)
     shards_init();
     poly_init();
     stars_init();
-    dist_init();
     polar_init();
     {
         uint32_t x, y;

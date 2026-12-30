@@ -172,3 +172,21 @@ release SEL
 wait 500
 expect page 1
 expect list 0
+# B grabbed, held from HOME: B's row and the list; ALGO in the list with a step held locks it
+tap OCT+
+tap HOME
+press SEL
+wait 800
+release SEL
+wait 50
+expect list 1
+expect row 1
+expect grab 1
+key w6 down
+wait 300
+turn ALGO 1
+key w6 up
+wait 50
+expect lk6_38 8
+expect p38 5
+expect list 1

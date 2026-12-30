@@ -105,7 +105,7 @@ For about a second after you turn a knob, the line moves to the layer that knob 
 
 On the line above the knobs, the page's name is at the right, followed by a row of small bars. There is one bar for each page and row that SELECT visits (see 5. Controls and lights). The current one is taller and lit, and the other rows of the same page are a little brighter.
 
-On row 1 of EFFECTS, the page's name reads KEY EFFECTS. On HIT and LFO, it also gives the row's number, such as HIT 2 or LFO 3.
+On row 1 of EFFECTS, the page's name reads KEY EFFECTS. On HIT and LFO, it also gives the row's number, such as HIT 2 or LFO 3, and SOURCE reads SOURCE A or SOURCE B.
 
 While you hold a step, the values it has locked are bright and show how far they are from the knob's own value (the base), such as +5 or −20 (see 8. Steps and hits). Settings picked by name show the name instead.
 
@@ -228,7 +228,7 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGORITHM to pick a source for the layer you're holding (A, unless you've pressed OCT+; see 5. Controls and lights). Each source remembers its own four knobs, which are on the SOURCE page (SEL), on row SOURCE A or SOURCE B. Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
+Turn ALGORITHM to pick a source for the layer you're holding (A, unless you've pressed OCT+; see 5. Controls and lights). Each source remembers its own four knobs, which are on the SOURCE page (SEL). Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
 
 ![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and SOURCE A over the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
 
@@ -349,7 +349,7 @@ To choose a source by its look, hold SEL for about 0.7 seconds, on any page. A l
 
 ![The sources' list: small pictures of the sources, six to a row, GRID with an orange frame and WAVES with a white one, and SOURCE A over GRID's knobs](img/screen-list.png "The sources' list, holding A")
 
-An orange frame marks the source of the layer you're holding, and a white frame the other layer's. While you hold A and B isn't drawn, B's frame is dim. The pictures are stills, except those of the sources on A and B that are being drawn now.
+An orange frame marks the source of the layer you're holding, and a white frame the other layer's. While you hold A and B isn't drawn (MIX at 0), B's frame is dim. The pictures are stills, except those of the sources on A and B that are being drawn now.
 
 | Control | In the list |
 | --- | --- |

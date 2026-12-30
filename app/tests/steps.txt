@@ -55,13 +55,13 @@ expect lk0_8 112
 key w0 up
 wait 50
 expect p8 0
-# layer B's the same (OCT+: B grabbed, its knobs on SOURCE)
+# layer B's the same (OCT+ on SOURCE: B grabbed, its row)
 bsrc 33
 tap OCT+
-tap SEL
-wait 50
+wait 130
 expect grab 1
 expect page 1
+expect row 1
 set 42 0
 turn K4 1
 wait 50
@@ -69,9 +69,9 @@ expect p42 48
 tap OCT+
 wait 50
 expect grab 0
+expect row 0
 # a count's lock: steps from the base's, also where the steps are uneven (MANDALA POINTS, ten)
-tap SEL
-wait 50
+wait 130
 src 29
 wait 50
 set 8 52

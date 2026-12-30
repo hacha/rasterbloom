@@ -1,5 +1,5 @@
 # It plays from the start's end on, never stopped; PLAY: the first step again. OCT+ grabs the other layer, A or B:
-# ALGO changes the grabbed one's source and SOURCE shows its knobs. p6 A's second knob, p38 B SOURCE, p39..p42 B's
+# ALGO changes the grabbed one's source and SOURCE's row is its (A's, B's). p6 A's second knob, p38 B SOURCE, p39..p42 B's
 # knobs, p44 MIX (A: TUNNEL 0 at first; B: WAVES 5)
 # the start (2.8 s, nothing touched): not playing; then by itself
 wait 300
@@ -28,6 +28,7 @@ expect grab 0
 tap OCT+
 tap SEL
 expect page 1
+expect row 1
 expect grab 1
 tap REC
 expect page 9
@@ -100,9 +101,10 @@ expect lk2_16 -1
 expect p38 5
 expect src 0
 expect trig 0
-# SOURCE, B grabbed: B's knobs (WAVES's), A's left alone
+# SOURCE, B grabbed: its row, B's knobs (WAVES's), A's left alone
 tap SEL
 expect page 1
+expect row 1
 expect p5 48
 expect p6 72
 expect p39 40
@@ -123,6 +125,7 @@ expect p6 72
 # A grabbed: A's again
 tap OCT+
 expect grab 0
+expect row 0
 turn K2 2
 wait 50
 expect p6 74
@@ -138,11 +141,21 @@ turn K1 3
 wait 50
 expect p38 5
 expect p39 >40
-# SELECT's road: 18 stops (HOME, SOURCE, LAYER, EFFECTS .. SETTINGS)
+# SELECT's road: 19 stops (HOME, SOURCE A, SOURCE B, LAYER, EFFECTS .. SETTINGS); SOURCE B's stop grabs B
 turn SELECT -40
 wait 50
 expect page 0
-turn SELECT 2
+turn SELECT 1
+wait 50
+expect page 1
+expect row 0
+expect grab 0
+turn SELECT 1
+wait 50
+expect page 1
+expect row 1
+expect grab 1
+turn SELECT 1
 wait 50
 expect page 9
 turn SELECT 1
@@ -158,6 +171,6 @@ wait 50
 expect page 6
 turn SELECT -40
 wait 50
-turn SELECT 17
+turn SELECT 18
 wait 50
 expect page 6

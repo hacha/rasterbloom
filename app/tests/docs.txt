@@ -620,8 +620,8 @@ expect src 31
 wait 1500
 expect intro 0
 shot src-confetti.png
-# WIPE (6. Picture sources, layer B): the WAVES coming in over the GRID from the middle (IRIS, KEY), MIX half way;
-# last, so that the pictures above keep their moments. From the stored scene: SPECTRUM, its steps off
+# the sources' list (6. Picture sources): SEL held, A grabbed (GRID, orange) and B drawn (WAVES, white); last, so
+# that the pictures above keep their moments. From the stored scene: SPECTRUM, its steps off
 reboot
 wait 300
 tap HOME
@@ -640,17 +640,13 @@ expect trig 0
 src 4
 wait 200
 expect src 4
-tap REC
-turn K1 64
+turn K4 64
 wait 20
-turn K2 3
-wait 20
-turn K3 3
-wait 20
-turn K4 -30
+press SEL
+wait 800
+release SEL
 wait 1500
-expect page 9
+expect list 1
+expect grab 0
 expect p44 64
-expect p43 3
-expect p55 3
-shot screen-wipe.png
+shot screen-list.png

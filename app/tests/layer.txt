@@ -1,4 +1,4 @@
-# Layer B: REC's page, LAYER (MIX, BLEND, WIPE, SOFT; WIPE and SOFT: wipe.txt), and HOME's K4 (MIX); B's source (ALGO) and knobs (SOURCE)
+# Layer B: REC's page, LAYER (MIX, BLEND), and HOME's K4 (MIX); B's source (ALGO) and knobs (SOURCE)
 # with B grabbed (OCT+); each blend, the same source on both, step locks, a scene round trip. p38 B SOURCE (a source's
 # number: 0 TUNNEL, 1 PLASMA, 2 TERRAIN, 5 WAVES; ALGO's order: the spaces TUNNEL, TERRAIN, GRID, GATES, CITY,
 # STARS, ROAD, SEA, PILLARS, SLABS, RIBBON, DEBRIS, the patterns PLASMA, WAVES, ..., the objects, the shapes),

@@ -1313,7 +1313,7 @@ static cit_t ct[2];
 static void city_prepare(float dt)
 {
     cit_t *T = &ct[LY];
-    float yaw = ((float)SP[2] - 64.0f) * (0.8f / 64.0f), focal = (float)FB_H * 1.1f;
+    float yaw = ((float)SP[2] - 64.0f) * (0.8f / 64.0f);
     uint32_t y;
     T->z = wrap(T->z + dt * (float)SP[0] * 0.05f, (float)CT_LEN);
     T->cy = fm_cosf(yaw);

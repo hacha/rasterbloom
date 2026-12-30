@@ -47,7 +47,7 @@ typedef struct {
     uint8_t overflow;
     uint8_t qt[2][64];           /* quantisation tables, zigzag order (as written in DQT) */
     uint16_t recip[2][64];       /* 65536 / (8 q), natural order, for the quantiser */
-    int32_t ws_y[4][64], ws_cb[64], ws_cr[64], ws_q[64];   /* the MCU workspace (Rasterbloom: this encoder's own) */
+    int32_t ws_y[4][64], ws_cb[64], ws_cr[64];   /* the MCU workspace (Rasterbloom: this encoder's own) */
 } vjpeg_t;
 
 #define VJ_CONST_BITS 13
@@ -101,7 +101,7 @@ VJ_INLINE void vj_byte(vjpeg_t *j, uint32_t b)
 }
 static void vj_u16(vjpeg_t *j, uint32_t v) { vj_byte(j, v >> 8); vj_byte(j, v & 0xFFu); }
 
-VJ_INLINE void vj_bits(vjpeg_t *j, uint32_t code, uint32_t len)   /* len 1..16 */
+VJ_INLINE void vj_bits(vjpeg_t *j, uint32_t code, uint32_t len)   /* len 1..24 (7 bits at most left in bitbuf) */
 {
     uint32_t nb = j->nbits + len, buf = (j->bitbuf << len) | (code & ((1u << len) - 1u));
     while (nb >= 8u) {
@@ -179,6 +179,16 @@ static void vj_fdct(int32_t *d)
     }
 }
 
+/* the natural index of each zigzag place; the doubled blocks' AC places that can be other than 0 (row 4 and
+ * column 4 are: vj_fdct2 leaves them unwritten) */
+static const uint8_t VJ_NATURAL[64] = {
+    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47,
+    55, 62, 63};
+static const uint8_t VJ_ZDUP[48] = {
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 17, 18, 20, 21, 22, 24, 26, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 40,
+    41, 42, 43, 44, 47, 48, 49, 51, 53, 55, 56, 58, 59, 60, 61, 62, 63};
+
 /* the DCT of a block whose rows and columns come in equal pairs (a source pixel 2 x 2 in the output, zoom 2):
  * the same sums as vj_fdct, bit for bit, with the equal halves folded into four distinct inputs a b c e per
  * line: four row transforms (the odd rows copies) and eight column transforms, about a quarter of the work,
@@ -199,21 +209,20 @@ static void vj_fdct2(int32_t *d)
         t10 = (a + e) + (b + c); t13 = (a + e) - (b + c);
         dae = a - e; dbc = b - c; s = dae + dbc;
         p[0] = (2 * t10) * (1 << VJ_PASS1_BITS);
-        p[4] = 0;
         p[2] = VJ_DESCALE(t13 * VJ_F2_A, VJ_CONST_BITS - VJ_PASS1_BITS);
         p[6] = VJ_DESCALE(-t13 * VJ_F2_B, VJ_CONST_BITS - VJ_PASS1_BITS);
         p[7] = VJ_DESCALE(dbc * VJ_F_0_298 - s * VJ_F2_S7, VJ_CONST_BITS - VJ_PASS1_BITS);
         p[5] = VJ_DESCALE(dbc * VJ_F_2_053 - s * VJ_F2_S5, VJ_CONST_BITS - VJ_PASS1_BITS);
         p[3] = VJ_DESCALE(dae * VJ_F_3_072 - s * VJ_F2_S3, VJ_CONST_BITS - VJ_PASS1_BITS);
         p[1] = VJ_DESCALE(dae * VJ_F_1_501 + s * VJ_F2_S1, VJ_CONST_BITS - VJ_PASS1_BITS);
-        p[8] = p[0]; p[9] = p[1]; p[10] = p[2]; p[11] = p[3]; p[12] = p[4]; p[13] = p[5]; p[14] = p[6]; p[15] = p[7];
     }
     for (i = 0, p = d; i < 8u; i++, p++) {                  /* columns: the rows in pairs (0 1) (2 3) (4 5) (6 7) */
+        if (i == 4u)                                        /* (column 4, as row 4: zero, never read: VJ_ZDUP) */
+            continue;
         a = p[0]; b = p[16]; c = p[32]; e = p[48];
         t10 = (a + e) + (b + c); t13 = (a + e) - (b + c);
         dae = a - e; dbc = b - c; s = dae + dbc;
         p[0] = VJ_DESCALE(2 * t10, VJ_PASS1_BITS);
-        p[32] = 0;
         p[16] = VJ_DESCALE(t13 * VJ_F2_A, VJ_CONST_BITS + VJ_PASS1_BITS);
         p[48] = VJ_DESCALE(-t13 * VJ_F2_B, VJ_CONST_BITS + VJ_PASS1_BITS);
         p[56] = VJ_DESCALE(dbc * VJ_F_0_298 - s * VJ_F2_S7, VJ_CONST_BITS + VJ_PASS1_BITS);
@@ -268,15 +277,41 @@ static void vj_flat(vjpeg_t *j, int32_t dc, uint32_t comp, const uint32_t *dc_ta
     vj_bits(j, t & 0xFFFFu, t >> 16);
 }
 
+VJ_INLINE void vj_ac(vjpeg_t *j, int32_t v, uint32_t a, uint32_t run, const uint32_t *ac_tab)   /* a coefficient
+                                                         * (quantised a, the sign v's) after run zeros */
+{
+    uint32_t t, n, l;
+    while (run > 15u) {
+        t = ac_tab[0xF0];
+        vj_bits(j, t & 0xFFFFu, t >> 16);
+        run -= 16u;
+    }
+    n = vj_cat(a);
+    t = ac_tab[(run << 4) | n];
+    l = t >> 16;
+    a = v < 0 ? ~a : a;                                     /* (negative: a - 1 in n bits, its complement) */
+    if (l + n <= 24u)                                       /* (the code and the value in one write) */
+        vj_bits(j, (t & 0xFFFFu) << n | (a & ((1u << n) - 1u)), l + n);
+    else {
+        vj_bits(j, t & 0xFFFFu, l);
+        vj_bits(j, a, n);
+    }
+}
+
 static void vj_block(vjpeg_t *j, int32_t *d, uint32_t comp, const uint32_t *dc_tab, const uint32_t *ac_tab, uint32_t dup)
 {
     const uint16_t *rc = j->recip[comp ? 1 : 0];
-    int32_t *q = j->ws_q;
-    uint32_t i, run, t;
-    if (dup)
+    uint32_t i, a, z, last;
+    int32_t v = d[0];
+    if (dup) {                                              /* (the samples: the even rows' even places) */
+        for (i = 2u; i < 64u && d[i] == v; i += (i & 7u) == 6u ? 10u : 2u)
+            ;
+        if (i >= 64u) {
+            vj_flat(j, v * 64, comp, dc_tab, ac_tab);
+            return;
+        }
         vj_fdct2(d);
-    else {
-        int32_t v = d[0];
+    } else {
         for (i = 1; i < 64u && d[i] == v; i++)
             ;
         if (i == 64u) {                                     /* flat (black around a placed frame, the interface's
@@ -286,34 +321,36 @@ static void vj_block(vjpeg_t *j, int32_t *d, uint32_t comp, const uint32_t *dc_t
         }
         vj_fdct(d);
     }
-    for (i = 0; i < 64u; i++) {                             /* quantise: round(d / (8 q)), into zigzag order */
-        int32_t v = d[i], neg = v < 0;
-        uint32_t a = (uint32_t)(neg ? -v : v);
-        a = (a * rc[i] + 0x8000u) >> 16;
-        q[VJ_ZIGZAG[i]] = neg ? -(int32_t)a : (int32_t)a;
+    v = d[0];                                               /* quantise: round(d / (8 q)); DC, then the AC in zigzag
+                                                             * order: run lengths, ZRL, EOB */
+    a = ((uint32_t)(v < 0 ? -v : v) * rc[0] + 0x8000u) >> 16;
+    vj_dc(j, v < 0 ? -(int32_t)a : (int32_t)a, comp, dc_tab);
+    last = 0;
+    if (dup) {
+        for (i = 0; i < 48u; i++) {
+            uint32_t k;
+            z = VJ_ZDUP[i];
+            k = VJ_NATURAL[z];
+            v = d[k];
+            a = ((uint32_t)(v < 0 ? -v : v) * rc[k] + 0x8000u) >> 16;
+            if (a) {
+                vj_ac(j, v, a, z - last - 1u, ac_tab);
+                last = z;
+            }
+        }
+    } else {
+        for (z = 1; z < 64u; z++) {
+            uint32_t k = VJ_NATURAL[z];
+            v = d[k];
+            a = ((uint32_t)(v < 0 ? -v : v) * rc[k] + 0x8000u) >> 16;
+            if (a) {
+                vj_ac(j, v, a, z - last - 1u, ac_tab);
+                last = z;
+            }
+        }
     }
-    vj_dc(j, q[0], comp, dc_tab);
-    for (i = 1, run = 0; i < 64u; i++) {                    /* AC: run lengths, ZRL, EOB */
-        int32_t v = q[i];
-        if (v == 0) {
-            run++;
-            continue;
-        }
-        while (run > 15u) {
-            t = ac_tab[0xF0];
-            vj_bits(j, t & 0xFFFFu, t >> 16);
-            run -= 16u;
-        }
-        {
-            uint32_t a = (uint32_t)(v < 0 ? -v : v), n = vj_cat(a);
-            t = ac_tab[(run << 4) | n];
-            vj_bits(j, t & 0xFFFFu, t >> 16);
-            vj_bits(j, v < 0 ? (uint32_t)(v - 1) : (uint32_t)v, n);
-        }
-        run = 0;
-    }
-    if (run) {
-        t = ac_tab[0x00];
+    if (last != 63u) {
+        uint32_t t = ac_tab[0x00];
         vj_bits(j, t & 0xFFFFu, t >> 16);
     }
 }
@@ -475,7 +512,7 @@ static int32_t vjpeg_encode(const vjpeg_src_t *src, uint32_t quality, uint8_t *o
                             c = &src->lut[row[sx < src->w ? sx : src->w - 1u]];
                         Y = (int32_t)c->y - 128;
                         q4 = yb + (bx >> 2) * 64u + (bx & 3u) * 2u;
-                        q4[0] = q4[1] = q4[8] = q4[9] = Y;
+                        q4[0] = Y;                          /* (the 2 x 2 in the output: vj_fdct2 reads one) */
                         cbrow[bx] = (int32_t)c->cb - 128;
                         crrow[bx] = (int32_t)c->cr - 128;
                     }
@@ -563,7 +600,7 @@ static int32_t vjpeg_row2(vjpeg_t *j, const vjpeg_src_t *src, uint32_t row, uint
                 uint32_t sx = (mx >> 1) + bx;
                 const vjpeg_ycc_t *c = &src->lut[r[sx < src->w ? sx : src->w - 1u]];
                 int32_t Y = (int32_t)c->y - 128, *q4 = yb + (bx >> 2) * 64u + (bx & 3u) * 2u;
-                q4[0] = q4[1] = q4[8] = q4[9] = Y;
+                q4[0] = Y;                          /* (the 2 x 2 in the output: vj_fdct2 reads one) */
                 cbrow[bx] = (int32_t)c->cb - 128;
                 crrow[bx] = (int32_t)c->cr - 128;
             }

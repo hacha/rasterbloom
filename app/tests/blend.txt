@@ -1,36 +1,68 @@
-# LAYER's knobs: K1 MIX, K2 BLEND, K3 the blend's own (WARP ANGLE, TINT SPREAD, else FLOOR), K4 none. The blends:
-# 0 LIGHTEN, 1 ADD, 2 DIFF, 3 KEY, 4 OVER, 5 MASK, 6 WARP, 7 TINT. p43 BLEND, p44 MIX, p55 FLOOR (0..15), p66 ANGLE
-# (0..127, 0), p67 SPREAD (0..127, 63). TARGETs (a parameter + 1): MIX 45, then FLOOR 56, ANGLE 67, SPREAD 68, then
-# B HUE 46; p24 LFO 1's, p47 HIT 1's
+# LAYER's knobs: K1 MIX, K2 BLEND, K3 FLOOR (every blend), K4 the blend's own (WARP ANGLE, TINT SPREAD, KEY and OVER
+# SHADOW, the others none). The blends: 0 LIGHTEN, 1 ADD, 2 DIFF, 3 KEY, 4 OVER, 5 MASK, 6 WARP, 7 TINT. p43 BLEND,
+# p44 MIX, p55 FLOOR (0..15), p66 ANGLE (0..127, 0), p67 SPREAD (0..127, 63), p68 SHADOW (0..127, 0). TARGETs (a
+# parameter + 1): MIX 45, then FLOOR 56, ANGLE 67, SPREAD 68, SHADOW 69, then B HUE 46; p24 LFO 1's, p47 HIT 1's
 wait 300
 expect p43 0
 expect p44 0
 expect p55 0
 expect p66 0
 expect p67 63
+expect p68 0
 tap REC
 wait 50
 expect page 9
 turn K1 64
 wait 50
 expect p44 64
-# K3 is FLOOR for LIGHTEN .. OVER and MASK; it stops at its ends
+# K3 is FLOOR for every blend; it stops at its ends
 turn K3 5
 expect p55 5
+# K4 with LIGHTEN: nothing
+turn K4 5
+turn K4 -5
+turn K4 5
+expect p44 64
+expect p55 5
+expect p66 0
+expect p67 63
+expect p68 0
 turn K2 1
 expect p43 1
 turn K3 1
 expect p55 6
+turn K4 5
+expect p68 0
 turn K2 1
 turn K3 1
 expect p55 7
+turn K4 5
+expect p68 0
 turn K2 1
 expect p43 3
 turn K3 1
 expect p55 8
+# K4 with KEY: SHADOW; it stops at its ends
+turn K4 10
+expect p68 >0
+expect p55 8
+expect p66 0
+expect p67 63
+turn K4 127
+expect p68 127
+turn K4 -127
+turn K4 -127
+expect p68 0
+turn K4 1
+expect p68 1
+shot blend-key-shadow.png
 turn K2 1
 expect p43 4
 turn K3 1
+expect p55 9
+# OVER: SHADOW too
+turn K4 1
+expect p68 2
 expect p55 9
 shot blend-over.png
 turn K2 1
@@ -43,35 +75,46 @@ turn K3 -40
 expect p55 0
 turn K3 5
 expect p55 5
-# WARP: ANGLE, FLOOR left alone
+turn K4 5
+expect p68 2
+# WARP: K4 ANGLE, K3 still FLOOR
 turn K2 1
 wait 50
 expect p43 6
-turn K3 10
+turn K4 10
 expect p66 >0
 expect p55 5
 expect p67 63
-turn K3 -120
+expect p68 2
+turn K4 -127
+turn K4 -127
 expect p66 0
-turn K3 1
+turn K4 1
 expect p66 1
+turn K3 2
+expect p55 7
+expect p66 1
+turn K3 -2
+expect p55 5
 shot blend-warp.png
-# TINT: SPREAD (the last blend)
+# TINT: K4 SPREAD (the last blend)
 turn K2 1
 wait 50
 expect p43 7
-turn K3 -1
+turn K4 -1
 expect p67 62
 expect p66 1
 expect p55 5
+turn K3 1
+expect p55 6
+expect p67 62
+turn K3 -1
+expect p55 5
 turn K2 1
 expect p43 7
-shot blend-tint.png
-# K4: nothing
-turn K4 5
 expect p44 64
-expect p55 5
-expect p67 62
+expect p68 2
+shot blend-tint.png
 # back to KEY: FLOOR as it was left
 turn K2 -4
 expect p43 3
@@ -91,24 +134,36 @@ expect ofs2_55 3
 turn K3 1
 expect p55 7
 expect lk2_55 10
-# a step with its own blend (WARP): its K3 is ANGLE there, FLOOR not locked
+# a step with its own blend (WARP): its K4 is ANGLE there, SHADOW and FLOOR not locked
 key w4 down
 wait 300
 turn K2 3
-turn K3 10
+turn K4 10
 key w4 up
 wait 50
 expect lk4_43 6
 expect lk4_66 >1
+expect lk4_68 -1
 expect lk4_55 -1
 expect p43 3
 expect p66 1
+expect p68 2
 expect p55 7
-# the knob back to FLOOR's, the step let go
+# the knob back to SHADOW's, the step let go; a KEY step locks SHADOW, the knob left alone
+turn K4 1
+expect p68 3
+expect p66 1
+key w6 down
+wait 300
+turn K4 10
+key w6 up
+wait 50
+expect lk6_68 >3
+expect lk6_66 -1
+expect p68 3
 turn K3 -1
 expect p55 6
-expect p66 1
-# the TARGETs' order: after MIX, FLOOR, ANGLE, SPREAD, then B HUE (LFO 1, HIT 1)
+# the TARGETs' order: after MIX, FLOOR, ANGLE, SPREAD, SHADOW, then B HUE (LFO 1, HIT 1)
 set 24 45
 tap LFO
 wait 50
@@ -120,9 +175,11 @@ expect p24 67
 turn K1 1
 expect p24 68
 turn K1 1
+expect p24 69
+turn K1 1
 expect p24 46
 turn K1 -1
-expect p24 68
+expect p24 69
 set 24 0
 set 47 45
 tap ENV
@@ -134,5 +191,7 @@ turn K1 1
 expect p47 67
 turn K1 1
 expect p47 68
+turn K1 1
+expect p47 69
 turn K1 1
 expect p47 46

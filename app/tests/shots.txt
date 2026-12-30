@@ -63,11 +63,11 @@ shot tiles.png
 turn ALGO 1
 expect src 11
 wait 800
-shot moire.png
+shot contour.png
 turn ALGO 1
 expect src 12
 wait 800
-shot maze.png
+shot cells.png
 turn ALGO 1
 expect src 17
 wait 800

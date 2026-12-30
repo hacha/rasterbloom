@@ -1,7 +1,7 @@
 # The sources in the knobs' order, by kind (SRC_ORDER), whatever their numbers (the scenes keep the numbers):
 # spaces: TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10, ROAD 15, SEA 16, PILLARS 18, SLABS 34, RIBBON 33,
 # DEBRIS 32
-# patterns: PLASMA 1, WAVES 5, TILES 8, MOIRE 11, MAZE 12, CHECKER 17, DOTS 19
+# patterns: PLASMA 1, WAVES 5, TILES 8, CONTOUR 11, CELLS 12, CHECKER 17, DOTS 19
 # objects: SOLID 3, SHARDS 6, CRYSTAL 13, WIRE 14, KNOT 20, BLOB 21, CUBES 22, HELIX 23
 # shapes: BARS 24, SCOPE 25, PULSE 26, LASER 27, SPIRAL 28, MANDALA 29, BLOCKS 30, CONFETTI 31
 # ALGO goes round the ends, A's source and B SOURCE (p38, the number) alike, whichever is grabbed;

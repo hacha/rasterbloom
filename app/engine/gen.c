@@ -1791,7 +1791,7 @@ int rb_layer_b(void)
     if (F.src_b >= SRC_N || !F.mix)          /* (no amount: A alone, B not drawn) */
         return 0;
     layer(1u, F.src_b, F.sp_b, genbuf_b);
-    POST_IN = F.blend == BL_OVER ? rb_genbuf : genbuf_b;   /* (rb_mix's: OVER into A's) */
+    POST_IN = genbuf_b;
     return 1;
 }
 
@@ -1855,15 +1855,15 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     }
 }
 
-/* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe;
- * OVER the other way round, into A's). A in front, B behind: the amount how much of B comes in (0: A alone); FLOOR
- * the shades taken as black (B's, but KEY's: A's dark its holes, B in them; OVER: B in front, its dark the holes, A
- * in them). SHADOW (KEY, OVER): where the front one, up and left, is not a hole, the one behind darkened */
+/* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe).
+ * A in front, B behind: the amount how much of B comes in (0: A alone); FLOOR the shades taken as black (B's, but
+ * KEY's: A's dark its holes, B in them; OVER: B in front, its dark the holes, A in them). BAND (KEY, OVER): B only in
+ * so many shades from FLOOR (KEY: A's FLOOR and down, OVER: B's over FLOOR and up; 0 all) */
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
     uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u, fl = F.floor, am = 128u - amt;   /* 1..128 */
-    uint32_t sk = ((uint32_t)F.shadow * 8u + 63u) / 127u, shm = 256u - (179u * amt >> 7);   /* (0..8 pixels; OVER's
-                                              * shadow coming with B, to 0.3) */
+    uint32_t lo = F.band && F.band <= fl ? fl + 1u - F.band : 0u, hi = F.band ? fl + F.band : 15u;   /* (KEY's holes
+                                              * lo..FLOOR; OVER's B over FLOOR..hi) */
     const uint8_t *ha = mix_ha, *hbt = mix_hb;
 #define B_SH(vb) ((vb) >> 4 > fl ? (vb) >> 4 : 0u)   /* (B's shade, FLOOR's black) */
     for (y = first_unit(a, part, n); y < b; y += n) {
@@ -1891,13 +1891,11 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         case BL_KEY:                         /* A's dark (FLOOR) its holes: B comes up in them as A's dark goes */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb, s2;
-                if (sa > fl) {
+                if (sa > fl || sa < lo) {
                     rv[x] = (uint8_t)((va & 0xF0u) | ha[va & 15u]);
                     continue;
                 }
                 sb = (vb >> 4) * amt >> 7;
-                if (sk && y >= sk && x >= sk && rb_genbuf[(y - sk) * FB_W + x - sk] >> 4 > fl)
-                    sb = sb * 77u >> 8;      /* (in A's shadow: 0.3) */
                 s2 = sa * am >> 7;
                 rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
             }
@@ -1905,17 +1903,14 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         case BL_OVER:                        /* B in front, its dark (FLOOR) holes showing A: the rest of it comes
                                               * up over A as A there goes */
             for (x = 0; x < FB_W; x++) {
-                uint8_t *ro = rb_genbuf + y * FB_W;   /* (into A's: B's read anywhere for the shadow) */
-                uint32_t va = ro[x], vb = rv[x], sb = vb >> 4, s2 = va >> 4;
-                if (sb <= fl) {
-                    if (sk && y >= sk && x >= sk && genbuf_b[(y - sk) * FB_W + x - sk] >> 4 > fl)
-                        s2 = s2 * shm >> 8;  /* (in B's shadow) */
-                    ro[x] = (uint8_t)(s2 << 4 | ha[va & 15u]);
+                uint32_t va = ra[x], vb = rv[x], sb = vb >> 4, s2;
+                if (sb <= fl || sb > hi) {
+                    rv[x] = (uint8_t)((va & 0xF0u) | ha[va & 15u]);
                     continue;
                 }
                 sb = sb * amt >> 7;
-                s2 = s2 * am >> 7;
-                ro[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
+                s2 = (va >> 4) * am >> 7;
+                rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
             }
             break;
         case BL_MASK:                        /* B's dark parts darken A */

@@ -62,8 +62,8 @@ typedef struct {
     uint8_t floor;               /* the shades taken as black (0..15): B's (KEY: A's, its holes; OVER: B's, its) */
     uint8_t angle, spread;       /* WARP: its push turned (0..127 a turn); TINT: how far B turns the hues (63: twice
                                   * its brightness) */
-    uint8_t shadow;              /* KEY, OVER: the front layer's shadow on the one behind, how far down and right (0:
-                                  * none) */
+    uint8_t band;                /* KEY, OVER: how many shades from FLOOR B shows in (KEY: A's down from it, its
+                                  * holes; OVER: B's up from it; 0: all of them) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
     uint8_t split;               /* 1: hues 0..11 A's, 12..15 B's (B's own palette: rb_mix narrows them; the trails
                                   * keep to their layer's) */

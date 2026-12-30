@@ -123,7 +123,7 @@ turn K1 -10
 wait 50
 expect p56 0
 expect split 0
-# a scene stored by the version before LFO 3 (nothing from 56 on): B PALETTE SAME, 55 (a spare) 0, POLAR (65) 64
+# a scene stored by the version before LFO 3 (nothing from 56 on): B PALETTE SAME, 55 (FLOOR) 0, POLAR (65) 64
 # (off), the scene not changed
 oldscenes 4
 press SAVE

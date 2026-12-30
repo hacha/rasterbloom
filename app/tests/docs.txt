@@ -104,27 +104,30 @@ turn K3 10
 wait 1500
 expect page 1
 shot screen-source.png
-# LAYER: a GRID added over the SOLID
+# LAYER: PLASMA behind CITY, KEY (FLOOR 2: the sky and the dark walls its holes)
 reboot
 wait 300
 wait 100
-src 3
+src 9
 wait 200
-expect src 3
+expect src 9
 tap REC
-bsrc 4
+bsrc 1
 wait 240
 wait 20
-turn K2 1
+turn K2 3
 wait 20
-turn K1 100
+turn K3 2
+wait 20
+turn K1 127
 wait 1500
 expect page 9
-expect p38 4
-expect p43 1
-expect p44 100
+expect p38 1
+expect p43 3
+expect p55 2
+expect p44 127
 shot screen-layer.png
-# B grabbed (OCT+): SOURCE, the GRID's four; its letter orange in the header
+# B grabbed (OCT+): SOURCE, the PLASMA's four; its letter orange in the header
 tap OCT+
 tap SEL
 turn K2 20

@@ -1,4 +1,4 @@
-# Layer B: REC's page, LAYER (MIX, BLEND), and HOME's K4 (MIX); B's source (ALGO) and knobs (SOURCE)
+# Layer B: REC's page, LAYER (MIX, BLEND, the blend's own: blend.txt), and HOME's K4 (MIX); B's source (ALGO) and knobs (SOURCE)
 # with B grabbed (OCT+); each blend, the same source on both, step locks, a scene round trip. p38 B SOURCE (a source's
 # number: 0 TUNNEL, 1 PLASMA, 2 TERRAIN, 5 WAVES; ALGO's order: the spaces TUNNEL, TERRAIN, GRID, GATES, CITY,
 # STARS, ROAD, SEA, PILLARS, SLABS, RIBBON, DEBRIS, the patterns PLASMA, WAVES, ..., the objects, the shapes),
@@ -36,13 +36,16 @@ wait 600
 shot layer-key.png
 turn K2 1
 wait 600
+shot layer-over.png
+turn K2 1
+wait 600
 shot layer-mask.png
 turn K2 1
 wait 600
 shot layer-warp.png
 turn K2 1
 wait 600
-expect p43 6
+expect p43 7
 shot layer-tint.png
 # B grabbed, SOURCE: B's knobs (WAVES's ACROSS up: 16 steps, one a detent), kept for WAVES when B goes to PLASMA
 # and back

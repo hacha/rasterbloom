@@ -1659,6 +1659,7 @@ static struct {
                                               * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
 } po;
+static int32_t mx_c = 256, mx_s;              /* WARP's push turned (ANGLE): cos, sin, Q8 */
 static uint8_t mix_ha[16], mix_hb[16];       /* rb_mix: a hue of A's, of B's, as drawn (B's turned by B HUE; split:
                                               * A's into 0..11, B's into 12..15) */
 /* split (B in its own palette): A keeps 12 of its 16 colours, B has 4. A's 2, 6, 10, 14 left out, drawn as the
@@ -1792,6 +1793,11 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
                                    : i < RB_SPLIT_A ? (i + sa) % RB_SPLIT_A
                                                     : RB_SPLIT_A + (i - RB_SPLIT_A + sb) % (16u - RB_SPLIT_A));
     }
+    {                                        /* WARP: ANGLE, a turn over 0..127 (0: as it was, exactly) */
+        float an = (float)F.angle * (6.2831853f / 128.0f);
+        mx_c = F.angle ? (int32_t)(fm_cosf(an) * 256.0f + (fm_cosf(an) < 0.0f ? -0.5f : 0.5f)) : 256;
+        mx_s = F.angle ? (int32_t)(fm_sinf(an) * 256.0f + (fm_sinf(an) < 0.0f ? -0.5f : 0.5f)) : 0;
+    }
     for (i = 0; i < 16u; i++) {              /* rb_mix's hues: A's, B's (turned) */
         mix_ha[i] = (uint8_t)(F.split ? RB_SPLIT_OF_A[i] : i);
         mix_hb[i] = (uint8_t)(F.split ? SPLIT_OF_B[(i + F.hue_b) & 15u] : (i + F.hue_b) & 15u);
@@ -1872,65 +1878,88 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 }
 
 /* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe).
- * The amount scales what B does; black in B leaves A as it is (but for KEY, where A's dark lets B through) */
+ * A in front, B behind: the amount how much of B comes in (0: A alone); FLOOR the shades taken as black (B's, but
+ * KEY's: A's dark its holes, B in them; OVER: B in front, its dark the holes, A in them) */
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
-    uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u;   /* 1..128 */
+    uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u, fl = F.floor, am = 128u - amt;   /* 1..128 */
     const uint8_t *ha = mix_ha, *hbt = mix_hb;
+#define B_SH(vb) ((vb) >> 4 > fl ? (vb) >> 4 : 0u)   /* (B's shade, FLOOR's black) */
     for (y = first_unit(a, part, n); y < b; y += n) {
         const uint8_t *ra = rb_genbuf + y * FB_W;
         uint8_t *rv = genbuf_b + y * FB_W;
         switch (F.blend) {
         case BL_LIGHTEN:                     /* the brighter wins */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sb = (vb >> 4) * amt >> 7;
+                uint32_t va = ra[x], vb = rv[x], sb = B_SH(vb) * amt >> 7;
                 rv[x] = (uint8_t)(sb > va >> 4 ? sb << 4 | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
             }
             break;
         case BL_ADD:                         /* the shades added; the hue the brighter's */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7, s = sa + sb;
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = B_SH(vb) * amt >> 7, s = sa + sb;
                 rv[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
         case BL_DIFF:                        /* the shades apart: where they match, black */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7;
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = B_SH(vb) * amt >> 7;
                 rv[x] = (uint8_t)((sa > sb ? sa - sb : sb - sa) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
-        case BL_KEY: {                       /* A's dark parts show B: more amount, brighter parts too */
-            uint32_t thr = amt >> 3;         /* 0..16 shades */
+        case BL_KEY:                         /* A's dark (FLOOR) its holes: B comes up in them as A's dark goes */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x];
-                rv[x] = (uint8_t)((va >> 4) < thr ? (vb & 0xF0u) | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb, s2;
+                if (sa > fl) {
+                    rv[x] = (uint8_t)((va & 0xF0u) | ha[va & 15u]);
+                    continue;
+                }
+                sb = (vb >> 4) * amt >> 7;
+                s2 = sa * am >> 7;
+                rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
             }
             break;
-        }
+        case BL_OVER:                        /* B in front, its dark (FLOOR) holes showing A: the rest of it comes
+                                              * up over A as A there goes */
+            for (x = 0; x < FB_W; x++) {
+                uint32_t va = ra[x], vb = rv[x], sb = vb >> 4, s2;
+                if (sb <= fl) {
+                    rv[x] = (uint8_t)((va & 0xF0u) | ha[va & 15u]);
+                    continue;
+                }
+                sb = sb * amt >> 7;
+                s2 = (va >> 4) * am >> 7;
+                rv[x] = (uint8_t)(sb >= s2 ? sb << 4 | hbt[vb & 15u] : s2 << 4 | ha[va & 15u]);
+            }
+            break;
         case BL_MASK:                        /* B's dark parts darken A */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], m = 15u - ((15u - (rv[x] >> 4)) * amt >> 7);
+                uint32_t va = ra[x], m = 15u - ((15u - B_SH(rv[x])) * amt >> 7);
                 rv[x] = (uint8_t)(((va >> 4) * m * 17u + 128u) >> 8 << 4 | (va & 15u));
             }
             break;
-        case BL_WARP:                        /* A pushed by B's brightness: across by it, up or down by B's hue */
+        case BL_WARP:                        /* A pushed by B's brightness: across by it, up or down by B's hue (that
+                                              * turned by ANGLE) */
             for (x = 0; x < FB_W; x++) {
-                uint32_t vb = rv[x], d = (vb >> 4) * amt, ax = x + (d >> 6);   /* 0..30 across */
-                int32_t ay = (int32_t)y + (((int32_t)d * ((int32_t)((vb + hb) & 15u) - 8)) >> 10);   /* -15..14 */
-                if (ax >= FB_W)
-                    ax -= FB_W;
-                ay = ay < 0 ? ay + (int32_t)FB_H : ay >= (int32_t)FB_H ? ay - (int32_t)FB_H : ay;
-                rv[x] = rb_genbuf[(uint32_t)ay * FB_W + ax];
+                uint32_t vb = rv[x], d = (vb >> 4) * amt;
+                int32_t px = (int32_t)(d >> 6), py = ((int32_t)d * ((int32_t)((vb + hb) & 15u) - 8)) >> 10;   /* 0..30
+                                              * across, -15..14 down */
+                int32_t ax = (int32_t)x + ((px * mx_c - py * mx_s) >> 8), ay = (int32_t)y + ((px * mx_s + py * mx_c) >> 8);
+                ax += ax < 0 ? (int32_t)FB_W : ax >= (int32_t)FB_W ? -(int32_t)FB_W : 0;   /* (a push under a
+                                              * screen: once round) */
+                ay += ay < 0 ? (int32_t)FB_H : ay >= (int32_t)FB_H ? -(int32_t)FB_H : 0;
+                rv[x] = rb_genbuf[(uint32_t)ay * FB_W + (uint32_t)ax];
             }
             break;
-        default:                             /* BL_TINT: A's shades, its hues turned by B's brightness */
+        default:                             /* BL_TINT: A's shades, its hues turned by B's brightness (SPREAD how far) */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x];
-                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * amt >> 6)) & 15u));
+                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * amt * (F.spread + 1u) >> 12)) & 15u));
             }
             break;
         }
     }
+#undef B_SH
 }
 
 static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};

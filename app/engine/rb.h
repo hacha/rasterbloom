@@ -35,7 +35,8 @@ extern const uint8_t SRC_ORDER[SRC_N];       /* the order the knobs go through t
 
 /* how layer B acts on A (its amount: how much; 0, not at all): the brighter wins; added; their difference; A's dark
  * parts show B; B's dark parts darken A; A pushed about by B's brightness; A's hues turned by it */
-enum { BL_LIGHTEN, BL_ADD, BL_DIFF, BL_KEY, BL_MASK, BL_WARP, BL_TINT, BL_N };   /* (the scenes keep them by number) */
+enum { BL_LIGHTEN, BL_ADD, BL_DIFF, BL_KEY, BL_OVER, BL_MASK, BL_WARP, BL_TINT, BL_N };   /* (the scenes keep them by
+                                 * number) */
 
 typedef struct {
     uint32_t src;
@@ -58,6 +59,9 @@ typedef struct {
     uint32_t src_b;              /* layer B's source; SRC_N: none */
     uint8_t sp_b[4];             /* its knobs */
     uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
+    uint8_t floor;               /* the shades taken as black (0..15): B's (KEY: A's, its holes; OVER: B's, its) */
+    uint8_t angle, spread;       /* WARP: its push turned (0..127 a turn); TINT: how far B turns the hues (63: twice
+                                  * its brightness) */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
     uint8_t split;               /* 1: hues 0..11 A's, 12..15 B's (B's own palette: rb_mix narrows them; the trails
                                   * keep to their layer's) */

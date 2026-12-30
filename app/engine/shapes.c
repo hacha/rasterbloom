@@ -236,7 +236,8 @@ static void laser_prepare(float dt)
  * them (a logarithmic spiral: the same at every size), a pixel's soft edge; dimmed into the middle where the arms
  * crowd closer than pixels. The hue goes out along the arms */
 #define SPI_LOG 372u
-static uint16_t spi_log[SPI_LOG] PLAT_POOL;  /* log2 of a distance (1/4 pixels), Q8, + 512 */
+static uint16_t spi_log[SPI_LOG];            /* log2 of a distance (1/4 pixels), Q8, + 512 (.bss: the pool's room
+                                              * kept) */
 typedef struct {
     float ph;                                /* 65536 a turn */
     uint32_t arms, w16, curl, p;

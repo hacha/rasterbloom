@@ -190,7 +190,7 @@ SELECT で巡る順に並べています。
 | HOME（HOME） | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE（SEL） | 1（SOURCE A） | ソースごと | ソースごと | ソースごと | ソースごと |
 | SOURCE（SEL） | 2（SOURCE B） | ソースごと | ソースごと | ソースごと | ソースごと |
-| LAYER（REC） | 1 | MIX | BLEND | – | – |
+| LAYER（REC） | 1 | MIX | BLEND | FLOOR、ANGLE、SPREAD | – |
 | EFFECTS（FX） | 1（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
 | EFFECTS（FX） | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS（FX） | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -369,36 +369,46 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 B の映像を変えるには、OCT+ を押して B をつかみます。ALGORITHM で B のソースが変わり、SEL を押すと SOURCE B が開き、B の 4 つのノブが出ます。OCT+ をもう一度押すと A に戻ります。
 
-![SOURCE B のページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B の文字がオレンジ、SOURCE B の下のノブは SPEED 60、TURN 84、DENSITY 3、HEIGHT 50](img/screen-grab.png "SOURCE B に出た GRID のノブ")
+![SOURCE B のページ。ビルの街の後ろに色の波が見え、ヘッダーは A CITY と B PLASMA で B の文字がオレンジ、SOURCE B の下のノブは SPEED 40、SCALE 70、WARP 30、BANDS 3](img/screen-grab.png "SOURCE B に出た PLASMA のノブ")
 
 ほかの場所では、B HUE やヒットの TARGET の一覧のように、レイヤー B のものを示す名前は、ヘッダーと同じく B が小さな四角で囲まれます。B のノブの値は A とは別に、ソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。
 
-B の重ね方は LAYER ページで決めます。REC を押してください。
+A が手前のレイヤー、B はその後ろで、MIX は B をどれだけ出すかを決めます。0 なら A だけが見えます。例外は BLEND の OVER で、B が手前になります。
+
+2 枚の重ね方は LAYER ページで決めます。REC を押してください。
 
 | ノブ | 項目 | 働き |
 | --- | --- | --- |
-| K1 | MIX | B の効き具合。0〜127。HOME の MIX と同じ値 |
+| K1 | MIX | B をどれだけ出すか。0〜127。HOME の MIX と同じ値 |
 | K2 | BLEND | 重ね方 |
+| K3 | FLOOR、ANGLE、SPREAD | 重ね方ごとの追加の設定。名前と働きは BLEND で変わる（下の表） |
 
-![LAYER ページ。回るリングに格子の線が明るく重なり、ヘッダーは A SOLID と B GRID で B に下線、ノブは MIX 100 と BLEND ADD](img/screen-layer.png "SOLID に GRID を ADD で重ねた状態")
+![LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2](img/screen-layer.png "KEY で CITY の穴から PLASMA が見えている状態")
 
 B の色は COLOUR ページの 2 段目で決めます。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。そこでは B に別のパレットも選べます（7. エフェクトと色）。
 
 B が描かれていないときは、LAYER ページ、SOURCE B、COLOUR の 2 段目で、ノブの上の線に B MIX 0 と出ます。B をつかんで ALGORITHM を回したときは、ヘッダーにも同じ言葉が出ます。レイヤー B ができる前に保存したシーンは、B が隠れた状態で戻ります。
 
-| BLEND | B がメインの映像にすること |
-| --- | --- |
-| LIGHTEN | 2 つのうち明るいほうが見える |
-| ADD | 明るさを足し合わせる |
-| DIFF | 明るさの差が見える。同じ明るさのところは黒になる |
-| KEY | メインの暗い部分に B が出る。MIX を上げると、より明るい部分にも出る |
-| MASK | B の暗い部分がメインの映像を暗くする |
-| WARP | B の明るい部分がメインの映像を横に押し、B の色が上下に押す。B そのものは見えない |
-| TINT | B の明るさに応じて、メインの色がずれる。B そのものは見えない |
+| BLEND | 見え方 | K3 |
+| --- | --- | --- |
+| LIGHTEN | A と B のうち明るいほうが見える | FLOOR |
+| ADD | 明るさを足し合わせる | FLOOR |
+| DIFF | 明るさの差が見える。同じ明るさのところは黒になる | FLOOR |
+| KEY | A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える | FLOOR |
+| OVER | B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では A を完全に隠す | FLOOR |
+| MASK | B の暗い部分が A を暗くする | FLOOR |
+| WARP | B の明るい部分が A を横に押し、B の色が上下に押す。B そのものは見えない | ANGLE |
+| TINT | B の明るさに応じて、A の色がずれる。B そのものは見えない | SPREAD |
+
+| K3 | 範囲（初期値） | 働き |
+| --- | --- | --- |
+| FLOOR | 0〜15（0） | どこまでの暗さを黒とみなすか。LIGHTEN、ADD、DIFF、MASK では B に働き、上げると B の薄い部分が A を濁らせなくなる。KEY では A の、OVER では B の暗い部分をどこまで穴にするかを決め、0 では真っ黒だけが穴になる |
+| ANGLE | 0〜127（0） | WARP で押す向きを回す。全範囲で 1 周 |
+| SPREAD | 0〜127（63） | TINT で A の色をどれだけずらすか。大きいほど遠くまでずれる |
 
 KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
 
-レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。LFO で動かすこともできます（9. LFO）。
+レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。独自の BLEND を持つステップを押さえている間は、K3 はその重ね方の設定になります。LFO で動かすこともできます（9. LFO）。
 
 ---
 
@@ -444,7 +454,7 @@ EDIT をもう一度押すと 2 段目に移ります。B PALETTE が SAME な�
 
 B に A と違うパレットを使っている間は、A はパレットの 16 色のうち 12 色、B は 4 色を使います。A と同じパレットを選んだときは、SAME と同じです。
 
-B PALETTE が見た目に出るのは、B が描かれていて（MIX が 1 以上）、BLEND が B の色を見せる LIGHTEN、ADD、DIFF、KEY のときです。MASK、WARP、TINT では映像は A の色なので、B PALETTE は何もしません。
+B PALETTE が見た目に出るのは、B が描かれていて（MIX が 1 以上）、BLEND が B の色を見せる LIGHTEN、ADD、DIFF、KEY、OVER のときです。MASK、WARP、TINT では映像は A の色なので、B PALETTE は何もしません。
 
 ![COLOUR ページの 2 段目。EMBER の PLASMA の上に ICE の WAVES が重なり、ノブは B PALETTE ICE と B HUE 8](img/screen-bpal.png "B に ICE のパレットを使った状態")
 
@@ -569,7 +579,7 @@ ALGORITHM で独自のソースをロックしたステップでは、SOURCE の
 
 ロックできるのは、HOME、SOURCE、LAYER、EFFECTS、COLOUR、HIT の各ページの値と、ソース、CHANCE（10. シーン、成長、AUTO）です。B のソースや MIX などレイヤー B のすべてと、HIT 1〜3 の 12 の値も含まれます。テンポ、長さ、スウィング、RATE、AUTO、ORDER、LFO、KEY EFFECTS、そのほかの成長の設定はロックできません。どのステップも同じ長さで進みます。
 
-前のバージョンで保存したシーンは、同じ映像で読み込まれますが、例外が 2 つあります。レイヤー B のソースは別のものになることがあり、ヒットは HIT 1 と HIT 2 に移って前に近い反応になります。そのロックは、読み込んだあとはずれとして働きます。
+前のバージョンで保存したシーンは、いくつかの例外を除いて同じ映像で読み込まれます。レイヤー B のソースは別のものになることがあり、BLEND が KEY、MASK、WARP、TINT のレイヤー B は見え方が変わることがあります。ヒットは HIT 1 と HIT 2 に移って前に近い反応になります。そのロックは、読み込んだあとはずれとして働きます。
 
 ### テンポと並び
 
@@ -657,7 +667,7 @@ AUTO で次のシーンに切り替わると、成長による変化は捨てら
 | EVERY | 変わる間隔。1、2、4、8、16 ループごと |
 | RETURN | 変化のとき、ステップを元の姿に戻す割合 |
 
-![再生中の GROWTH ページ。波の帯の映像の下で、打ち込んだステップに加えて 16 がオンになり、いくつかのステップの下に点があり、ノブは CHANCE 107、EVOLVE 64、EVERY 1 LOOP、RETURN 40](img/screen-growth.png "成長でパターンが変わってきた状態")
+![再生中の GROWTH ページ。波の帯の映像の下で、打ち込んだステップに加えて 2 がオンになり、いくつかのステップの下に点があり、ノブは CHANCE 107、EVOLVE 64、EVERY 1 LOOP、RETURN 40](img/screen-growth.png "成長でパターンが変わってきた状態")
 
 起きなかったステップは、その回はヒットもロックも働きません。変化では、ステップがオン・オフされたり、新しいロックがついたりしますが、成長がレイヤー B を変えることはありません。
 

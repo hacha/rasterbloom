@@ -190,7 +190,7 @@ The pages are listed in the order SELECT visits them.
 | HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE (SEL) | 1 (SOURCE A) | Per source | Per source | Per source | Per source |
 | SOURCE (SEL) | 2 (SOURCE B) | Per source | Per source | Per source | Per source |
-| LAYER (REC) | 1 | MIX | BLEND | – | – |
+| LAYER (REC) | 1 | MIX | BLEND | FLOOR, ANGLE or SPREAD | – |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -363,42 +363,52 @@ With a step held, ALGORITHM and SELECT lock that step's source (see 8. Steps and
 
 ### Layer B
 
-Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture fades in over whatever scene you're in.
+Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture comes into whatever scene you're in.
 
 The B at the left of the header brightens, with a grey line under it for MIX (see 4. The screen).
 
 To change B's picture, press OCT+ so that you're holding B. ALGORITHM then changes B's source, and SEL opens SOURCE B, with B's own four knobs. Press OCT+ again to go back to A.
 
-![The SOURCE B page: a ring with the lines of a grid added over it, A SOLID and B GRID in the header with B's letter orange, and SOURCE B over the knobs SPEED 60, TURN 84, DENSITY 3 and HEIGHT 50](img/screen-grab.png "SOURCE B with GRID's knobs")
+![The SOURCE B page: city buildings with waves of colour behind them, A CITY and B PLASMA in the header with B's letter orange, and SOURCE B over the knobs SPEED 40, SCALE 70, WARP 30 and BANDS 3](img/screen-grab.png "SOURCE B with PLASMA's knobs")
 
 Elsewhere, as with B HUE or the TARGET list of a hit, names of things that belong to layer B have the B in a small box, as in the header. B remembers its knobs for each source, apart from A's, so you can use the same source on both layers with different settings.
 
-How B lies over A is set on the LAYER page: press REC.
+A is the front layer and B sits behind it, and MIX sets how much of B comes in: at 0 you see A alone. The one exception is the blend called OVER, which puts B in front.
+
+How the two are put together is set on the LAYER page: press REC.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| K1 | MIX | How much of B, 0 to 127. The same value as MIX on HOME. |
+| K1 | MIX | How much of B comes in, 0 to 127. The same value as MIX on HOME. |
 | K2 | BLEND | How B joins the picture. |
+| K3 | FLOOR, ANGLE or SPREAD | One more setting for the blend. Its name and job change with BLEND (see the tables below). |
 
-![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs MIX 100 and BLEND ADD](img/screen-layer.png "GRID added over SOLID")
+![The LAYER page: city buildings with waves of colour showing through the sky between them, A CITY and B PLASMA in the header with B underlined, and the knobs MIX 127, BLEND KEY and FLOOR 2](img/screen-layer.png "KEY: PLASMA showing through the holes in CITY")
 
 B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
 When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on SOURCE B and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
 
-| BLEND | What B does to the main picture |
-| --- | --- |
-| LIGHTEN | The brighter of the two shows. |
-| ADD | Their brightness is added together. |
-| DIFF | Shows the difference: where the two are equally bright, it goes black. |
-| KEY | The main picture's dark parts show B. More MIX lets B through brighter parts too. |
-| MASK | B's dark parts darken the main picture. |
-| WARP | B's bright parts push the main picture sideways, and B's colour pushes it up or down. B itself isn't seen. |
-| TINT | B's brightness turns the main picture's colours round. B itself isn't seen. |
+| BLEND | What you see | K3 |
+| --- | --- | --- |
+| LIGHTEN | The brighter of A and B shows. | FLOOR |
+| ADD | Their brightness is added together. | FLOOR |
+| DIFF | Shows the difference: where the two are equally bright, it goes black. | FLOOR |
+| KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | FLOOR |
+| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127 it covers A completely. | FLOOR |
+| MASK | B's dark parts darken A. | FLOOR |
+| WARP | B's bright parts push A sideways, and B's colour pushes it up or down. B itself isn't seen. | ANGLE |
+| TINT | B's brightness turns A's colours round. B itself isn't seen. | SPREAD |
+
+| K3 | Range (starting value) | What it does |
+| --- | --- | --- |
+| FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD, DIFF and MASK it works on B, so raising it stops B's faint parts muddying A. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. |
+| ANGLE | 0 to 127 (0) | Turns the direction of WARP's push. The whole range is one full turn. |
+| SPREAD | 0 to 127 (63) | How far TINT turns A's colours. Higher turns them further. |
 
 Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
 
-Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs).
+Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). While you hold a step with its own BLEND, K3 is that blend's setting. LFOs can move layer B too (see 9. LFOs).
 
 ---
 
@@ -444,7 +454,7 @@ Press EDIT again for row 2. With B PALETTE at SAME, B uses the same palette as A
 
 While B uses a palette different from A's, A uses 12 of its palette's 16 colours and B uses 4 of its own. Choosing the same palette as A is the same as SAME.
 
-B PALETTE shows only while B is drawn (MIX above 0) with a BLEND that shows B's own colours: LIGHTEN, ADD, DIFF or KEY. With MASK, WARP and TINT the picture is in A's colours, so B PALETTE does nothing.
+B PALETTE shows only while B is drawn (MIX above 0) with a BLEND that shows B's own colours: LIGHTEN, ADD, DIFF, KEY or OVER. With MASK, WARP and TINT the picture is in A's colours, so B PALETTE does nothing.
 
 ![Row 2 of the COLOUR page: WAVES in ICE over PLASMA in EMBER, with the knobs B PALETTE ICE and B HUE 8](img/screen-bpal.png "B in the ICE palette")
 
@@ -569,7 +579,7 @@ A step with locks shows a dot under it, and its locks apply even if the step is 
 
 You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the sources and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as its source or MIX, and all twelve values of HIT 1 to 3. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
 
-Scenes saved by earlier versions load with the same picture, except for layer B's source, which may come back as a different one, and their hits, which become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
+Scenes saved by earlier versions load with the same picture, with a few exceptions. Layer B's source may come back as a different one, and a layer B blended with KEY, MASK, WARP or TINT may look different. Their hits which become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
@@ -657,7 +667,7 @@ When AUTO moves to the next scene, whatever growth changed is dropped, and the n
 | EVERY | How often it changes: every 1, 2, 4, 8 or 16 loops. |
 | RETURN | How often a change puts a step back the way it was. |
 
-![The GROWTH page while playing: bands of waves, step 16 newly on beside the ones tapped in, dots under a few steps, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
+![The GROWTH page while playing: bands of waves, step 2 newly on beside the ones tapped in, dots under a few steps, and the knobs CHANCE 107, EVOLVE 64, EVERY 1 LOOP and RETURN 40](img/screen-growth.png "A pattern that growth has started to change")
 
 A step that doesn't happen has no hit and no locks that time round. A change can turn steps on or off, or give a step new locks, but growth leaves layer B alone.
 

@@ -56,15 +56,16 @@ static void road_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         uint32_t lw;
         int dash;
         z = dyr > 0.0f ? focal / dyr : RD_FAR + 1.0f;
-        if (z > RD_FAR) {                    /* the sky dark, a glow just over the horizon */
-            uint8_t g = dyr > -3.0f ? pcol(dyr > 0.0f ? 1.0f : 3.0f + dyr, 12u) : 0u;
+        fog = 1.0f - z * (1.0f / RD_FAR);
+        fog *= fog;
+        if (z > RD_FAR || fog < 0.06f) {     /* the sky black; a glow over the horizon, the far ground in it, one
+                                              * shade (gone whole at FLOOR 1) */
+            uint8_t g = dyr > -2.0f ? pcol(1.0f, 12u) : 0u;
             for (x = 0; x < FB_W; x++)
                 o[x] = g;
             continue;
         }
         dz = z - focal / (dyr + 1.0f);       /* to the next row's */
-        fog = 1.0f - z * (1.0f / RD_FAR);
-        fog *= fog;
         w = T->w + z;
         cx = (float)CX + (road_x(w, T->c, 0) - T->x0 - T->sl * z) * focal / z;
         fu = z / focal / T->hw;              /* a pixel, in half widths */
@@ -74,14 +75,15 @@ static void road_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         k1 = 65536 + (int32_t)(fm_maxf(0.25f / T->hw, fu) * 65536.0f);
         lw = (uint32_t)(fm_maxf(0.05f / T->hw, 0.6f * fu) * half * 65536.0f);
         dash = frac1(w * (1.0f / 3.0f)) < 0.5f;
-        c_road = pcol(1.0f + 2.0f * fog, 13u);
-        c_line = pcol(dz > 1.2f ? 7.0f * fog : 15.0f * fog, 3u);
+        /* each part its own shades, apart (a FLOOR keys it whole): the ground 1..2 (its bands by hue), the road 3..4,
+         * the kerb 6..9, the edges 11..14, the lines 11..15; the fog within them */
+        c_road = pcol(3.0f + fog, 13u);
+        c_line = pcol(dz > 1.2f ? 11.0f : 12.0f + 3.0f * fog, 3u);
         if (dz > 1.2f)
             dash = 1;
-        c_edge = pcol(14.0f * fog, 3u);
-        c_kerb = dz > 0.6f ? pcol(7.0f * fog, 0u) : frac1(w * (1.0f / 1.5f)) < 0.5f ? pcol(12.0f * fog, 0u)
-                                                                                  : pcol(12.0f * fog, 8u);
-        c_gnd = dz > 1.6f ? pcol(1.5f * fog, 10u) : pcol((frac1(w * 0.25f) < 0.5f ? 2.6f : 1.2f) * fog, 10u);
+        c_edge = pcol(11.0f + 3.0f * fog, 3u);
+        c_kerb = dz > 0.6f ? pcol(6.0f, 0u) : pcol(6.0f + 3.0f * fog, frac1(w * (1.0f / 1.5f)) < 0.5f ? 0u : 8u);
+        c_gnd = pcol(1.0f + fog, dz > 1.6f || frac1(w * 0.25f) < 0.5f ? 10u : 2u);
         for (x = 0; x < FB_W; x++, U += dU) {
             int32_t au = U < 0 ? -U : U;
             uint8_t c = c_gnd;
@@ -147,7 +149,7 @@ static void sea_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             for (x = 0; x < FB_W; x++) {
                 int32_t dx = (int32_t)x - SE_MX, d2 = dx * dx + dy * dy;
                 o[x] = d2 < 30 ? (uint8_t)(15u << 4 | 0u) : d2 < 56 ? (uint8_t)(6u << 4 | 2u)
-                     : d2 < 110 ? (uint8_t)(2u << 4 | 2u) : d2 < rh * rh ? (uint8_t)(1u << 4 | 2u) : hz;
+                     : d2 < 110 ? (uint8_t)(1u << 4 | 2u) : d2 < rh * rh ? (uint8_t)(1u << 4 | 2u) : hz;
             }
             continue;
         }
@@ -165,9 +167,11 @@ static void sea_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         inv = (int32_t)(256.0f / wr);
         gain = (int32_t)(near * 256.0f);
         sh16 = (int32_t)((1.0f - 0.5f * near) * fog * T->sg * 16.0f);
-        base = pcol(0.4f + 0.7f * fog, 9u);
-        mid = pcol(0.4f + (0.7f + 0.6f * near) * fog, 9u);   /* (the texture only where the waves are rows apart) */
-        crest = pcol(0.4f + (0.7f + 1.8f * near) * fog, 9u);
+        /* the glows 1 (FLOOR 1 keys them), the water 2, its waves by hue (FLOOR 2 keys it whole), the moon's light
+         * over it 6..15 */
+        base = pcol(2.0f, 9u);
+        mid = near * fog > 0.2f ? pcol(2.0f, 10u) : base;   /* (the texture only where the waves are rows apart) */
+        crest = near * fog > 0.2f ? pcol(2.0f, 11u) : base;
         for (x = 0; x < FB_W; x++) {
             int32_t h = SINT[(uint32_t)(ph[0] >> 8) & 255u] + SINT[(uint32_t)(ph[1] >> 8) & 255u]
                       + SINT[(uint32_t)(ph[2] >> 8) & 255u];   /* -381..381 */
@@ -181,8 +185,8 @@ static void sea_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                 if (e > 0)
                     s = (e * gain >> 8) >> 2;
                 s += ((w * sh16 >> 8) * (h + 381)) >> 14;
-                if (s > 0)
-                    c = (uint8_t)((uint32_t)(s > 15 ? 15 : s) << 4 | 2u);
+                if (s > 1)                   /* (above the water's shades) */
+                    c = (uint8_t)((uint32_t)(s + 4 > 15 ? 15 : s + 4) << 4 | 2u);
             }
             o[x] = c;
         }

@@ -343,8 +343,9 @@ static void terrain_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             int32_t sy = horizon + (((camh - h) * vx_inv[z]) >> 8);
             if (sy < 0)
                 sy = 0;
-            if (sy < ybuf) {                 /* lit, fading into the distance */
-                uint8_t c = (uint8_t)(((c0 >> 4) * (zmax - z) / zmax) << 4 | (c0 & 15));
+            if (sy < ybuf) {                 /* lit, fading into the distance: to 2, over the sky's 0..1 (FLOOR 1
+                                              * keys the sky alone, the hills whole) */
+                uint8_t c = (uint8_t)((2 + ((c0 >> 4) - 2) * (zmax - z) / zmax) << 4 | (c0 & 15));
                 for (y = sy; y < ybuf; y++)
                     col[(uint32_t)y * FB_W] = c;
                 ybuf = sy;
@@ -352,7 +353,7 @@ static void terrain_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             z += 1 + (z >> 4);
         }
         for (y = 0; y < ybuf; y++)           /* the sky: dark, a band near the horizon */
-            col[(uint32_t)y * FB_W] = (uint8_t)((y >= horizon ? 5 : y * 5 / horizon) << 4 | 9);
+            col[(uint32_t)y * FB_W] = (uint8_t)((y >= horizon ? 1 : y * 2 / horizon) << 4 | 9);
     }
 }
 
@@ -552,14 +553,17 @@ static void grid_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         dV = (int32_t)(pw * T->sinq * k);
         tu = 3072 + (int32_t)((fm_fabsf(pw * T->cosq) + fm_fabsf(dz * T->sinq)) * k);
         tv = 3072 + (int32_t)((fm_fabsf(pw * T->sinq) + fm_fabsf(dz * T->cosq)) * k);
-        if (tu > 26000 || tv > 26000) {
+        if (tu > 26000 || tv > 26000) {      /* (the haze: 2, FLOOR 2 keys it) */
             for (x = 0; x < FB_W; x++)
-                o[x] = (uint8_t)((fade / 3) << 4 | hue);
+                o[x] = (uint8_t)(2u << 4 | hue);
             continue;
         }
+        if (fade < 3)                        /* the cells 1 everywhere (FLOOR 1 keys them whole, the lines kept), the
+                                              * lines 3..15 */
+            fade = 3;
         for (x = 0; x < FB_W; x++) {
             uint32_t line = (int32_t)((uint32_t)U & 0xFFFFu) < tu || (int32_t)((uint32_t)V & 0xFFFFu) < tv;
-            o[x] = (uint8_t)((line ? fade : fade / 5) << 4 | ((hue + (line ? ((uint32_t)V >> 16) & 3u : 0u)) & 15u));
+            o[x] = (uint8_t)((line ? (uint32_t)fade : 1u) << 4 | ((hue + (line ? ((uint32_t)V >> 16) & 3u : 0u)) & 15u));
             U += dU;
             V += dV;
         }
@@ -1317,9 +1321,8 @@ static void city_prepare(float dt)
     T->hs = 0.2f + (float)SP[1] * (1.6f / 127.0f);
     T->dens = 40u + (uint32_t)SP[3] * 216u / 127u;
     for (y = 0; y < FB_H; y++) {
-        float t = (int32_t)y < CT_HOR ? CT_FAR : CT_EYE * focal / ((float)y + 0.5f - (float)CT_HOR);
-        float f = 1.0f - t * (1.0f / CT_FAR);
-        T->ground[y] = (uint8_t)((f > 0.0f ? (uint32_t)(f * f * 2.0f + 0.5f) : 0u) << 4 | 10u);
+        T->ground[y] = (uint8_t)((int32_t)y < CT_HOR ? 0u : 1u << 4 | 10u);   /* (the street one shade: FLOOR 1
+                                              * keys it whole) */
     }
 }
 
@@ -1372,11 +1375,13 @@ static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                 u = (u - fm_floorf(u)) * 3.0f;
                 wcol = (int32_t)u;
                 inband = u - (float)wcol > 0.22f && u - (float)wcol < 0.78f && t < 10.0f;
-                {                            /* far off, one even shade; the windows coming in from 10 to 7 */
-                    float wl = fog * (side ? 4.0f : 6.0f), av = wl + fog * 3.5f;
+                {                            /* far off, one even shade; the windows coming in from 10 to 7. The walls
+                                              * 2..7, fading to 2 (the far ones FLOOR 2 keys), the lit windows 9..15
+                                              * (a FLOOR under 9 keeps them alone) */
+                    float wl = 2.0f + fog * (side ? 2.0f : 4.0f), av = wl + fog * 1.5f;
                     float k = fm_clampf((10.0f - t) * (1.0f / 3.0f), 0.0f, 1.0f);
                     wall = (uint32_t)(av + (wl - av) * k + 0.5f);
-                    win = (uint32_t)(av + (fog * 15.0f - av) * k + 0.5f);
+                    win = (uint32_t)(av + (9.0f + fog * 6.0f - av) * k + 0.5f);
                     dark = (uint32_t)(av + (wl + 1.0f - av) * k + 0.5f);
                 }
                 v = (int32_t)((CT_EYE + ((float)CT_HOR - ((float)cur - 0.5f)) * rows) * 4.0f * 65536.0f);
@@ -1394,7 +1399,7 @@ static void city_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
                     cur = top;
                 if (h < CT_EYE && cur > 0) {
                     int32_t yr = CT_HOR + (int32_t)((CT_EYE - h) * focal / tn + 0.999f);
-                    uint8_t rc = (uint8_t)((uint32_t)(fog * 5.0f + 0.5f) << 4 | hue);
+                    uint8_t rc = (uint8_t)((uint32_t)(2.0f + fog * 3.0f + 0.5f) << 4 | hue);
                     for (y = cur - 1; y >= yr && y >= 0; y--)
                         col[(uint32_t)y * FB_W] = rc;
                     if (yr < cur)

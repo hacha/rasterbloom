@@ -1709,7 +1709,11 @@ static struct {
     uint8_t walk[16];                        /* the trails' hue walk this frame: a hue -> the next (split: in its
                                               * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
+    uint8_t ext[16];                         /* the fraction dithered this frame: a Bayer place fades one more */
 } po;
+static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
+static uint8_t po_fade[2][256];              /* the trails: a pixel of the last frame as it comes back (faded, its hue
+                                              * walked), by the dither's one more or not */
 static int32_t mx_c = 256, mx_s;              /* WARP's push turned (ANGLE): cos, sin, Q8 */
 static uint8_t mix_ha[16], mix_hb[16];       /* rb_mix: a hue of A's, of B's, as drawn (B's turned by B HUE; split:
                                               * A's into 0..11, B's into 12..15) */
@@ -1844,6 +1848,16 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
             po.walk[i] = (uint8_t)(!F.split ? (i + (uint32_t)hs) & 15u
                                    : i < RB_SPLIT_A ? (i + sa) % RB_SPLIT_A
                                                     : RB_SPLIT_A + (i - RB_SPLIT_A + sb) % (16u - RB_SPLIT_A));
+    }
+    if (po.on) {                             /* (the trails' fade and walk for each pixel value, once a frame) */
+        uint32_t off = F.frame * 37u & 255u, e, v;
+        for (i = 0; i < 16u; i++)
+            po.ext[i] = ((BAYER[i] + off) & 255u) < po.dec_frac;
+        for (e = 0; e < 2u; e++)
+            for (v = 0; v < 256u; v++) {
+                uint32_t s = v >> 4, d = po.dec_int + e;
+                po_fade[e][v] = (uint8_t)(s > d ? (s - d) << 4 | po.walk[v & 15u] : 0u);
+            }
     }
     {                                        /* WARP: ANGLE, a turn over 0..127 (0: as it was, exactly) */
         float an = (float)F.angle * (6.2831853f / 128.0f);
@@ -2018,8 +2032,6 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 #undef B_SH
 }
 
-static const uint8_t BAYER[16] = {0, 128, 32, 160, 192, 64, 224, 96, 48, 176, 16, 144, 240, 112, 208, 80};
-
 /* a row of the picture through POLAR and EDGE: each pixel where it comes from (round the ring: the angle across, the
  * distance up from the foot (inside out: down from the top); across it down the right side and back up the left, mirrored, so no seam; some of the
  * way: as much of the way), then through the axes' maps; its outline the
@@ -2104,15 +2116,23 @@ void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
             int32_t ry = (int32_t)y - (int32_t)CY, rx = -(int32_t)CX;
             int32_t qx = ((int32_t)CX << 16) + rx * po.ax - ry * po.ay + 32768;
             int32_t qy = ((int32_t)CY << 16) + rx * po.ay + ry * po.ax + 32768;
-            const uint8_t *bay = BAYER + (y & 3u) * 4u;
-            uint32_t off = F.frame * 37u & 255u, fr = po.dec_frac;   /* the fraction: dithered */
+            const uint8_t *e = po.ext + (y & 3u) * 4u, *fd[4];
+            fd[0] = po_fade[e[0]];
+            fd[1] = po_fade[e[1]];
+            fd[2] = po_fade[e[2]];
+            fd[3] = po_fade[e[3]];
+            if (po.ax == 65536 && po.ay == 0) {   /* (not zoomed nor turned: the same pixel of the last frame) */
+                const uint8_t *pr = PREV + y * FB_W;
+                for (x = 0; x < FB_W; x++) {
+                    uint32_t gv = g[cm[x]], fv = fd[x & 3u][pr[x]];
+                    o[x] = (uint8_t)((gv >> 4) >= (fv >> 4) ? gv : fv);
+                }
+                continue;
+            }
             for (x = 0; x < FB_W; x++) {
                 uint32_t gv = g[cm[x]], px = (uint32_t)(qx >> 16), py = (uint32_t)(qy >> 16), fv = 0;
-                if (px < FB_W && py < FB_H) {
-                    uint32_t p = PREV[py * FB_W + px], s = p >> 4, d = po.dec_int + (((bay[x & 3u] + off) & 255u) < fr);
-                    if (s > d)
-                        fv = (s - d) << 4 | po.walk[p & 15u];
-                }
+                if (px < FB_W && py < FB_H)
+                    fv = fd[x & 3u][PREV[py * FB_W + px]];
                 o[x] = (uint8_t)((gv >> 4) >= (fv >> 4) ? gv : fv);
                 qx += po.ax;
                 qy += po.ay;

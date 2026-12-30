@@ -1659,9 +1659,6 @@ static struct {
                                               * layer's) */
     int32_t ax, ay;                          /* the feedback's warp, Q16: cos / zoom, sin / zoom */
 } po;
-static uint8_t wtab[256], wcol[FB_W];        /* WIPE: a place (0..255) -> B's amount there (0..128, MIX and SOFT);
-                                              * SIDE's and BLINDS' columns' amounts */
-static uint32_t wiris_k;                     /* IRIS: a distance (pq_r) -> a place, Q16 (the corners 255) */
 static uint8_t mix_ha[16], mix_hb[16];       /* rb_mix: a hue of A's, of B's, as drawn (B's turned by B HUE; split:
                                               * A's into 0..11, B's into 12..15) */
 /* split (B in its own palette): A keeps 12 of its 16 colours, B has 4. A's 2, 6, 10, 14 left out, drawn as the
@@ -1799,16 +1796,6 @@ void rb_prepare(const rb_frame_t *f, uint8_t *out, const uint8_t *prev)
         mix_ha[i] = (uint8_t)(F.split ? RB_SPLIT_OF_A[i] : i);
         mix_hb[i] = (uint8_t)(F.split ? SPLIT_OF_B[(i + F.hue_b) & 15u] : (i + F.hue_b) & 15u);
     }
-    if (F.wipe && F.wipe < WP_N) {           /* WIPE: MIX takes an edge across the places, 0 at MIX 0 to past the
-                                              * last at 127 (SOFT: how many places it spans, 1..255) */
-        uint32_t w = 1u + F.soft * 2u, t = (F.mix + 1u) * (256u + w) / 128u, k = (128u << 16) / w, x;
-        for (i = 0; i < 256u; i++) {
-            uint32_t am = t > i ? (t - i) * k >> 16 : 0u;
-            wtab[i] = (uint8_t)(am > 128u ? 128u : am);
-        }
-        for (x = 0; x < FB_W; x++)
-            wcol[x] = wtab[F.wipe == WP_SIDE ? x * 255u / (FB_W - 1u) : x % 20u * 255u / 19u];
-    }
     zf = 1.0f + ((float)F.fb_zoom - 64.0f) * (0.06f / 64.0f);
     rf = ((float)F.fb_rot - 64.0f) * (0.05f / 64.0f);
     po.ax = (int32_t)(fm_cosf(rf) / zf * 65536.0f);
@@ -1823,6 +1810,21 @@ int rb_layer_b(void)
     POST_IN = genbuf_b;
     return 1;
 }
+
+void rb_peek(uint32_t layer, uint8_t *out, uint32_t w, uint32_t h)
+{
+    const uint8_t *src = layer ? genbuf_b : rb_genbuf, *hm = layer ? mix_hb : mix_ha;
+    uint32_t x, y;
+    for (y = 0; y < h; y++) {                /* (each its place's middle pixel) */
+        const uint8_t *r = src + (2u * y + 1u) * FB_H / (2u * h) * FB_W;
+        for (x = 0; x < w; x++) {
+            uint32_t v = r[(2u * x + 1u) * FB_W / (2u * w)];
+            *out++ = (uint8_t)((v & 0xF0u) | hm[v & 15u]);
+        }
+    }
+}
+
+const uint8_t *rb_hue_map(uint32_t layer) { return layer ? mix_hb : mix_ha; }
 
 uint32_t rb_units(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? FB_W : FB_H; }
 uint32_t rb_round(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? 40u : 15u; }
@@ -1871,79 +1873,49 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 
 /* A and B together, into B's buffer (each pixel reads B only there, A anywhere: rows on both cores at once are safe).
  * The amount scales what B does; black in B leaves A as it is (but for KEY, where A's dark lets B through) */
-static void wipe_row(uint32_t y, uint8_t *am)   /* a row's amounts (WIPE: B's, each pixel's; FADE: MIX's, even) */
-{
-    uint32_t x, j = y >= CY ? y - CY : CY - 1u - y;
-    switch (F.wipe < WP_N ? F.wipe : WP_FADE) {
-    case WP_FADE:
-        for (x = 0; x < FB_W; x++)
-            am[x] = (uint8_t)(F.mix + 1u);   /* (1..128) */
-        break;
-    case WP_DOWN:
-        for (x = 0; x < FB_W; x++)
-            am[x] = wtab[y * 255u / (FB_H - 1u)];
-        break;
-    case WP_IRIS:                            /* (the distance from the middle: a quarter's, mirrored) */
-        for (x = 0; x < FB_W; x++)
-            am[x] = wtab[pq_r[j][x >= CX ? x - CX : CX - 1u - x] * wiris_k >> 16];
-        break;
-    case WP_DISSOLVE:                        /* (each pixel its place, the same every frame) */
-        for (x = 0; x < FB_W; x++) {
-            uint32_t h = (x * 2654435761u) ^ (y * 2246822519u);
-            h ^= h >> 15;
-            am[x] = wtab[(h * 739982445u) >> 24];
-        }
-        break;
-    default:                                 /* SIDE, BLINDS: by the column */
-        for (x = 0; x < FB_W; x++)
-            am[x] = wcol[x];
-        break;
-    }
-}
-
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
-    uint32_t y, x, hb = F.hue_b & 15u;
+    uint32_t y, x, amt = F.mix + 1u, hb = F.hue_b & 15u;   /* 1..128 */
     const uint8_t *ha = mix_ha, *hbt = mix_hb;
-    uint8_t am[FB_W];                        /* (the amounts: 0, A as it is, .. 128) */
     for (y = first_unit(a, part, n); y < b; y += n) {
         const uint8_t *ra = rb_genbuf + y * FB_W;
         uint8_t *rv = genbuf_b + y * FB_W;
-        wipe_row(y, am);
         switch (F.blend) {
         case BL_LIGHTEN:                     /* the brighter wins */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sb = (vb >> 4) * am[x] >> 7;
+                uint32_t va = ra[x], vb = rv[x], sb = (vb >> 4) * amt >> 7;
                 rv[x] = (uint8_t)(sb > va >> 4 ? sb << 4 | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
             }
             break;
         case BL_ADD:                         /* the shades added; the hue the brighter's */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * am[x] >> 7, s = sa + sb;
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7, s = sa + sb;
                 rv[x] = (uint8_t)((s > 15u ? 15u : s) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
         case BL_DIFF:                        /* the shades apart: where they match, black */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * am[x] >> 7;
+                uint32_t va = ra[x], vb = rv[x], sa = va >> 4, sb = (vb >> 4) * amt >> 7;
                 rv[x] = (uint8_t)((sa > sb ? sa - sb : sb - sa) << 4 | (sb > sa ? hbt[vb & 15u] : ha[va & 15u]));
             }
             break;
-        case BL_KEY:                         /* A's dark parts show B: more amount, brighter parts too */
+        case BL_KEY: {                       /* A's dark parts show B: more amount, brighter parts too */
+            uint32_t thr = amt >> 3;         /* 0..16 shades */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], vb = rv[x], thr = am[x] >> 3u;   /* (0..16 shades) */
+                uint32_t va = ra[x], vb = rv[x];
                 rv[x] = (uint8_t)((va >> 4) < thr ? (vb & 0xF0u) | hbt[vb & 15u] : (va & 0xF0u) | ha[va & 15u]);
             }
             break;
+        }
         case BL_MASK:                        /* B's dark parts darken A */
             for (x = 0; x < FB_W; x++) {
-                uint32_t va = ra[x], m = 15u - ((15u - (rv[x] >> 4)) * am[x] >> 7);
+                uint32_t va = ra[x], m = 15u - ((15u - (rv[x] >> 4)) * amt >> 7);
                 rv[x] = (uint8_t)(((va >> 4) * m * 17u + 128u) >> 8 << 4 | (va & 15u));
             }
             break;
         case BL_WARP:                        /* A pushed by B's brightness: across by it, up or down by B's hue */
             for (x = 0; x < FB_W; x++) {
-                uint32_t vb = rv[x], d = (vb >> 4) * am[x], ax = x + (d >> 6);   /* 0..30 across */
+                uint32_t vb = rv[x], d = (vb >> 4) * amt, ax = x + (d >> 6);   /* 0..30 across */
                 int32_t ay = (int32_t)y + (((int32_t)d * ((int32_t)((vb + hb) & 15u) - 8)) >> 10);   /* -15..14 */
                 if (ax >= FB_W)
                     ax -= FB_W;
@@ -1954,7 +1926,7 @@ void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         default:                             /* BL_TINT: A's shades, its hues turned by B's brightness */
             for (x = 0; x < FB_W; x++) {
                 uint32_t va = ra[x];
-                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * am[x] >> 6)) & 15u));
+                rv[x] = (uint8_t)((va & 0xF0u) | ((va + ((rv[x] >> 4) * amt >> 6)) & 15u));
             }
             break;
         }
@@ -2079,7 +2051,6 @@ void rb_init(void)
     stars_init();
     dist_init();
     polar_init();
-    wiris_k = (255u << 16) / pq_r[PQ_H - 1u][PQ_W - 1u];
     {
         uint32_t x, y;
         for (y = 0; y < PQ_H; y++)

@@ -58,8 +58,6 @@ typedef struct {
     uint32_t src_b;              /* layer B's source; SRC_N: none */
     uint8_t sp_b[4];             /* its knobs */
     uint8_t blend, mix;          /* how B acts on A (BL_*), how much: 0, A alone (B not drawn) */
-    uint8_t wipe, soft;          /* how the amount lies over the picture (WP_*: FADE even; else MIX sweeps over the
-                                  * places one way), how soft the sweep's edge: 0..127 */
     uint8_t hue_b;               /* B's hues turned, 0..15 */
     uint8_t split;               /* 1: hues 0..11 A's, 12..15 B's (B's own palette: rb_mix narrows them; the trails
                                   * keep to their layer's) */
@@ -77,9 +75,10 @@ uint32_t rb_units(void);
 uint32_t rb_round(void);
 void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
 int rb_layer_b(void);
-enum { WP_FADE, WP_SIDE, WP_DOWN, WP_IRIS, WP_BLINDS, WP_DISSOLVE, WP_N };   /* WIPE: even; from the left, the
-                                  * top, the middle out, in eight stripes, pixel by pixel at random */
 void rb_mix(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
+void rb_peek(uint32_t layer, uint8_t *out, uint32_t w, uint32_t h);   /* a layer as drawn (after its rb_gen, before
+                                 * rb_mix), w x h, its hues as the mix takes them (0: A, 1: B) */
+const uint8_t *rb_hue_map(uint32_t layer);   /* those hues: a layer's hue -> as drawn (B's turned; split) */
 void rb_post(uint32_t a, uint32_t b, uint32_t part, uint32_t n);
 
 /* the JPEG (engine/jpeg.c: Synthesthetic's encoder, in rows): the frame doubled to 320 x 180, a restart marker

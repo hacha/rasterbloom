@@ -10,8 +10,9 @@
  * is fed: the picture (scaled 1.5 x, 240 x 135, in three bands of 45 rows) and the panel under it (the header, the
  * steps, the four knobs), each part sent when the screen has taken the last one, so neither waits for the other.
  *
- * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (the source's knobs; ALGO picks the source
- * from any page), REC (LAYER: layer B's source, hue, blend, mix; its knobs), FX (four rows, FX again: the effects;
+ * Pages: HOME (what a performance rides: SPEED, HUE, FEEDBACK, MIX), SEL (SOURCE A, B: the layers' sources' knobs,
+ * the row the layer grabbed; ALGO picks the grabbed one's source from any page; SEL held: the sources' list, each
+ * a picture), REC (LAYER: how B lies on A, MIX and BLEND), FX (four rows, FX again: the effects;
  * KEY EFFECTS, how the black keys act), EDIT (colour; row 2 layer B's palette), ENV (what a step's hit does), SEQ
  * (tempo, length, swing, rate), LFO, ARP (what changes by itself), GLO (settings).
  * SELECT goes along every page and row in turn (WALK; the rule over the knobs shows where); the buttons are short
@@ -22,7 +23,7 @@
  * knobs: those steps lock the knobs' parameters while they play, as offsets from the knobs (the knob turned later
  * takes them with it), a parameter with names to one of them (ALGO locks the source). Hold HOME and press keys:
  * their steps' locks cleared. It plays from the start's end on, never stopped: PLAY takes it back to the first step;
- * OCT- taps the tempo; OCT+ grabs the other layer, A or B (ALGO and SOURCE act on the one grabbed).
+ * OCT- taps the tempo; OCT+ grabs the other layer, A or B (ALGO changes its source; SOURCE shows its row).
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
  * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and GROW (K4: right, grown now; left,
@@ -50,14 +51,13 @@ enum {
     P_BLEND, P_MIX, P_BHUE,                  /* how it acts on A (BL_*), how much (0: not drawn), its hues turned */
     P_RATE,                                  /* the steps' length (SRATE_NAME), the whole pattern's */
     P_H1DEST, P_H1DECAY, P_H1SHAPE, P_H1DEPTH, P_H2DEST, P_H2DECAY, P_H2SHAPE, P_H2DEPTH,   /* HIT 1, 2 (as the LFOs) */
-    P_WIPE,                                  /* how B comes in over the picture as MIX goes up (WP_*: 0 FADE, even; the
-                                              * scenes from before it had 0 here) */
+    P_SPARE,                                 /* (a spare, 0 in every scene: POLAR at the end, so that the scenes from
+                                              * before it bring it in off, 0 here being its far end) */
     P_BPAL,                                  /* layer B's palette: 0 SAME (A's), else its own (each layer 8 colours) */
     P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH,   /* LFO 3 (as 1 and 2; RATE then 1 BAR a step to 32) */
     P_H3DEST, P_H3DECAY, P_H3SHAPE, P_H3DEPTH,   /* HIT 3 (as 1 and 2; and from here a DEPTH on a few values counts
                                               * them) */
     P_POLAR,                                 /* EFFECTS' fourth on its third row (64 off) */
-    P_SOFT,                                  /* WIPE's edge: hard .. soft */
     P_N,                                     /* (new ones at the end only: the scenes keep them by number) */
     P_KSTROBE = P_N, P_KROLL, P_KRUSH, P_KSMEAR, P_KSHAKE, P_KMIRROR, P_KMOSAIC, P_KGLITCH,   /* KEY EFFECTS: how the
                                               * black keys act; not a scene's, the settings' (one for all) */
@@ -111,7 +111,6 @@ static const char *const ORDER_NAME[2] = {"IN TURN", "SHUFFLE"};
 static const char *const SRATE_NAME[NSRATE] = {"1/32", "1/16", "1/8", "1/4", "1/2", "1/1"};
 static const uint8_t SRATE_L32[NSRATE] = {1, 2, 4, 8, 16, 32};   /* (a step, in 1/32s) */
 static const char *const BLEND_NAME[BL_N] = {"LIGHTEN", "ADD", "DIFF", "KEY", "MASK", "WARP", "TINT"};
-static const char *const WIPE_NAME[WP_N] = {"FADE", "SIDE", "DOWN", "IRIS", "BLINDS", "DISSOLVE"};
 
 #define LAYER_B "\001"                       /* (a name's start: layer B's, its B boxed, lb_text) */
 #define LAYER_A "\002"                       /* (and A's: its source's knobs) */
@@ -171,8 +170,7 @@ static const pdef_t PDEF[P_NALL] = {
     [P_H2DECAY] = {"DECAY", 127, 50, PK_NUM, 0, 0, 1},
     [P_H2SHAPE] = {"SHAPE", 2, 0, PK_ENUM, HSHAPE_NAME, 0, 1},
     [P_H2DEPTH] = {"DEPTH", 127, 76, PK_CENTER, 0, 0, 1},   /* (1/16: as before it was there) */
-    [P_WIPE] = {"WIPE", WP_N - 1u, WP_FADE, PK_ENUM, WIPE_NAME, 0, 1},
-    [P_SOFT] = {"SOFT", 127, 40, PK_NUM, 0, 0, 1},
+    [P_SPARE] = {"-", 0, 0, PK_NUM, 0, 0, 0},
     [P_POLAR] = {"POLAR", 127, 64, PK_CENTER, 0, 0, 1},   /* (under 0: inside out) */
     [P_BPAL] = {LAYER_B "PALETTE", NPAL, 0, PK_ENUM, BPAL_NAME, 0, 1},
     [P_L3DEST] = {"TARGET", P_N, 0, PK_DEST, 0, 0, 0},
@@ -263,7 +261,7 @@ static const char *const PAGE_NAME[PG_N] = {"HOME", "SOURCE", "EFFECTS", "COLOUR
 #define PG_ROWS 3u
 static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
     [PG_HOME] = {{P_SPEED, P_ZOOM, P_FB, P_MIX}, {P_NONE, P_NONE, P_NONE, P_NONE}},
-    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_NONE, P_NONE, P_NONE, P_NONE}},
+    [PG_SRC] = {{P_S1, P_S2, P_S3, P_S4}, {P_B1, P_B2, P_B3, P_B4}},   /* (A's, B's: the row is the layer grabbed) */
     [PG_FX] = {{P_NONE, P_NONE, P_NONE, P_NONE}, {P_FB, P_ZOOM, P_ROT, P_TRAIL},
                {P_RIPPLE, P_TILE, P_EDGE, P_POLAR}},   /* (row 1: KEY EFFECTS, page_p) */
     [PG_COLOR] = {{P_PALETTE, P_HUE, P_CYCLE, P_LIGHT}, {P_BPAL, P_BHUE, P_NONE, P_NONE}},   /* (row 2: layer B's;
@@ -276,14 +274,14 @@ static const uint8_t PAGE_P[PG_N][PG_ROWS][4] = {
                 {P_L3DEST, P_L3RATE, P_L3SHAPE, P_L3DEPTH}},
     [PG_GROW] = {{P_CHANCE, P_EVOLVE, P_EVERY, P_ELASTIC}, {P_AUTO, P_ORDER, P_NONE, P_NONE}},   /* (row 2 K4: GROW,
                                                                                                   * knob_turn) */
-    [PG_LAYER] = {{P_MIX, P_BLEND, P_WIPE, P_SOFT}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (how B lies on A; B's
+    [PG_LAYER] = {{P_MIX, P_BLEND, P_NONE, P_NONE}, {P_NONE, P_NONE, P_NONE, P_NONE}},   /* (how B lies on A; B's
                                               * source and knobs: ALGORITHM and SOURCE, B grabbed; its colours:
                                               * COLOUR's second row) */
 };
-static const uint8_t PAGE_NROWS[PG_N] = {1, 1, 3, 2, 3, 1, 1, 3, 2, 1};
+static const uint8_t PAGE_NROWS[PG_N] = {1, 2, 3, 2, 3, 1, 1, 3, 2, 1};
 static const uint8_t PAGE_BTN[PG_N] = {B_HOME, B_SEL, B_FX, B_EDIT, B_ENV, B_SEQ, B_GLO, B_LFO, B_ARP, B_REC};
 /* SELECT's one road through every page and row, in the manual's order (the buttons: short cuts to it) */
-static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_LAYER, 0}, {PG_FX, 0}, {PG_FX, 1},
+static const uint8_t WALK[][2] = {{PG_HOME, 0}, {PG_SRC, 0}, {PG_SRC, 1}, {PG_LAYER, 0}, {PG_FX, 0}, {PG_FX, 1},
                                   {PG_FX, 2}, {PG_COLOR, 0}, {PG_COLOR, 1}, {PG_ENV, 0}, {PG_ENV, 1}, {PG_ENV, 2},
                                   {PG_SEQ, 0}, {PG_LFO, 0}, {PG_LFO, 1}, {PG_LFO, 2}, {PG_GROW, 0}, {PG_GROW, 1},
                                   {PG_SET, 0}};
@@ -299,7 +297,10 @@ static struct {
     uint32_t touch, touch_ms;
     const char *chg_word;                    /* GROW turned: GREW or BACK in its place, a moment (CHG_MS) */
     uint32_t grab;                           /* the layer grabbed (OCT+): 0 A, 1 B; ALGORITHM changes its source,
-                                              * SOURCE shows its knobs (kept across the pages and the scenes) */
+                                              * SOURCE's row is its (kept across the pages and the scenes) */
+    uint32_t list;                           /* the sources' list over the picture (SEL held; SOURCE only) */
+    uint32_t sel_wait, sel_t, sel_came;      /* SEL down at, not yet let go nor held long; it came to SOURCE (no row
+                                              * then when let go) */
     uint32_t chg_ms;                /* any knob just turned (a step's too, ALGO): its parameter + 1, when */
 } ui;
 
@@ -644,8 +645,6 @@ static uint32_t page_p(uint32_t page, uint32_t row, uint32_t k)   /* the paramet
 {
     if (page == PG_FX && row == KEY_ROW)
         return k ? P_NONE : KEY_P[fx_sel];
-    if (page == PG_SRC && ui.grab)           /* (SOURCE: the grabbed layer's) */
-        return P_B1 + k;
     return PAGE_P[page][row][k];
 }
 static uint32_t roll_step, roll_n;           /* ROLL: the step it repeats, the 1/32 it last fired on */
@@ -1584,6 +1583,20 @@ static void ev_build(void)                   /* this frame's values: the held st
 
 static uint32_t pic_t3, pics;                /* the last picture's time (thirds of a ms); pictures made */
 
+/* The sources' list (SEL held): every source a picture, as the order goes (SRC_ORDER), TL_COLS a row over the
+ * picture's place on the screen (not the camera's); each the stored one (src_thumbs.h), the layers' own sources as
+ * drawn now */
+#include "src_thumbs.h"
+_Static_assert(THUMB_N == SRC_N, "src_thumbs.h: every source's picture (tools/src_thumbs.py)");
+#define TL_W THUMB_W                         /* a picture, in a place TL_CW x TL_CH (its frame round it) */
+#define TL_H THUMB_H
+#define TL_CW 40u
+#define TL_CH 22u
+#define TL_Y 1u                              /* (the rows' top) */
+#define TL_COLS 6u                           /* (sources a row) */
+static uint8_t tl_live[2][TL_W * TL_H];      /* A's, B's source as drawn this frame (rb_peek: hues as drawn) */
+static uint32_t tl_src[2] = {SRC_N, SRC_N};  /* which (SRC_N: none, B not drawn) */
+
 static void make_frame(void)                 /* the next frame into frm[shown ^ 1], then shown */
 {
     uint32_t k;
@@ -1658,8 +1671,6 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         f.sp_b[k] = ev[P_B1 + k];
     f.blend = ev[P_BLEND];
     f.mix = ev[P_MIX];
-    f.wipe = ev[P_WIPE];
-    f.soft = ev[P_SOFT];
     f.hue_b = ev[P_BHUE];
     f.split = split_bp != 0u;
     f.shake_x = f.shake_y = 0;
@@ -1689,8 +1700,17 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
         return;                              /* the picture held (the palette still moves) */
     rb_prepare(&f, frm[shown ^ 1u], frm[shown]);
     split(rb_gen, rb_units(), rb_round());
+    if (ui.list) {                           /* (the list: each layer's source as drawn, small, in its place) */
+        rb_peek(0u, tl_live[0], TL_W, TL_H);
+        tl_src[0] = f.src;
+        tl_src[1] = SRC_N;
+    }
     if (rb_layer_b()) {
         split(rb_gen, rb_units(), rb_round());
+        if (ui.list) {
+            rb_peek(1u, tl_live[1], TL_W, TL_H);
+            tl_src[1] = f.src_b;
+        }
         split(rb_mix, FB_H, 15u);
     }
     split(rb_post, FB_H, 15u);
@@ -1835,6 +1855,51 @@ static void dim_palette(void)
 static void settings_text(void);
 static void rates_text(void);
 
+static void list_band(uint32_t b, uint16_t *out, const uint16_t *pl)   /* band b of the sources' list -> out */
+{
+    uint32_t cur[2], ly, y, c, x;
+    uint16_t fc[2];
+    const uint8_t *hm = rb_hue_map(ui.grab);  /* (the stored pictures: as the grabbed layer's hues go) */
+    cur[0] = shown_val(P_SRC);               /* (framed: what ALGORITHM moves, the held step's or the base) */
+    cur[1] = shown_val(P_BSRC);
+    for (ly = 0; ly < 2u; ly++)              /* (the grabbed one orange; the other white, B dark when not drawn) */
+        fc[ly] = swap16(ly == ui.grab ? C_AMB : ly && !shown_val(P_MIX) ? C_DIM : C_WHITE);   /* (as the
+                                              * palette's: byte-swapped) */
+    for (y = 0; y < BAND; y++) {
+        uint16_t *o = out + y * 240u;
+        uint32_t sy = b * BAND + y, r = (sy - TL_Y) / TL_CH, ty = (sy - TL_Y) % TL_CH;
+        for (x = 0; x < 240u; x++)
+            o[x] = 0;
+        if (sy < TL_Y || r * TL_COLS >= SRC_N)
+            continue;
+        for (c = 0; c < TL_COLS && r * TL_COLS + c < SRC_N; c++) {
+            uint16_t *oc = o + c * TL_CW;
+            uint32_t s = SRC_ORDER[r * TL_COLS + c], fl = cur[ui.grab] == s ? ui.grab : cur[ui.grab ^ 1u] == s
+                                                                                      ? ui.grab ^ 1u : 2u;
+            const uint8_t *px;
+            if (ty == 0u || ty == TL_CH - 1u) {   /* (the frame's top and foot) */
+                if (fl < 2u)
+                    for (x = 0; x < TL_CW; x++)
+                        oc[x] = fc[fl];
+                continue;
+            }
+            if (fl < 2u)
+                oc[0] = oc[TL_CW - 1u] = fc[fl];
+            if (ty - 1u >= TL_H)
+                continue;
+            if (tl_src[ui.grab] == s || tl_src[ui.grab ^ 1u] == s) {   /* (a layer's own: as drawn, its hues so) */
+                px = tl_live[tl_src[ui.grab] == s ? ui.grab : ui.grab ^ 1u] + (ty - 1u) * TL_W;
+                for (x = 0; x < TL_W; x++)
+                    oc[1u + x] = pl[px[x]];
+            } else {
+                px = SRC_THUMB[s] + (ty - 1u) * TL_W;
+                for (x = 0; x < TL_W; x++)
+                    oc[1u + x] = pl[(px[x] & 0xF0u) | hm[px[x] & 15u]];
+            }
+        }
+    }
+}
+
 static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to the screen (SETTINGS: darker, its
                                               * words over it; the rates on: over the top band). The screen's
                                               * alone: the camera gets frm[] as drawn */
@@ -1869,6 +1934,10 @@ static void pic_band(uint32_t b)             /* band b of frm[shown], scaled, to
                 o2[ox + 2u] = e;
             }
         }
+        src = 0;
+    }
+    if (src && ui.list) {                    /* the sources' list in its place */
+        list_band(b, out, pl);
         src = 0;
     }
     for (r = 0; src && r < 30u; r += 2u) {
@@ -2187,33 +2256,10 @@ static void draw_keys(void)
  * over, trails plain to see: as the rest). Lit all the same where something raises it: a lock on another step (no step
  * held), an LFO's or a HIT's TARGET */
 #define FB_LIT 64u
-static int wipe_used(void)
-{
-    uint32_t i, s;
-    int32_t st = show_step();
-    if (shown_val(P_WIPE))
-        return 1;
-    for (i = 0; i < NLFO; i++)
-        if (pv[LFO_P[i]] == P_WIPE + 1u)
-            return 1;
-    for (s = 0; s < NSTEP; s++) {
-        if (st >= 0 && s != (uint32_t)st)
-            continue;
-        if (st < 0 && pat.lk[s][P_WIPE] != NO_LOCK && step_val(s, P_WIPE))
-            return 1;
-        for (i = 0; i < NHIT; i++)
-            if (step_val(s, HIT_P[i]) == P_WIPE + 1u)
-                return 1;
-    }
-    return 0;
-}
-
 static uint32_t fb_level(uint32_t p)
 {
     uint32_t i, s, v;
     int32_t st = show_step();
-    if (p == P_SOFT)                         /* SOFT: lit with a WIPE but FADE (shown, an LFO's or a HIT's, a lock) */
-        return wipe_used() ? FB_LIT : 0u;
     if (p != P_ZOOM && p != P_ROT && p != P_TRAIL)
         return FB_LIT;
     v = shown_val(P_FB);
@@ -2298,17 +2344,22 @@ static void draw_rule(void)
 {
     const char *ctx = 0, *name = ui.page == PG_FX && ui.row == KEY_ROW ? "KEY EFFECTS" : PAGE_NAME[ui.page];
     char nb[12];
-    if (ui.page == PG_LFO || ui.page == PG_ENV) {   /* (which one: LFO 1 .. 3, HIT 1, 2) */
+    if (ui.page == PG_LFO || ui.page == PG_ENV || ui.page == PG_SRC) {   /* (which one: LFO 1 .. 3, HIT 1, 2,
+                                              * SOURCE A, B) */
         char *q = nb;
         put_str(&q, name);
         put_str(&q, " ");
-        put_uint(&q, ui.row + 1u);
+        if (ui.page == PG_SRC)
+            put_str(&q, ui.row ? "B" : "A");
+        else
+            put_uint(&q, ui.row + 1u);
         *q = 0;
         name = nb;
     }
     int32_t xd = 231 - (int32_t)NWALK * 5, xt = xd - 6 - (int32_t)text_w(&FONT_XS, name), xs = 0, i;
     uint32_t w = walk_at();
-    if (ui.page == PG_LAYER || (ui.page == PG_COLOR && ui.row == 1u))   /* (B's: not drawn, and why) */
+    if (ui.page == PG_LAYER || ((ui.page == PG_COLOR || ui.page == PG_SRC) && ui.row == 1u))   /* (B's: not
+                                              * drawn, and why) */
         ctx = !shown_val(P_MIX) ? LAYER_B "MIX 0" : 0;
     if (ctx)
         xs = lb_text(6, 0, &FONT_XS, ctx, C_GRAY) + 6;
@@ -2331,8 +2382,7 @@ static uint32_t layers_of(uint32_t p)        /* the layers a parameter acts on (
 {
     if (p == P_SRC || (p >= P_S1 && p <= P_S4))
         return LY_A;
-    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_WIPE || p == P_SOFT
-        || p == P_BHUE || p == P_BPAL)
+    if (p == P_BSRC || (p >= P_B1 && p <= P_B4) || p == P_BLEND || p == P_MIX || p == P_BHUE || p == P_BPAL)
         return LY_B;
     return PDEF[p].lock && p != P_CHANCE ? LY_A | LY_B : 0u;
 }
@@ -2590,10 +2640,8 @@ static void ui_draw(uint32_t part)
                 int ofs = locked && lk_rel(pp) && !(sp && sp->name);
                 uint32_t fl = fb_level(pp);  /* (the feedback's knobs: as bright as the feedback, fb_level) */
                 uint16_t vc = fb_dim(st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE, fl);
-                p = t;
-                put_pname(&p, pp);
-                *p = 0;
-                lb_text(x, 22, &FONT_XS, t, fb_dim(locked ? C_HI : C_GRAY, fl));
+                lb_text(x, 22, &FONT_XS, pname(pp), fb_dim(locked ? C_HI : C_GRAY, fl));   /* (no layer's box:
+                                              * SOURCE's name says it) */
                 if (ofs) {
                     int32_t o = sp ? lk_steps(sp, pat.lk[st][pp]) : (int32_t)pat.lk[st][pp] - LK_ZERO;
                     uint32_t dt = depth_target(pp);
@@ -2855,6 +2903,9 @@ static void page_to(uint32_t pg, uint32_t row)
     ui.touch = 0;                            /* (the header's layers: the new page's) */
     ui.row = row;
     ui.page = pg;
+    ui.list = 0;
+    if (pg == PG_SRC)                        /* (SOURCE's row: the layer grabbed) */
+        ui.grab = row;
     scr.ui_dirty = UI_ALL;
     if (pg == PG_SET) {
         lcd_sync();
@@ -2862,9 +2913,10 @@ static void page_to(uint32_t pg, uint32_t row)
     }
 }
 
-static void page_go(uint32_t pg)             /* a page's button: its first row; again, the next one */
+static void page_go(uint32_t pg)             /* a page's button: its first row (SOURCE: the grabbed layer's); again,
+                                              * the next one */
 {
-    page_to(pg, pg == ui.page && PAGE_NROWS[pg] > 1u ? (ui.row + 1u) % PAGE_NROWS[pg] : 0u);
+    page_to(pg, pg == ui.page && PAGE_NROWS[pg] > 1u ? (ui.row + 1u) % PAGE_NROWS[pg] : pg == PG_SRC ? ui.grab : 0u);
 }
 
 /* a knob's pace, by the time between its detents (Walzwerk's): slow, one a detent, so a value is met exactly; faster,
@@ -2876,24 +2928,18 @@ static struct {
     int32_t dir;
 } pace_st[5];                                 /* (K1..K4, SELECT's tempo) */
 
-/* The TARGETs' order (a parameter + 1; 0 OFF): by number, but WIPE and SOFT after MIX, HIT 3's after HIT 2's (B
- * PALETTE still the last) */
+/* The TARGETs' order (a parameter + 1; 0 OFF): by number, but HIT 3's after HIT 2's (B PALETTE still the last) */
 static uint8_t dest_ord[P_N], dest_inv[P_N];   /* the TARGETs' order (parameters), each one's place in it */
 
 static void dest_order(void)                 /* by number, but HIT 3's after HIT 2's, B PALETTE the last */
 {
     uint32_t n = 0, p;
-    for (p = 0; p <= P_H2DEPTH; p++) {
+    for (p = 0; p <= P_H2DEPTH; p++)
         dest_ord[n++] = (uint8_t)p;
-        if (p == P_MIX) {                    /* (LAYER's together) */
-            dest_ord[n++] = P_WIPE;
-            dest_ord[n++] = P_SOFT;
-        }
-    }
     for (p = P_H3DEST; p <= P_H3DEPTH; p++)
         dest_ord[n++] = (uint8_t)p;
     for (p = P_H2DEPTH + 1u; p < P_N; p++)
-        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL && p != P_WIPE && p != P_SOFT)
+        if ((p < P_H3DEST || p > P_H3DEPTH) && p != P_BPAL)
             dest_ord[n++] = (uint8_t)p;
     dest_ord[n++] = P_BPAL;
     for (p = 0; p < P_N; p++)
@@ -3144,9 +3190,45 @@ static void lights(void)
     plat_lights_mid(0, kmid);
 }
 
+static uint32_t list_row(uint32_t i, int32_t d)   /* the list: the place a row on (d > 0) or back, its column kept,
+                                              * round (the last row short: its column's first or last) */
+{
+    uint32_t c = i % TL_COLS;
+    if (d > 0)
+        return i + TL_COLS < SRC_N ? i + TL_COLS : c;
+    return i >= TL_COLS ? i - TL_COLS : c + TL_COLS * ((SRC_N - 1u - c) / TL_COLS);
+}
+
+/* ALGORITHM (rows 0: one source on or back, round the order) and SELECT in the list (rows 1: a row of them): the
+ * grabbed layer's source, or the held steps' locks of it */
+static void src_move(int32_t d, int rows)
+{
+    uint32_t sp = ui.grab ? P_BSRC : P_SRC, s;
+    touched(sp);
+#define SRC_ON(v) named_at(sp, rows ? list_row(named_pos(sp, v), d) : named_pos(sp, v) + (d > 0 ? 1u : SRC_N - 1u))
+    if (seq.held) {                          /* steps held: their source locked */
+        for (s = 0; s < NSTEP; s++)
+            if (seq.held >> s & 1u)
+                pat.lk[s][sp] = (uint8_t)SRC_ON(step_val(s, sp));
+        seq.turned |= seq.held;
+        grow.on = 0;
+        scr.ui_dirty |= UI_ALL;
+    } else {
+        if (ui.grab)
+            bsrc_set(SRC_ON(pv[P_BSRC]));
+        else
+            src_set(SRC_ON(cur_src));
+        lane_set(sp);
+        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    }
+#undef SRC_ON
+    if (ui.grab && !ev[P_MIX])               /* (B not drawn: why nothing changes) */
+        say("B MIX 0");
+}
+
 static void input(void)
 {
-    uint32_t btn = plat_buttons(), down = btn & ~ui.btn, k, s;
+    uint32_t btn = plat_buttons(), down = btn & ~ui.btn, k;
     int32_t e[NE];
     for (k = 0; k < NE; k++)
         e[k] = plat_enc((int)k);
@@ -3222,6 +3304,33 @@ static void input(void)
         draw_settings();
         scr.ui_dirty |= UI_ALL;
     }
+    if (down >> B_SEL & 1u) {                /* SEL: SOURCE (from elsewhere at once); there a tap the other layer's
+                                              * row; held (from anywhere), the sources' list; the list open, a
+                                              * press shuts it */
+        down &= ~(1u << B_SEL);
+        if (ui.list) {
+            ui.list = 0;
+            scr.ui_dirty |= UI_ALL;
+        } else {
+            ui.sel_came = ui.page != PG_SRC;
+            if (ui.sel_came)
+                page_go(PG_SRC);
+            ui.sel_wait = 1;
+            ui.sel_t = plat_ms();
+        }
+    }
+    if (ui.sel_wait && !(btn >> B_SEL & 1u)) {
+        ui.sel_wait = 0;
+        if (!ui.sel_came && ui.page == PG_SRC)
+            page_go(PG_SRC);
+    }
+    if (ui.sel_wait && plat_ms() - ui.sel_t >= SAVE_HOLD_MS) {
+        ui.sel_wait = 0;
+        if (ui.page == PG_SRC) {
+            ui.list = 1;
+            scr.ui_dirty |= UI_ALL;
+        }
+    }
     if (ui.page == PG_GROW && (down >> B_ARP & 1u)) {   /* ARP on its page: a tap the other row (as the other
                                                         * pages' buttons), a hold back to where it grew from */
         ui.arp_wait = 1;
@@ -3241,8 +3350,10 @@ static void input(void)
     }
     if (down >> B_PLAY & 1u)                 /* PLAY: the first step again (the tick's), a scene picked in with it */
         scr.ui_dirty |= UI_STEPS | UI_HEAD;
-    if (down >> B_OCTUP & 1u) {              /* OCT+: the other layer grabbed */
+    if (down >> B_OCTUP & 1u) {              /* OCT+: the other layer grabbed (SOURCE: its row; the list stays) */
         ui.grab ^= 1u;
+        if (ui.page == PG_SRC)
+            ui.row = ui.grab;
         scr.ui_dirty |= UI_ALL;
     }
     if (fxb.wait && !(btn >> B_FX & 1u)) {
@@ -3261,32 +3372,15 @@ static void input(void)
         seq_set();
         seq.tap_n = 0;
         seq.tap_last = plat_ms() - 10000u;
+    } else if (e[EN_SELECT] && ui.list) {    /* the list: a row of sources on or back (its column kept) */
+        src_move(e[EN_SELECT], 1);
     } else if (e[EN_SELECT]) {               /* along the road, stopping at its ends (far left: HOME) */
         int32_t w = clamp((int32_t)walk_at() + e[EN_SELECT], 0, (int32_t)NWALK - 1);
         if ((uint32_t)w != walk_at())
             page_to(WALK[w][0], WALK[w][1]);
     }
-    if (e[EN_ALGO]) {                        /* the grabbed layer's source, from any page, round the order */
-        uint32_t sp = ui.grab ? P_BSRC : P_SRC, by = e[EN_ALGO] > 0 ? 1u : SRC_N - 1u;
-        touched(sp);
-        if (seq.held) {                      /* steps held: their source locked */
-            for (s = 0; s < NSTEP; s++)
-                if (seq.held >> s & 1u)
-                    pat.lk[s][sp] = (uint8_t)named_at(sp, named_pos(sp, step_val(s, sp)) + by);
-            seq.turned |= seq.held;
-            grow.on = 0;
-            scr.ui_dirty |= UI_ALL;
-        } else {
-            if (ui.grab)
-                bsrc_set(named_at(P_BSRC, named_pos(P_BSRC, pv[P_BSRC]) + by));
-            else
-                src_set(named_at(P_SRC, named_pos(P_SRC, cur_src) + by));
-            lane_set(sp);
-            scr.ui_dirty |= UI_HEAD | UI_KNOBS;
-        }
-        if (ui.grab && !ev[P_MIX])           /* (B not drawn: why nothing changes) */
-            say("B MIX 0");
-    }
+    if (e[EN_ALGO])                          /* the grabbed layer's source, from any page, round the order */
+        src_move(e[EN_ALGO], 0);
     for (k = 0; k < 4u; k++)
         if (e[EN_K1 + k])
             knob_turn(k, e[EN_K1 + k]);
@@ -3465,6 +3559,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         if (pn < P_N && pn != P_SRC && pn != P_BSRC)
             pv[pn] = (uint8_t)clamp(atoi(b), 0, (int32_t)PDEF[pn].max);
         scr.ui_dirty |= UI_ALL;
+    } else if (!strcmp(cmd, "rawdump")) {    /* `rawdump FILE`: layer A as last drawn, 160 x 90 bytes (before the mix
+                                              * and the post pass: tools/src_thumbs.py) */
+        FILE *fo = fopen(a, "wb");
+        if (fo) {
+            fwrite(rb_genbuf, 1, FB_N, fo);
+            fclose(fo);
+        }
     } else if (!strcmp(cmd, "bsrc")) {       /* `bsrc N`: B SOURCE to source N (its number) */
         bsrc_set((uint32_t)atoi(a));
         lane_set(P_BSRC);
@@ -3493,10 +3594,10 @@ int app_expect(const char *what, int *got)
         *got = (int)fx_sel;
     else if (!strcmp(what, "fxlatch"))       /* the black keys kept on (bits FX_*) */
         *got = (int)fx_latch;
+    else if (!strcmp(what, "list"))          /* the sources' list open */
+        *got = (int)ui.list;
     else if (!strcmp(what, "fblevel"))       /* ZOOM, ROTATE, TRAIL HUE: how bright (0 darkest .. 64 as the rest) */
         *got = (int)fb_level(P_ZOOM);
-    else if (!strcmp(what, "softlevel"))     /* SOFT: 0 dark (WIPE FADE), 64 lit */
-        *got = (int)fb_level(P_SOFT);
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9')
         *got = pv[(uint32_t)atoi(what + 1) % P_NALL];
     else if (what[0] == 'e' && what[1] >= '0' && what[1] <= '9')

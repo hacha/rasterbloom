@@ -119,7 +119,7 @@ When you switch it on, Rasterbloom plays a short opening. The picture of the sce
 
 The white keys light one by one. At the end, the sharp name and the firmware version under it stay still for a moment. Press a button or a key, or turn a knob other than MASTER, and the opening ends at once; what you did works as usual.
 
-When the opening ends, the sequencer starts playing. It keeps playing until you switch off.
+When the opening ends, the sequencer starts playing. To stop it, hold PLAY (see 8. Steps and hits).
 
 The opening shows only on the FM-1's screen, not on the USB camera.
 
@@ -151,7 +151,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
 | 8 | GLO | SETTINGS. |
 | 9 | SAVE | Press it to store the scene. |
-| 10 | PLAY | Takes the sequencer back to the first step. A waiting scene comes in with it. |
+| 10 | PLAY | Takes the sequencer back to the first step. A waiting scene comes in with it. Hold it to stop, and press it again to play from the first step. |
 | 11 | Black keys | Effects while you hold them, or latched on with FX. |
 | 12 | White keys | The 16 steps, left to right. |
 
@@ -175,7 +175,7 @@ While you play, you watch the projector more than the FM-1. The white keys, the 
 | --- | --- | --- |
 | White keys | The beat | The pattern moves the picture on each step. Hold a step and turn a knob to lock; hold HOME and press it to clear its locks (see 8. Steps and hits). |
 | Left hand: PRESETS, ALGORITHM, OCT−, OCT+, MASTER, SELECT | Bars and phrases | Pick the next scene. Tap or set the tempo, choose the layer to hold and pick its source, set brightness or black out, walk through the pages. |
-| PLAY | The first step | Goes back to the first step, to line the pattern up with the music. A waiting scene comes in at once. |
+| PLAY | The first step | Goes back to the first step, to line the pattern up with the music. A waiting scene comes in at once. Hold it to stop. |
 | Right hand: K1 to K4 on HOME (SPEED, ZOOM, FEEDBACK, MIX) | The long sweep over several bars | Ride them over several bars. Locked steps move with your hand (see 8. Steps and hits). |
 | Black keys | The moment | Effects while you hold them, or latched on with FX (see 7. Effects and colour). |
 
@@ -215,7 +215,7 @@ The knobs on SOURCE change their names and jobs with the source (see 6. Picture 
 | --- | --- |
 | Page button | Lit for the page you're on, however you got there. The other buttons glow dimly. |
 | OCT+ | Lit while you're holding B. |
-| PLAY | Green while the pattern is on its first step, once each time round. |
+| PLAY | Green while the pattern is on its first step, once each time round. It doesn't light while stopped. |
 | OCT− | Flashes on each beat while playing. |
 | White keys | Lit: the step is on. Dim: off. Half lit: off, but with locks. |
 | White keys just after a knob turn | For about a second after you turn a knob without holding a step, only the steps that lock that knob's setting are lit, and the others are dim: you see which steps move with the knob. Then the keys go back to normal. |
@@ -527,7 +527,7 @@ It is saved when you move to another page or row, and stays after power off. KEY
 
 ### Steps
 
-The 16 white keys are 16 steps, each a sixteenth note (RATE on the SEQUENCE page changes that). The sequencer is always playing, so just tap a key to turn its step on or off.
+The 16 white keys are 16 steps, each a sixteenth note (RATE on the SEQUENCE page changes that). Just tap a key to turn its step on or off.
 
 When an on step plays, it **hits**: the picture reacts for a moment. In the step row, on steps are filled, off steps are outlines, and a bar marks the playing step.
 
@@ -606,6 +606,12 @@ You can also tap OCT− in time to set the tempo. It follows the last four gaps 
 
 Hold OCT− and turn SELECT to set the tempo 0.1 BPM per click, from any page. The page stays where it is. Turned fast, it moves up to 1.6 BPM a click, and the header shows the BPM. Tap to get close, then use SELECT to fine-tune.
 
+To stop the sequencer, hold PLAY: after 0.7 seconds it stops while you're still holding, and the header says STOPPED. Press PLAY to play again from the first step. Holding that press doesn't stop it again.
+
+While stopped, the steps don't move, but the picture does, and the LFOs keep the tempo. Locks and hits don't play, so you see the knobs' own values.
+
+Growth and AUTO wait while stopped. A stored scene picked with PRESETS comes in once you stop turning, and you can still tap the tempo.
+
 ---
 
 ## 9. LFOs
@@ -635,7 +641,7 @@ A scene keeps the steps, the locks and every knob setting, layer B's included. I
 
 | To do this | Do this |
 | --- | --- |
-| Pick a scene | Turn PRESETS and stop on the number you want. A stored scene comes in at the next first step, and an empty one after about 0.3 seconds. |
+| Pick a scene | Turn PRESETS and stop on the number you want. A stored scene comes in at the next first step, and an empty one after about 0.3 seconds. While stopped, a stored one does too. |
 | Cut to a scene at once | Turn PRESETS, then press PLAY right away. The pattern jumps to the first step and the scene comes in. |
 | Store | Press SAVE. It stores at once, and the header says STORED. |
 | Make a variation | Change the current scene as you like, turn PRESETS to an empty scene, and press SAVE. |
@@ -736,6 +742,7 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
 | A step won't turn on | Tap the key briefly, without turning a knob. |
+| The steps don't move | The sequencer is stopped: press PLAY. |
 | Changes are gone | Press SAVE to store the scene before you switch scene or power off. While there are changes not stored, the scene's number in the header has a dot (see 4. The screen). |
 | You want to start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 | There's no sound | Rasterbloom doesn't make sound yet. |

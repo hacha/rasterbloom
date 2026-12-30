@@ -3260,8 +3260,8 @@ static void lights(void)
     dim = ((1u << NB) - 1u) & ~lit & ~(1u << B_PLAY);
     if (sq.playing && !seq.step)
         lit |= LED_PLAY_GREEN;               /* (the first step: where PLAY takes it) */
-    else
-        dim |= LED_PLAY_GREEN;
+    else if (sq.playing)
+        dim |= LED_PLAY_GREEN;               /* (stopped: off) */
     plat_lights(lit, klit, dim, kdim, 2);
     plat_lights_mid(0, kmid);
 }

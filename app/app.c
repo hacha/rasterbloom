@@ -777,6 +777,8 @@ static uint32_t few_n(uint32_t p)            /* p (a TARGET) has few values, the
                                               * steps: how many; else 0 */
 {
     const rb_steps_t *st;
+    if (p >= P_N)                            /* (none: a stored TARGET out of range, before it is checked) */
+        return 0u;
     if (PDEF[p].kind == PK_ENUM || p == P_HUE || p == P_BHUE)
         return PDEF[p].max + 1u;
     st = few_steps(p);
@@ -1281,8 +1283,9 @@ static void scenes_load(void)                /* every object into scenes[] (an a
             b += np;
             for (i = 0; i < SRC_N; i++)
                 for (k = 0; k < 4u; k++) {
-                    c->sv[i][k] = i < ns ? b[i * 4u + k] : SRC_DEF[i][k];
-                    c->svb[i][k] = i < ns && nb ? b[(ns + i) * 4u + k] : SRC_DEF[i][k];
+                    c->sv[i][k] = i < ns && b[i * 4u + k] <= 127u ? b[i * 4u + k] : SRC_DEF[i][k];   /* (out of
+                                              * range: the default) */
+                    c->svb[i][k] = i < ns && nb && b[(ns + i) * 4u + k] <= 127u ? b[(ns + i) * 4u + k] : SRC_DEF[i][k];
                 }
             b += ns * 4u * (1u + nb);
             for (i = 0; i < NSTEP; i++)
@@ -1397,14 +1400,31 @@ static void scene_reset(void)                /* the scene back to the start, not
     seq_set();
     scn.pending = 0;
     grow.on = 0;
+    hit_stop();                              /* (the hits from before gone with it) */
 }
 
 static void draw_settings(void);
+static scene_t sc_was;                       /* (SAVE's: the scene as it was, back if the flash would not take it) */
+
+static void scene_copy(scene_t *d, const scene_t *s)
+{
+    const uint8_t *a = (const uint8_t *)s;
+    uint8_t *b = (uint8_t *)d;
+    uint32_t i;
+    for (i = 0; i < sizeof *d; i++)
+        b[i] = a[i];
+}
+
 static void scene_save(void)                 /* SAVE: what plays into this scene, on the flash */
 {
+    int ok;
+    scene_copy(&sc_was, &scenes[scn.cur]);
     scene_take(&scenes[scn.cur]);
+    ok = scene_store(scn.cur) == 0;
+    if (!ok)                                 /* (not taken: as it was, still changed) */
+        scene_copy(&scenes[scn.cur], &sc_was);
     scene_check();
-    if (scene_store(scn.cur) == 0) {
+    if (ok) {
         set.scene = (uint8_t)scn.cur;
         if (settings_put() == 0)
             set_dirty = 0;
@@ -3325,6 +3345,10 @@ static void input(void)
     if (scn.save_wait && !(btn >> B_SAVE & 1u)) {   /* let go too soon */
         scn.save_wait = 0;
         say("HOLD SAVE TO RESET");
+        scr.ui_dirty |= UI_HEAD;
+    }
+    if (scn.save_wait && (ui.page != PG_SET || ui.reset != 1u)) {   /* (RESET put down while held: nothing) */
+        scn.save_wait = 0;
         scr.ui_dirty |= UI_HEAD;
     }
     if (scn.save_wait && plat_ms() - scn.save_t >= SAVE_HOLD_MS) {

@@ -230,9 +230,9 @@ static void checker_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
         uint8_t *o = G + y * FB_W;
         float dy = (float)y + 0.5f - (float)CY, dx = 0.5f - (float)CX;
         int32_t U = (int32_t)((dx * T->c + dy * T->s + T->ou) * 65536.0f);
-        int32_t V = (int32_t)((-dx * T->s + dy * T->c + T->ov) * 65536.0f) + (SINT[(y * 3u + wp) & 255u] * T->amp << 2);
+        int32_t V = (int32_t)((-dx * T->s + dy * T->c + T->ov) * 65536.0f) + (SINT[(y * 3u + wp) & 255u] * T->amp * 4);
         for (x = 0; x < FB_W; x++, U += T->du, V += T->dv) {
-            int32_t u = U + (SINT[((uint32_t)V >> 10) & 255u] * T->amp << 2), i = u >> 16, j = V >> 16;
+            int32_t u = U + (SINT[((uint32_t)V >> 10) & 255u] * T->amp * 4), i = u >> 16, j = V >> 16;
             int32_t fu = (u >> 12 & 15) - 8, fv = (V >> 12 & 15) - 8;
             uint32_t m;
             fu = fu < 0 ? -fu - 1 : fu;

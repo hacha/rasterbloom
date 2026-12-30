@@ -1530,7 +1530,8 @@ static void cells_prepare(float dt)
     int32_t c0, r0, r, c;
     T->ou = wrap(T->ou + dt * (float)SP[0] * 0.0045f, 256.0f);
     T->ov = wrap(T->ov + dt * (float)SP[0] * 0.0028f, 256.0f);
-    T->ph = wrap(T->ph + dt * (float)SP[0] * 0.02f, TAU);
+    T->ph = wrap(T->ph + dt * (float)SP[0] * 0.02f, TAU * 5.0f);   /* (5 turns: the 0.8 times a turn
+                                              * down whole too) */
     T->s = S;
     u0 = T->ou - (float)CX / S;
     v0 = T->ov - (float)CY / S;

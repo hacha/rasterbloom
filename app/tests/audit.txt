@@ -1,0 +1,126 @@
+# Behaviour fixes from an audit, each with the value the code before it gave. p0 SPEED, p8 A's source's K4, p13
+# RIPPLE, p16 SOURCE, p24..p27 LFO 1, p32 CHANCE, p47..p50 HIT 1 (TARGET DECAY SHAPE DEPTH); TARGETs (a parameter + 1):
+# A's K4 9, RIPPLE 14, CHANCE 33. e: this frame's value; hitn: the hits fired (first here: counted from the start)
+# CHANCE reads the LFOs at the step, not at the last picture: a square LFO a step long at full DEPTH is up at every
+# step's start (CHANCE 127 there), so five steps on all five hit (before: 0). The sequencer always runs (PLAY: from
+# step 1 again), so the steps go on at CHANCE 0 first; each check starts on HOME (a reboot keeps the page)
+wait 300
+tap HOME
+wait 100
+expect playing 1
+expect page 0
+expect bpm 1200
+expect p46 1
+set 32 0
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+tapkey w4
+expect trig 31
+expect hitn 0
+set 32 64
+set 24 33
+set 25 0
+set 26 3
+set 27 127
+tap PLAY
+wait 500
+expect step 4
+expect hitn 5
+# SETTINGS' RESET put down while SAVE is held: nothing reset (before: SPEED 64, the pattern gone). Another page first
+reboot
+wait 300
+tap HOME
+wait 100
+expect playing 1
+expect page 0
+turn K1 10
+tapkey w0
+expect p0 74
+expect trig 1
+tap GLO
+wait 100
+expect page 6
+turn K3 1
+press SAVE
+wait 100
+tap HOME
+wait 800
+release SAVE
+wait 100
+expect page 0
+expect p0 74
+expect trig 1
+expect used 0
+# the same with K3 turned back to OFF under the held SAVE
+reboot
+wait 300
+tap HOME
+wait 100
+expect page 0
+turn K1 10
+tapkey w0
+expect p0 74
+expect trig 1
+tap GLO
+wait 100
+expect page 6
+turn K3 1
+press SAVE
+wait 100
+turn K3 -1
+wait 800
+release SAVE
+wait 100
+expect p0 74
+expect trig 1
+# a hit's DEPTH is limited by the step's source, not the picture's: HIT 1 on A's K4, GATE, DEPTH +20; step 1 locks
+# TERRAIN, its HAZE 40 up to 80 (before: 44, TUNNEL's PATTERN counting 4)
+reboot
+wait 300
+tap HOME
+wait 100
+expect playing 1
+expect page 0
+expect src 0
+set 47 9
+set 49 2
+set 50 84
+tapkey w0
+key w0 down
+wait 300
+turn ALGO 1
+key w0 up
+wait 100
+expect lk0_16 2
+tap PLAY
+wait 20
+expect e16 2
+expect e8 80
+# RESET stops the hits running: HIT 1 on RIPPLE, a GATE 3 s long, still on as the scene is reset (before: RIPPLE 40)
+reboot
+wait 300
+tap HOME
+wait 100
+expect playing 1
+expect page 0
+set 47 14
+set 48 127
+set 49 2
+set 50 84
+tapkey w0
+tap PLAY
+wait 20
+expect e13 40
+tap GLO
+wait 100
+expect page 6
+turn K3 1
+expect e13 40
+press SAVE
+wait 800
+release SAVE
+wait 100
+expect trig 0
+expect e13 0

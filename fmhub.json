@@ -1,9 +1,12 @@
 {
   "what": "A video synthesizer that makes no sound: the FM-1 sends its picture to a computer as a USB camera. Play 36 picture sources on two layers, throw effects on the black keys, and let a 16-step sequencer hit on the beat, with LFOs, a pattern that grows by itself and eight scenes.",
   "author": "hacha",
-  "kinds": ["other"],
+  "kinds": [
+    "other"
+  ],
   "play": "https://hacha.github.io/rasterbloom/emu/",
   "cheat": "https://hacha.github.io/rasterbloom/manual/",
   "image": "app/docs/img/screen-layer.png",
-  "color": "#ffba41"
+  "color": "#ffba41",
+  "verify": "hub-24e3ceb3"
 }

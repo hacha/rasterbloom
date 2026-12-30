@@ -190,7 +190,7 @@ The pages are listed in the order SELECT visits them.
 | HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE (SEL) | 1 (SOURCE A) | Per source | Per source | Per source | Per source |
 | SOURCE (SEL) | 2 (SOURCE B) | Per source | Per source | Per source | Per source |
-| LAYER (REC) | 1 | MIX | BLEND | FLOOR | ANGLE, SPREAD or SHADOW |
+| LAYER (REC) | 1 | MIX | BLEND | FLOOR | ANGLE, SPREAD or BAND |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -382,9 +382,9 @@ How the two are put together is set on the LAYER page: press REC.
 | K1 | MIX | How much of B comes in, 0 to 127. The same value as MIX on HOME. |
 | K2 | BLEND | How B joins the picture. |
 | K3 | FLOOR | How dark still counts as black, with every blend. |
-| K4 | ANGLE, SPREAD or SHADOW | The blend's own setting. Its name and job change with BLEND, and some blends have none (see the tables below). |
+| K4 | ANGLE, SPREAD or BAND | The blend's own setting. Its name and job change with BLEND, and some blends have none (see the tables below). |
 
-![The LAYER page: city buildings with waves of colour showing through the sky between them, A CITY and B PLASMA in the header with B underlined, and the knobs MIX 127, BLEND KEY, FLOOR 2 and SHADOW 0](img/screen-layer.png "KEY: PLASMA showing through the holes in CITY")
+![The LAYER page: city buildings with waves of colour showing through the sky between them, A CITY and B PLASMA in the header with B underlined, and the knobs MIX 127, BLEND KEY, FLOOR 2 and BAND 0](img/screen-layer.png "KEY: PLASMA showing through the holes in CITY")
 
 B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
@@ -395,8 +395,8 @@ When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on
 | LIGHTEN | The brighter of A and B shows. | – |
 | ADD | Their brightness is added together. | – |
 | DIFF | Shows the difference: where the two are equally bright, it goes black. | – |
-| KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | SHADOW |
-| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127, A shows only through the holes. | SHADOW |
+| KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | BAND |
+| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127, A shows only through the holes. | BAND |
 | MASK | B's dark parts darken A. | – |
 | WARP | B's bright parts push A sideways, and B's colour pushes it up or down. B itself isn't seen. | ANGLE |
 | TINT | B's brightness turns A's colours round. B itself isn't seen. | SPREAD |
@@ -406,9 +406,9 @@ When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on
 | FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD and DIFF it works on B, so raising it stops B's faint parts muddying A. With MASK, raising it makes more of B count as black, so more of A goes dark. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. With WARP and TINT it works on B, so raising it stops B's dark parts pushing A or turning its colours. |
 | ANGLE | 0 to 127 (0) | Turns the direction of WARP's push. The whole range is one full turn. |
 | SPREAD | 0 to 127 (63) | How far TINT turns A's colours. Higher turns them further. |
-| SHADOW | 0 to 127 (0) | With KEY and OVER, the layer in front casts a shadow on the one behind, down and to the right: A on B with KEY, B on A with OVER. Higher puts the shadow further off, and 0 casts none. With OVER, the shadow comes in along with MIX. |
+| BAND | 0 to 15 (0) | With KEY and OVER, limits B to a few shades (steps of brightness) next to FLOOR, so it shows in only some parts of the picture. With KEY, that many of A's shades from FLOOR down become holes, and with OVER, that many of B's shades just above FLOOR come over A; 0 means no limit. Set a BAND and turn FLOOR to move it from part to part. |
 
-Where B is black, the main picture is left as it is, except with KEY and MASK. With OVER, raising SHADOW also darkens A there, where B's shadow falls. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
+Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
 
 Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). While you hold a step with its own BLEND, K3 is that blend's setting. LFOs can move layer B too (see 9. LFOs).
 
@@ -729,7 +729,7 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | The picture is black | Turn MASTER up, and check that the BLACK key isn't held or latched. |
 | An effect won't go away | It's latched: hold FX and press its black key (see 7. Effects and colour). |
 | Turning MASTER doesn't change the brightness | Check that MASTER in SETTINGS isn't OFF (see 11. Settings). |
-| Layer B doesn't show | Raise MIX on HOME. With KEY, B shows only in A's dark holes, so you may need to raise FLOOR. With LIGHTEN, ADD, DIFF or OVER, a high FLOOR hides B, so lower it. With WARP and TINT, a high FLOOR takes away B's effect, so lower it there too. |
+| Layer B doesn't show | Raise MIX on HOME. With KEY, B shows only in A's dark holes, so you may need to raise FLOOR. With LIGHTEN, ADD, DIFF or OVER, a high FLOOR hides B, so lower it. With WARP and TINT, a high FLOOR takes away B's effect, so lower it there too. With KEY and OVER, a BAND above 0 can leave B nowhere to show, so set it to 0 or turn FLOOR. |
 | ALGORITHM or the SOURCE page changes nothing you can see | Check whether B's letter in the header is orange. If it is, you're holding B: raise MIX, or press OCT+ to go back to A. |
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |

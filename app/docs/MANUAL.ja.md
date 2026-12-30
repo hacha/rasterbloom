@@ -190,7 +190,7 @@ SELECT で巡る順に並べています。
 | HOME（HOME） | 1 | SPEED | ZOOM | FEEDBACK | MIX |
 | SOURCE（SEL） | 1（SOURCE A） | ソースごと | ソースごと | ソースごと | ソースごと |
 | SOURCE（SEL） | 2（SOURCE B） | ソースごと | ソースごと | ソースごと | ソースごと |
-| LAYER（REC） | 1 | MIX | BLEND | FLOOR | ANGLE、SPREAD、SHADOW |
+| LAYER（REC） | 1 | MIX | BLEND | FLOOR | ANGLE、SPREAD、BAND |
 | EFFECTS（FX） | 1（KEY EFFECTS） | 表示中の黒鍵の設定 | – | – | – |
 | EFFECTS（FX） | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS（FX） | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -382,9 +382,9 @@ A が手前のレイヤー、B はその後ろで、MIX は B をどれだけ出
 | K1 | MIX | B をどれだけ出すか。0〜127。HOME の MIX と同じ値 |
 | K2 | BLEND | 重ね方 |
 | K3 | FLOOR | どこまでの暗さを黒とみなすか。どの重ね方でも同じ |
-| K4 | ANGLE、SPREAD、SHADOW | 重ね方ごとの追加の設定。名前と働きは BLEND で変わり、何もない重ね方もある（下の表） |
+| K4 | ANGLE、SPREAD、BAND | 重ね方ごとの追加の設定。名前と働きは BLEND で変わり、何もない重ね方もある（下の表） |
 
-![LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2、SHADOW 0](img/screen-layer.png "KEY で CITY の穴から PLASMA が見えている状態")
+![LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2、BAND 0](img/screen-layer.png "KEY で CITY の穴から PLASMA が見えている状態")
 
 B の色は COLOUR ページの 2 段目で決めます。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。そこでは B に別のパレットも選べます（7. エフェクトと色）。
 
@@ -395,8 +395,8 @@ B が描かれていないときは、LAYER ページ、SOURCE B、COLOUR の 2 
 | LIGHTEN | A と B のうち明るいほうが見える | – |
 | ADD | 明るさを足し合わせる | – |
 | DIFF | 明るさの差が見える。同じ明るさのところは黒になる | – |
-| KEY | A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える | SHADOW |
-| OVER | B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では、A は穴の部分だけに見える | SHADOW |
+| KEY | A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える | BAND |
+| OVER | B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では、A は穴の部分だけに見える | BAND |
 | MASK | B の暗い部分が A を暗くする | – |
 | WARP | B の明るい部分が A を横に押し、B の色が上下に押す。B そのものは見えない | ANGLE |
 | TINT | B の明るさに応じて、A の色がずれる。B そのものは見えない | SPREAD |
@@ -406,9 +406,9 @@ B が描かれていないときは、LAYER ページ、SOURCE B、COLOUR の 2 
 | FLOOR | 0〜15（0） | どこまでの暗さを黒とみなすか。LIGHTEN、ADD、DIFF では B に働き、上げると B の薄い部分が A を濁らせなくなる。MASK では、上げるほど B の黒とみなす部分が増え、A の暗くなる部分が広がる。KEY では A の、OVER では B の暗い部分をどこまで穴にするかを決め、0 では真っ黒だけが穴になる。WARP と TINT では B に働き、上げると B の暗い部分は A を押したり色をずらしたりしなくなる |
 | ANGLE | 0〜127（0） | WARP で押す向きを回す。全範囲で 1 周 |
 | SPREAD | 0〜127（63） | TINT で A の色をどれだけずらすか。大きいほど遠くまでずれる |
-| SHADOW | 0〜127（0） | KEY と OVER で、手前のレイヤーが後ろのレイヤーに右下へ影を落とす。KEY では A が B に、OVER では B が A に落とす。大きいほど影が離れ、0 では影がない。OVER では、影も MIX に合わせて現れる |
+| BAND | 0〜15（0） | KEY と OVER で、B の出る場所を FLOOR の近くのいくつかの段（明るさの段階）に絞り、映像の一部にだけ出す。KEY では A の FLOOR から下へこの数の段が穴になり、OVER では B の FLOOR のすぐ上からこの数の段が A の上に出る。0 は絞らない。BAND を決めて FLOOR を回すと、出る部分が映像の中を移っていく |
 
-KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。OVER で SHADOW を上げると、そこにも B の影が落ちて A が暗くなります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
+KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。
 
 レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。独自の BLEND を持つステップを押さえている間は、K3 はその重ね方の設定になります。LFO で動かすこともできます（9. LFO）。
 
@@ -729,7 +729,7 @@ K1、K2、K4 は右に回すと ON、左で OFF です。K3 は右で SCENE、�
 | 映像が真っ黒 | MASTER を上げ、BLACK の鍵を押さえていないか、かけっぱなしでないか確かめる |
 | エフェクトが消えない | かけっぱなしになっているので、FX を押さえたまま、その黒鍵を押す（7. エフェクトと色） |
 | MASTER を回しても明るさが変わらない | SETTINGS の MASTER が OFF になっていないか確かめる（11. 設定） |
-| レイヤー B が出ない | HOME の MIX を上げる。KEY では B は A の暗い穴にだけ出るので、FLOOR を上げる必要があることもある。LIGHTEN、ADD、DIFF、OVER では FLOOR が高いと B が隠れるので下げる。WARP と TINT でも FLOOR が高いと B の働きがなくなるので下げる |
+| レイヤー B が出ない | HOME の MIX を上げる。KEY では B は A の暗い穴にだけ出るので、FLOOR を上げる必要があることもある。LIGHTEN、ADD、DIFF、OVER では FLOOR が高いと B が隠れるので下げる。WARP と TINT でも FLOOR が高いと B の働きがなくなるので下げる。KEY と OVER では、BAND が 0 より大きいと B の出る場所がなくなることがあるので、0 にするか FLOOR を回す |
 | ALGORITHM や SOURCE ページを操作しても映像が変わらない | ヘッダーの B の文字がオレンジなら、B をつかんでいる。MIX を上げるか、OCT+ を押して A に戻る |
 | カメラが一覧に出ない | データ通信できる USB ケーブルを使い、映像アプリを開き直す |
 | SETTINGS で NOT TAKEN | アプリで Rasterbloom FM-1 を選び、SETTINGS を開き直す |

@@ -1487,7 +1487,8 @@ static inline int32_t ctr_v(const int32_t q[3])   /* the field (-381..381, Q8) a
     return sin_q8(q[0] + (s2 >> 2)) + sin_q8(q[1]) + s2;
 }
 
-static int32_t ctr_up[2][FB_W] PLAT_POOL;    /* each part's row above (the field) */
+static int32_t ctr_up[2][FB_W];              /* each part's row above (the field; in RAM, not the pool: read and
+                                              * written each pixel) */
 
 static void contour_rows(uint32_t a, uint32_t b, uint32_t part, uint32_t n)   /* (not every n-th row: a part's rows
                                               * together, so the row above is the one before, kept) */

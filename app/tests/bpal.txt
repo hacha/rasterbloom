@@ -1,6 +1,6 @@
 # B PALETTE (COLOUR row 2 K1, p56; B HUE K2): SAME at first (A's palette over both, as before); another: A's hues
 # 0..7, B's 8..15, each 8 of its palette's colours. Only while B is drawn (a source, MIX over 0), its colours shown
-# (LIGHTEN ADD DIFF KEY) and the palette not A's. The rule says why not drawn. (pictures: app/build/shots)
+# (LIGHTEN ADD DIFF KEY OVER) and the palette not A's. The rule says why not drawn. (pictures: app/build/shots)
 master 4096
 wait 2300
 tap EDIT
@@ -51,14 +51,24 @@ wait 300
 expect p56 9
 expect split 9
 shot bpal-duo.png
-# TINT (A's colours only): not split; KEY: split
+# MASK, TINT (A's colours only): not split; OVER, KEY: split
 tap REC
 wait 50
-turn K2 6
+turn K2 5
 wait 50
+expect p43 5
 expect split 0
-turn K2 -3
+turn K2 -1
 wait 300
+expect p43 4
+expect split 9
+turn K2 3
+wait 50
+expect p43 7
+expect split 0
+turn K2 -4
+wait 300
+expect p43 3
 expect split 9
 shot bpal-key.png
 turn K2 -3

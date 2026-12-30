@@ -29,7 +29,7 @@ A picture source draws the picture, the effects bend it, and the colour settings
 
 | Stage | What it does | Where you find it |
 | --- | --- | --- |
-| Source | Draws one of the moving pictures, and can lay a second one over it. | ALGORITHM, OCT+, SEL, REC (see 6. Picture sources) |
+| Source | Draws one of the moving pictures, and can combine a second one with it. | ALGORITHM, OCT+, SEL, REC (see 6. Picture sources) |
 | Effects | Trails, ripple, tiles, outlines, ring; mirror, mosaic and glitch on the black keys. | FX, black keys (see 7. Effects and colour) |
 | Colour | Palette, hue and light. | EDIT (see 7. Effects and colour) |
 | Sequencer | Hits on the beat, and changes settings step by step. | White keys, SEQ, ENV (see 8. Steps and hits) |
@@ -142,7 +142,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time, and so do source knobs with only a few choices (see 6. Picture sources). |
 | 8 | HOME | SPEED, ZOOM, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
 | 8 | SEL | SOURCE page: the four knobs of each layer's source, on rows SOURCE A and SOURCE B. It opens on the layer you're holding, and another press switches. Hold it for the sources' list (see 6. Picture sources). |
-| 8 | REC | LAYER page: how layer B is laid over A (for power-on, see 12. Troubleshooting). |
+| 8 | REC | LAYER page: how layer B is combined with A (for power-on, see 12. Troubleshooting). |
 | 8 | FX | EFFECTS page, three rows; row 1 is KEY EFFECTS (how the black keys act). Hold it and press a black key to latch that effect (see 7. Effects and colour). |
 | 8 | EDIT | COLOUR page, two rows. |
 | 8 | ENV | HIT page, three rows: what a step does to the picture (see 8. Steps and hits). |
@@ -161,7 +161,7 @@ The page buttons are shortcuts to places along the way. On a page with more than
 
 ### Layer A or B
 
-The picture can be made of two layers: A, the main source, and B, a second one laid over it (see Layer B in 6. Picture sources). You're always holding one of the two, and OCT+ switches between them.
+The picture can be made of two layers: A, the main source, and B, a second one combined with it (see Layer B in 6. Picture sources). You're always holding one of the two, and OCT+ switches between them.
 
 ALGORITHM works on the layer you're holding, and the SOURCE page has a row for each layer, SOURCE A and SOURCE B. The held layer's letter in the header is orange, and OCT+ is lit while you hold B.
 
@@ -395,14 +395,14 @@ When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on
 | ADD | Their brightness is added together. | FLOOR |
 | DIFF | Shows the difference: where the two are equally bright, it goes black. | FLOOR |
 | KEY | A's dark parts are holes. Raising MIX brings B up in them, and at 127 the holes show B as it is. | FLOOR |
-| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127 it covers A completely. | FLOOR |
+| OVER | B is in front, and its dark parts are holes that show A. Raising MIX brings the rest of B up over A, and at 127, A shows only through the holes. | FLOOR |
 | MASK | B's dark parts darken A. | FLOOR |
 | WARP | B's bright parts push A sideways, and B's colour pushes it up or down. B itself isn't seen. | ANGLE |
 | TINT | B's brightness turns A's colours round. B itself isn't seen. | SPREAD |
 
 | K3 | Range (starting value) | What it does |
 | --- | --- | --- |
-| FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD, DIFF and MASK it works on B, so raising it stops B's faint parts muddying A. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. |
+| FLOOR | 0 to 15 (0) | How dark still counts as black. With LIGHTEN, ADD and DIFF it works on B, so raising it stops B's faint parts muddying A. With MASK, raising it makes more of B count as black, so more of A goes dark. With KEY it sets how much of A's dark becomes holes, and with OVER how much of B's; at 0 only pure black does. |
 | ANGLE | 0 to 127 (0) | Turns the direction of WARP's push. The whole range is one full turn. |
 | SPREAD | 0 to 127 (63) | How far TINT turns A's colours. Higher turns them further. |
 
@@ -579,7 +579,7 @@ A step with locks shows a dot under it, and its locks apply even if the step is 
 
 You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the sources and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as its source or MIX, and all twelve values of HIT 1 to 3. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
 
-Scenes saved by earlier versions load with the same picture, with a few exceptions. Layer B's source may come back as a different one, and a layer B blended with KEY, MASK, WARP or TINT may look different. Their hits which become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
+Scenes saved by earlier versions load with the same picture, with a few exceptions. Layer B's source may come back as a different one, and a layer B blended with KEY, MASK, WARP or TINT may look different. Their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 
@@ -727,7 +727,7 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | The picture is black | Turn MASTER up, and check that the BLACK key isn't held or latched. |
 | An effect won't go away | It's latched: hold FX and press its black key (see 7. Effects and colour). |
 | Turning MASTER doesn't change the brightness | Check that MASTER in SETTINGS isn't OFF (see 11. Settings). |
-| Layer B doesn't show | Raise MIX on HOME. |
+| Layer B doesn't show | Raise MIX on HOME. With KEY, B shows only in A's dark holes, so you may need to raise FLOOR. With LIGHTEN, ADD, DIFF or OVER, a high FLOOR hides B, so lower it. |
 | ALGORITHM or the SOURCE page changes nothing you can see | Check whether B's letter in the header is orange. If it is, you're holding B: raise MIX, or press OCT+ to go back to A. |
 | The camera isn't listed | Use a USB cable that carries data, then close and reopen the video app. |
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |

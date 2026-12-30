@@ -679,6 +679,8 @@ static void step_begin(void)                 /* a step begins: whether it happen
         hit_fire(seq.step, sq.t_ms);         /* (ROLL: its step's hits instead, make_frame) */
 }
 
+static void beat_advance(float dt);
+
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
     uint32_t c = sq.count, f1 = sq.firsts;
@@ -696,6 +698,8 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.first = f1 != seq.firsts;        /* (counted by the tick: at 1/32 a step can pass within a frame) */
         seq.firsts = f1;
         seq.wrap = seq.first && !restart;
+        if (sq.playing)                      /* (the LFOs at the step, not at the last picture: CHANCE, the hits) */
+            beat_advance(0.0f);
         step_begin();
     }
 }
@@ -801,12 +805,17 @@ static uint32_t few_move(uint32_t p, uint32_t v0, int32_t o)   /* v0 moved o of 
 
 static uint32_t few_n_t(uint32_t t) { return t ? few_n(t - 1u) : 0u; }   /* (a TARGET t: a parameter + 1, 0 OFF) */
 
-static int32_t depth_of(uint32_t t, uint32_t v)   /* a DEPTH's value v for TARGET t (a parameter + 1; 0 OFF): -64..63;
-                                                  * on few values (few_n) how many of them, as far as all of them
-                                                  * (half either way: they go round) */
+static int32_t depth_lim(uint32_t t)         /* how far a DEPTH for TARGET t (a parameter + 1; 0 OFF) reaches either
+                                              * way: on few values (few_n) as far as all of them (half: they go
+                                              * round; a count's steps: not round, all); 0, the whole -64..63 */
 {
-    const rb_steps_t *st = t ? few_steps(t - 1u) : 0;   /* (a count's steps: not round, all of them either way) */
-    int32_t d = (int32_t)v - 64, m = st && !st->name ? (int32_t)st->n - 1 : t ? (int32_t)few_n(t - 1u) / 2 : 0;
+    const rb_steps_t *st = t ? few_steps(t - 1u) : 0;
+    return st && !st->name ? (int32_t)st->n - 1 : t ? (int32_t)few_n(t - 1u) / 2 : 0;
+}
+
+static int32_t depth_of(uint32_t t, uint32_t v)   /* a DEPTH's value v for TARGET t: -64..63, or as far as depth_lim */
+{
+    int32_t d = (int32_t)v - 64, m = depth_lim(t);
     return m ? clamp(d, -m, m) : d;
 }
 
@@ -886,19 +895,24 @@ static void hit_fire(uint32_t s, uint32_t t0)   /* s: a step, or NSTEP: the base
 {
     uint32_t h;
     int was = few_ev;
+    uint8_t ea = ev[P_SRC], eb = ev[P_BSRC];
+#define HV(q) (s < NSTEP ? step_val(s, q) : pv[q])
     hit_fires++;
-    few_ev = 1;                              /* (a DEPTH on a source's steps: the picture's) */
+    few_ev = 1;                              /* (a DEPTH on a source's steps: the picture's, the step's sources) */
+    ev[P_SRC] = (uint8_t)HV(P_SRC);
+    ev[P_BSRC] = (uint8_t)HV(P_BSRC);
     for (h = 0; h < NHIT; h++) {
         uint32_t b = HIT_P[h];
-#define HV(q) (s < NSTEP ? step_val(s, q) : pv[q])
         hit[h].dest = HV(b);
         hit[h].decay = lfo_mod(b + 1u, HV(b + 1u));
         hit[h].shape = lfo_mod(b + 2u, HV(b + 2u));
         hit[h].depth = depth_of(hit[h].dest, lfo_mod(b + 3u, HV(b + 3u)));
-#undef HV
         hit[h].t0 = t0;
         hit[h].on = hit[h].dest && hit[h].depth && dest_ok(b, hit[h].dest);
     }
+#undef HV
+    ev[P_SRC] = ea;
+    ev[P_BSRC] = eb;
     few_ev = was;
 }
 
@@ -2186,8 +2200,8 @@ static uint32_t pbar_at(uint32_t p, uint32_t v)   /* value v's bar, 0..52 px */
     const rb_steps_t *st = steps_at(p, show_step());
     if (st)                                  /* (a few steps: even) */
         return v * st->n / 128u * 52u / (st->n - 1u);
-    if (few_n_t(t))                          /* (a DEPTH counting few values (its TARGET's, shown): as far as all) */
-        return (uint32_t)(depth_of(t, v) + (int32_t)few_n(t - 1u) / 2) * 52u / (few_n(t - 1u) / 2u * 2u);
+    if (few_n_t(t) && depth_lim(t) > 0)      /* (a DEPTH counting few values (its TARGET's, shown): as far as all) */
+        return (uint32_t)(depth_of(t, v) + depth_lim(t)) * 52u / (uint32_t)(2 * depth_lim(t));
     return named_pos(p, v) * 52u / PDEF[p].max;   /* (a source: its place in the knob's order) */
 }
 

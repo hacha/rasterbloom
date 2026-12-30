@@ -141,7 +141,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 5 | OCT+ | Switches the layer you're holding, between A and B (see Layer A or B below). |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time, and so do source knobs with only a few choices (see 6. Picture sources). |
 | 8 | HOME | SPEED, ZOOM, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
-| 8 | SEL | SOURCE page: the four knobs of the source on the layer you're holding. |
+| 8 | SEL | SOURCE page: the four knobs of each layer's source, on rows SOURCE A and SOURCE B. It opens on the layer you're holding, and another press switches. Hold it for the sources' list (see 6. Picture sources). |
 | 8 | REC | LAYER page: how layer B is laid over A (for power-on, see 12. Troubleshooting). |
 | 8 | FX | EFFECTS page, three rows; row 1 is KEY EFFECTS (how the black keys act). Hold it and press a black key to latch that effect (see 7. Effects and colour). |
 | 8 | EDIT | COLOUR page, two rows. |
@@ -155,17 +155,17 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 11 | Black keys | Effects while you hold them, or latched on with FX. |
 | 12 | White keys | The 16 steps, left to right. |
 
-SELECT takes you through the pages in this order: HOME, SOURCE, LAYER, EFFECTS 1/2/3, COLOUR 1/2, HIT 1/2/3, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here 1/2 or 1/2/3 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
+SELECT takes you through the pages in this order: HOME, SOURCE A/B, LAYER, EFFECTS 1/2/3, COLOUR 1/2, HIT 1/2/3, SEQUENCE, LFO 1/2/3, GROWTH 1/2, SETTINGS. Here A/B, 1/2 or 1/2/3 means the rows of that page, one after the other. It stops at both ends, so turning it far left always brings you to HOME.
 
-The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1.
+The page buttons are shortcuts to places along the way. On a page with more than one row, press its button again to move to the next row; after the last comes row 1. The one difference is SEL, which first opens the row of the layer you're holding.
 
 ### Layer A or B
 
 The picture can be made of two layers: A, the main source, and B, a second one laid over it (see Layer B in 6. Picture sources). You're always holding one of the two, and OCT+ switches between them.
 
-ALGORITHM and the SOURCE page work on the layer you're holding. Its letter in the header is orange, and OCT+ is lit while you hold B.
+ALGORITHM works on the layer you're holding, and the SOURCE page has a row for each layer, SOURCE A and SOURCE B. The held layer's letter in the header is orange, and OCT+ is lit while you hold B.
 
-You start out holding A. Changing the page or the scene doesn't change which layer you hold.
+You start out holding A. The two rows of SOURCE go with the layers, so moving to one of them, with SEL or SELECT, also takes hold of that layer. Other pages and the scenes leave your hold as it is.
 
 ### What each hand does while playing
 
@@ -188,8 +188,9 @@ The pages are listed in the order SELECT visits them.
 | Page (button) | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
 | HOME (HOME) | 1 | SPEED | ZOOM | FEEDBACK | MIX |
-| SOURCE (SEL) | 1 | Per source | Per source | Per source | Per source |
-| LAYER (REC) | 1 | MIX | BLEND | WIPE | SOFT |
+| SOURCE (SEL) | 1 (SOURCE A) | Per source | Per source | Per source | Per source |
+| SOURCE (SEL) | 2 (SOURCE B) | Per source | Per source | Per source | Per source |
+| LAYER (REC) | 1 | MIX | BLEND | – | – |
 | EFFECTS (FX) | 1 (KEY EFFECTS) | Setting of the black key shown | – | – | – |
 | EFFECTS (FX) | 2 | FEEDBACK | ZOOM | ROTATE | TRAIL HUE |
 | EFFECTS (FX) | 3 | RIPPLE | TILE | EDGE | POLAR |
@@ -206,7 +207,7 @@ The pages are listed in the order SELECT visits them.
 | GROWTH (ARP) | 2 | AUTO | ORDER | – | GROW |
 | SETTINGS (GLO) | 1 | FPS | LOAD | RESET | MASTER |
 
-The knobs on SOURCE change their names and jobs with the source (see 6. Picture sources), and they belong to the layer you're holding. What changes while you hold a white key is in the table in 8. Steps and hits.
+The knobs on SOURCE change their names and jobs with the source (see 6. Picture sources). SOURCE A has the knobs of A's source, and SOURCE B those of B's. What changes while you hold a white key is in the table in 8. Steps and hits.
 
 ### Lights
 
@@ -227,11 +228,11 @@ White keys past the pattern's LENGTH stay dark (see 8. Steps and hits).
 
 ## 6. Picture sources
 
-Turn ALGORITHM to pick a source for the layer you're holding (A, unless you've pressed OCT+; see 5. Controls and lights). Each source remembers its own four knobs, which are on the SOURCE page (SEL). Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
+Turn ALGORITHM to pick a source for the layer you're holding (A, unless you've pressed OCT+; see 5. Controls and lights). Each source remembers its own four knobs, which are on the SOURCE page (SEL), on row SOURCE A or SOURCE B. Turning it goes through the sources in the order of the tables below (spaces, patterns, objects, then shapes), and past either end it comes round to the other end.
 
-![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and the knobs A SPEED 50, A HEIGHT 94, A TURN 80 and A HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
+![The SOURCE page: red and yellow hills under a dark blue sky, A TERRAIN in the header, and SOURCE A over the knobs SPEED 50, HEIGHT 94, TURN 80 and HAZE 40](img/screen-source.png "The SOURCE page for TERRAIN")
 
-On the SOURCE page, each knob's name has its layer's letter in a small box in front, such as A SPEED or B SPEED.
+SOURCE has a row for each layer: SOURCE A has the knobs of A's source, and SOURCE B those of B's. SEL opens the row of the layer you're holding. To choose a source by its picture, hold SEL (see The sources' list below).
 
 HOME's SPEED is different from the source's own K1: it speeds up or slows down the whole source, and layer B with it. 64 is normal, and 0 freezes the motion.
 
@@ -342,17 +343,35 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, MAZE and DO
 | BLOCKS | SPEED, SCALE, AMOUNT, FORM | A grid of blocks on black, lighting up and going out. SCALE makes the blocks smaller, AMOUNT lights more of them (a few at 0, all at 127), and FORM goes from lighting at random to a sweep across, rings spreading from the middle and blocks falling down the columns. |
 | CONFETTI | SPEED, SIZE, COUNT, FORM | Flat pieces fluttering down on black, turning and flipping over to show a back of another colour. SIZE makes them bigger, COUNT sets how many (24 to 160), and FORM goes from squares to triangles, strips and a mix of all three. |
 
+### The sources' list
+
+To choose a source by its look, hold SEL for about 0.7 seconds, on any page. A list takes the place of the picture on the FM-1's screen: all 35 sources as small pictures, six to a row, in the order ALGORITHM goes through them. The picture sent to your computer stays as it was.
+
+![The sources' list: small pictures of the sources, six to a row, GRID with an orange frame and WAVES with a white one, and SOURCE A over GRID's knobs](img/screen-list.png "The sources' list, holding A")
+
+An orange frame marks the source of the layer you're holding, and a white frame the other layer's. While you hold A and B isn't drawn, B's frame is dim. The pictures are stills, except those of the sources on A and B that are being drawn now.
+
+| Control | In the list |
+| --- | --- |
+| ALGORITHM | Picks the source before or after, as always. |
+| SELECT | Moves up or down a row, in the same column, and wraps round. |
+| OCT+ | Switches to the other layer. The list stays open. |
+| K1 to K4 | Turn the source's knobs, as on the SOURCE page. |
+| SEL or a page button | Closes the list. |
+
+With a step held, ALGORITHM and SELECT lock that step's source (see 8. Steps and hits).
+
 ### Layer B
 
 Layer B is a second picture source, drawn together with the main one. It starts on WAVES with MIX at 0, so you don't see it yet. Raise MIX on HOME, and a second picture fades in over whatever scene you're in.
 
 The B at the left of the header brightens, with a grey line under it for MIX (see 4. The screen).
 
-To change B's picture, press OCT+ so that you're holding B. ALGORITHM then changes B's source, and the SOURCE page (SEL) shows B's own four knobs. Press OCT+ again to go back to A.
+To change B's picture, press OCT+ so that you're holding B. ALGORITHM then changes B's source, and SEL opens SOURCE B, with B's own four knobs. Press OCT+ again to go back to A.
 
-![The SOURCE page while holding B: a ring with the lines of a grid added over it, A SOLID and B GRID in the header with B's letter orange, and the knobs B SPEED 60, B TURN 84, B DENSITY 3 and B HEIGHT 50](img/screen-grab.png "Holding B: the SOURCE page shows GRID's knobs")
+![The SOURCE B page: a ring with the lines of a grid added over it, A SOLID and B GRID in the header with B's letter orange, and SOURCE B over the knobs SPEED 60, TURN 84, DENSITY 3 and HEIGHT 50](img/screen-grab.png "SOURCE B with GRID's knobs")
 
-Wherever the screen names something of layer B, the B sits in a small box, as in the header. B remembers its knobs for each source, apart from A's, so you can use the same source on both layers with different settings.
+Elsewhere, as with B HUE or the TARGET list of a hit, names of things that belong to layer B have the B in a small box, as in the header. B remembers its knobs for each source, apart from A's, so you can use the same source on both layers with different settings.
 
 How B lies over A is set on the LAYER page: press REC.
 
@@ -360,14 +379,12 @@ How B lies over A is set on the LAYER page: press REC.
 | --- | --- | --- |
 | K1 | MIX | How much of B, 0 to 127. The same value as MIX on HOME. |
 | K2 | BLEND | How B joins the picture. |
-| K3 | WIPE | How B comes in as you raise MIX. |
-| K4 | SOFT | How soft the edge of the wipe is, from 0 (hard) to 127 (very soft). |
 
-![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs MIX 100, BLEND ADD, WIPE FADE and a dimmed SOFT 40](img/screen-layer.png "GRID added over SOLID")
+![The LAYER page: a tumbling ring with the lines of a grid added over it, A SOLID and B GRID in the header with B underlined, and the knobs MIX 100 and BLEND ADD](img/screen-layer.png "GRID added over SOLID")
 
 B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
-When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
+When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on SOURCE B and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
 
 | BLEND | What B does to the main picture |
 | --- | --- |
@@ -380,23 +397,6 @@ When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page and
 | TINT | B's brightness turns the main picture's colours round. B itself isn't seen. |
 
 Where B is black, the main picture is left as it is, except with KEY and MASK. The effects, the black keys and the colour settings work on the two layers together. The exception is B PALETTE, which sets B's own colours (see 7. Effects and colour).
-
-#### WIPE
-
-With FADE, B fades in evenly all over as you raise MIX. With the others, B moves in from one side or in a pattern: inside the part it has reached it works fully with the chosen BLEND, and outside it A is left as it is. At MIX 127 it covers the whole picture.
-
-| WIPE | How B comes in |
-| --- | --- |
-| FADE | Evenly all over (the default). |
-| SIDE | From the left. |
-| DOWN | From the top. |
-| IRIS | From the middle outwards, in a circle. |
-| BLINDS | In eight upright stripes. |
-| DISSOLVE | Dot by dot, scattered. |
-
-SOFT blurs the edge. It is dark while WIPE is FADE, and lights up when WIPE is something else, or when a step, an LFO or a hit changes WIPE. Put an LFO on MIX, and the wipe moves back and forth.
-
-![The LAYER page: a circle of waves in the middle of a grid, with the knobs MIX 64, BLEND KEY, WIPE IRIS and SOFT 10](img/screen-wipe.png "WAVES coming in over GRID with IRIS")
 
 Steps can lock layer B, so it can change from step to step (see 8. Steps and hits). LFOs can move it too (see 9. LFOs).
 
@@ -530,7 +530,7 @@ Press ENV again, or turn SELECT, to move between the rows. The line above the kn
 | TARGET | What the hit moves: OFF, a setting from the HOME, SOURCE, LAYER, EFFECTS or COLOUR pages (except KEY EFFECTS; POLAR and B PALETTE come last in the list), the source itself (A's or B's), PUNCH (zooms in) or FLASH (turns toward white; see the flashing light note in 7. Effects and colour). The sources' own knobs are listed with a boxed A or B in front, such as A SPEED, and B's source with a boxed B. |
 | DECAY | How long the hit lasts: with DROP, from very short to about 1.5 seconds. SWELL and GATE last about twice as long. |
 | SHAPE | DROP (jumps at the step and falls away), SWELL (rises over the time, then is gone), GATE (holds for the time, then is gone). The knob draws this motion as a small curve, upside down when DEPTH is below 0. |
-| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, TILE, BLEND, WIPE and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |
+| DEPTH | How far it moves: its top, 63, is the value's whole range, and 32 about half. Negative values go the other way, and 0 does nothing. For settings picked by name (SOURCE, PALETTE, TILE, BLEND and so on) and for HUE and B HUE, it counts places along the list instead: 1 is the next one. It stops halfway round the list, so + and − together reach every one. A source's knobs with only a few choices count them too: names such as FORM go round, and numbers such as COUNT stop at their ends, so there DEPTH can reach every one either way. |
 
 ![The HIT page while playing: a hit has zoomed into the tunnel, every fourth step is on, and the knobs are TARGET PUNCH, DECAY 127, SHAPE GATE with a small curve of it, and DEPTH 60](img/screen-hit.png "HIT 1 in the middle of a hit")
 
@@ -561,7 +561,7 @@ To clear a step's locks, hold HOME and press its white key. Keep HOME held and p
 
 These key presses don't turn steps on or off, and don't count as holding a step. Since you press HOME, the panel moves to the HOME page. If you hold a step first and then press HOME, you only go to HOME, and no locks are cleared.
 
-Settings you pick by name, such as the source of A or B (ALGORITHM), PALETTE, B PALETTE, TILE, BLEND, WIPE, a HIT's TARGET and SHAPE and a source's FORM, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
+Settings you pick by name, such as the source of A or B (ALGORITHM), PALETTE, B PALETTE, TILE, BLEND, a HIT's TARGET and SHAPE and a source's FORM, lock to the one you chose, not to a difference. Turning the knob later leaves the step as it is. To remove such a lock, hold HOME and press the step's key (this clears all of that step's locks).
 
 On a step with its own source, locked with ALGORITHM, the differences on the four SOURCE knobs start from that source's own knob values. This is the same for A and B.
 

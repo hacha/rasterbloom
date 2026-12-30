@@ -617,3 +617,69 @@ static void helix_prepare(float dt)
         }
     pl_sort();
 }
+
+/* ---------------------------------------------------------------- raster --- */
+/* bars of light across the picture, round a turning drum: each one up and down as it comes round, the near ones wider
+ * and brighter, over the far ones; COUNT 1..12, WIDTH, BEND (waves along them). Column by column: black, then each bar
+ * from the far to the near, a shade from its middle (8..15: the far ones dimmer) to nothing at its edges */
+#define RS_MAX 12
+#define RS_BK 819                            /* the bends: two waves across (table places a pixel, Q8) */
+typedef struct {
+    float th, ph;                            /* the drum's turn; the bends' (table places) */
+    uint32_t n, amp;                         /* bars; the bends' height (1/16 pixels) */
+    uint8_t ord[RS_MAX], hue[RS_MAX], top[RS_MAX];   /* far to near; each one's hue, its middle's shade */
+    int32_t y16[RS_MAX], w16[RS_MAX], kq[RS_MAX], bp[RS_MAX];   /* its middle, half width (1/16 pixels), its fall
+                                              * (Q16 over the square), its bend's place (Q8) */
+} ras_t;
+static ras_t rs[2];
+
+static void raster_prepare(float dt)
+{
+    ras_t *T = &rs[LY];
+    uint32_t n = 1u + (uint32_t)SP[1] * RS_MAX / 128u, k, i;
+    float w = 3.0f + (float)SP[2] * (13.0f / 127.0f), z[RS_MAX];
+    T->th = wrap(T->th + dt * (float)SP[0] * 0.025f, TAU);
+    T->ph = wrap(T->ph + dt * (float)SP[0] * 0.5f, 256.0f);
+    T->n = n;
+    T->amp = (uint32_t)((float)SP[3] * (14.0f / 127.0f) * 16.0f);
+    for (k = 0; k < n; k++) {
+        float a = T->th + (float)k * (TAU / (float)n), c = fm_cosf(a), ww = w * (0.7f + 0.3f * c);
+        z[k] = c;
+        T->y16[k] = (int32_t)(((float)CY + 34.0f * fm_sinf(a)) * 16.0f);
+        T->w16[k] = (int32_t)(ww * 16.0f) + 1;
+        T->top[k] = (uint8_t)(11.5f + 3.5f * c + 0.5f);
+        T->kq[k] = (int32_t)((float)T->top[k] * 65536.0f / ((float)T->w16[k] * (float)T->w16[k]));
+        T->hue[k] = (uint8_t)((k * 3u + 1u) & 15u);
+        T->bp[k] = (int32_t)((T->ph + (float)k * 41.0f) * 256.0f);
+        for (i = k; i > 0u && z[T->ord[i - 1u]] > c; i--)   /* (far to near) */
+            T->ord[i] = T->ord[i - 1u];
+        T->ord[i] = (uint8_t)k;
+    }
+}
+
+static void raster_cols(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
+{
+    const ras_t *T = &rs[LY];
+    uint32_t x, i;
+    for (x = first_unit(a, part, n); x < b; x += n) {
+        uint8_t *col = G + x;
+        int32_t y;
+        for (y = 0; y < (int32_t)FB_H; y++)
+            col[(uint32_t)y * FB_W] = 0;
+        for (i = 0; i < T->n; i++) {
+            uint32_t k = T->ord[i];
+            int32_t c = T->y16[k] + (SINT[(uint32_t)(((int32_t)x * RS_BK + T->bp[k]) >> 8) & 255u] * (int32_t)T->amp >> 7);
+            int32_t w = T->w16[k], y0 = (c - w + 7) >> 4, y1 = (c + w - 9) >> 4;   /* (the rows whose middles are
+                                              * within w) */
+            if (y0 < 0)
+                y0 = 0;
+            if (y1 > (int32_t)FB_H - 1)
+                y1 = (int32_t)FB_H - 1;
+            for (y = y0; y <= y1; y++) {
+                int32_t d = y * 16 + 8 - c, s = T->top[k] - (d * d * T->kq[k] >> 16);
+                if (s > 0)
+                    col[(uint32_t)y * FB_W] = (uint8_t)((uint32_t)s << 4 | T->hue[k]);
+            }
+        }
+    }
+}

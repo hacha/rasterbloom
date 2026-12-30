@@ -16,7 +16,7 @@ const char *const SRC_NAME[SRC_N] = {"TUNNEL", "PLASMA", "TERRAIN", "SOLID", "GR
                                      "TILES", "CITY", "STARS", "CONTOUR", "CELLS", "CRYSTAL", "WIRE", "ROAD", "SEA",
                                      "CHECKER", "PILLARS", "DOTS", "KNOT", "BLOB", "CUBES", "HELIX", "BARS", "SCOPE",
                                      "PULSE", "LASER", "SPIRAL", "MANDALA", "BLOCKS", "CONFETTI", "DEBRIS",
-                                     "RIBBON", "SLABS"};
+                                     "RIBBON", "SLABS", "RASTER"};
 const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "TWIST", "DENSITY", "PATTERN"},
     {"SPEED", "SCALE", "WARP", "BANDS"},
@@ -53,6 +53,7 @@ const char *const SRC_KNOB[SRC_N][4] = {
     {"SPEED", "COUNT", "SIZE", "FORM"},       /* DEBRIS */
     {"SPEED", "TWIST", "WIDTH", "COUNT"},     /* RIBBON */
     {"SPEED", "SIZE", "SPREAD", "WAVE"},      /* SLABS */
+    {"SPEED", "COUNT", "WIDTH", "BEND"},      /* RASTER */
 };
 /* the knobs that count a few steps, each read as SP * n / 128 (their sources': the same) */
 static const char *const ST_PATTERN[] = {"CHECKS", "RINGS", "SPOKES", "WEAVE"};
@@ -81,7 +82,7 @@ static const struct {
     {SRC_SCOPE, 1, {8, 0, ST_RATIO}}, {SRC_SCOPE, 3, {4, 0, ST_SCOPE}}, {SRC_PULSE, 3, {4, 0, ST_PULSE}},
     {SRC_LASER, 2, {16, 1, 0}}, {SRC_LASER, 3, {4, 0, ST_LASER}}, {SRC_SPIRAL, 1, {8, 1, 0}},
     {SRC_MANDALA, 2, {6, 1, 0}}, {SRC_MANDALA, 3, {10, 3, 0}}, {SRC_BLOCKS, 3, {4, 0, ST_BLOCKS}},
-    {SRC_CONFETTI, 3, {4, 0, ST_CONFETTI}}, {SRC_DEBRIS, 3, {4, 0, ST_DEBRIS}}, {SRC_RIBBON, 3, {4, 1, 0}},
+    {SRC_CONFETTI, 3, {4, 0, ST_CONFETTI}}, {SRC_DEBRIS, 3, {4, 0, ST_DEBRIS}}, {SRC_RIBBON, 3, {4, 1, 0}}, {SRC_RASTER, 1, {12, 1, 0}},
 };
 
 const rb_steps_t *rb_steps(uint32_t src, uint32_t k)
@@ -96,7 +97,7 @@ const rb_steps_t *rb_steps(uint32_t src, uint32_t k)
 const uint8_t SRC_ORDER[SRC_N] = {
     SRC_TUNNEL, SRC_TERRAIN, SRC_GRID, SRC_GATES, SRC_CITY, SRC_STARS, SRC_ROAD, SRC_SEA,             /* spaces */
     SRC_PILLARS, SRC_SLABS, SRC_RIBBON, SRC_DEBRIS,                                                   /* (polygons) */
-    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_CONTOUR, SRC_CELLS, SRC_CHECKER, SRC_DOTS,                     /* patterns */
+    SRC_PLASMA, SRC_WAVES, SRC_TILES, SRC_CONTOUR, SRC_CELLS, SRC_CHECKER, SRC_DOTS, SRC_RASTER,         /* patterns */
     SRC_SOLID, SRC_SHARDS, SRC_CRYSTAL, SRC_WIRE, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX,           /* objects */
     SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL, SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI};    /* shapes */
 
@@ -1680,6 +1681,7 @@ static void src_prepare(float dt)
     case SRC_GATES: gates_prepare(dt); break;
     case SRC_TILES: tiles_prepare(dt); break;
     case SRC_CITY: city_prepare(dt); break;
+    case SRC_RASTER: raster_prepare(dt); break;
     case SRC_STARS: stars_prepare(dt); break;
     case SRC_CONTOUR: contour_prepare(dt); break;
     case SRC_CELLS: cells_prepare(dt); break;
@@ -1810,8 +1812,8 @@ void rb_peek(uint32_t layer, uint8_t *out, uint32_t w, uint32_t h)
 
 const uint8_t *rb_hue_map(uint32_t layer) { return layer ? mix_hb : mix_ha; }
 
-uint32_t rb_units(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? FB_W : FB_H; }
-uint32_t rb_round(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY ? 40u : 15u; }
+uint32_t rb_units(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY || CUR == SRC_RASTER ? FB_W : FB_H; }
+uint32_t rb_round(void) { return CUR == SRC_TERRAIN || CUR == SRC_CITY || CUR == SRC_RASTER ? 40u : 15u; }
 
 void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
 {
@@ -1842,6 +1844,7 @@ void rb_gen(uint32_t a, uint32_t b, uint32_t part, uint32_t n)
     case SRC_RIBBON:
     case SRC_SLABS: poly_rows(a, b, part, n); break;
     case SRC_CITY: city_cols(a, b, part, n); break;
+    case SRC_RASTER: raster_cols(a, b, part, n); break;
     case SRC_CONTOUR: contour_rows(a, b, part, n); break;
     case SRC_CELLS: cells_rows(a, b, part, n); break;
     case SRC_WAVES: waves_rows(a, b, part, n); break;

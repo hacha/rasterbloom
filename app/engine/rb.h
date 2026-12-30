@@ -22,7 +22,7 @@
 enum { SRC_TUNNEL, SRC_PLASMA, SRC_TERRAIN, SRC_SOLID, SRC_GRID, SRC_WAVES, SRC_SHARDS, SRC_GATES, SRC_TILES,
        SRC_CITY, SRC_STARS, SRC_CONTOUR, SRC_CELLS, SRC_CRYSTAL, SRC_WIRE, SRC_ROAD, SRC_SEA, SRC_CHECKER, SRC_PILLARS,
        SRC_DOTS, SRC_KNOT, SRC_BLOB, SRC_CUBES, SRC_HELIX, SRC_BARS, SRC_SCOPE, SRC_PULSE, SRC_LASER, SRC_SPIRAL,
-       SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI, SRC_DEBRIS, SRC_RIBBON, SRC_SLABS, SRC_N };   /* (new ones at the end: the scenes keep them by number) */
+       SRC_MANDALA, SRC_BLOCKS, SRC_CONFETTI, SRC_DEBRIS, SRC_RIBBON, SRC_SLABS, SRC_RASTER, SRC_N };   /* (new ones at the end: the scenes keep them by number) */
 extern const char *const SRC_NAME[SRC_N];
 extern const char *const SRC_KNOB[SRC_N][4];   /* the source's four knobs */
 typedef struct {                         /* a source's knob that counts a few steps (SP * n / 128: the step) */

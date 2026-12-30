@@ -529,6 +529,12 @@ expect intro 0
 shot src-dots.png
 turn ALGO 1
 wait 20
+expect src 35
+wait 1500
+expect intro 0
+shot src-raster.png
+turn ALGO 1
+wait 20
 expect src 3
 wait 1500
 expect intro 0

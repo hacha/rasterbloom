@@ -243,11 +243,11 @@ The sources fall into four kinds by how they look.
 | Kind | What it's like | Sources |
 | --- | --- | --- |
 | Spaces | You travel through a scene with depth. | TUNNEL, TERRAIN, GRID, GATES, CITY, STARS, ROAD, SEA, PILLARS, SLABS, RIBBON, DEBRIS |
-| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, CONTOUR, CELLS, CHECKER, DOTS |
+| Patterns | Flat patterns with no depth, flowing over the whole screen. | PLASMA, WAVES, TILES, CONTOUR, CELLS, CHECKER, DOTS, RASTER |
 | Objects | A solid form turning on a black background. | SOLID, SHARDS, CRYSTAL, WIRE, KNOT, BLOB, CUBES, HELIX |
 | Shapes | Flat figures and lines moving on a black background. | BARS, SCOPE, PULSE, LASER, SPIRAL, MANDALA, BLOCKS, CONFETTI |
 
-All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR and DOTS, have a black background. CITY, ROAD and SEA have a black sky, PILLARS is black beyond the pillars, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
+All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR, DOTS and RASTER, have a black background. CITY, ROAD and SEA have a black sky, PILLARS is black beyond the pillars, and half of CHECKER's squares are black. When you use one of these as layer B, A shows through the black with most blends (see Layer B below).
 
 ### Spaces
 
@@ -288,6 +288,7 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR and
 ![Angular cells of many colours, bright in the middle, fitted together with black gaps between them](img/src-cells.png "CELLS")
 ![A tilted checkerboard of black squares and squares in purple, cyan, orange, white and green](img/src-checker.png "CHECKER")
 ![Rows of many-coloured dots of different sizes on black](img/src-dots.png "DOTS")
+![Wavy bars of purple, green and orange light across a black background, brightest along their middles](img/src-raster.png "RASTER")
 
 | Source | Knobs (K1 to K4) | What you see and what its knobs do |
 | --- | --- | --- |
@@ -298,6 +299,7 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR and
 | CELLS | SPEED, SIZE, GAP, SCATTER | Cells slowly circling and drifting across the whole screen, each its own colour, bright in the middle and darker towards the edge. SIZE makes the cells larger, GAP widens the black gap where two meet (0: none), and SCATTER makes their shapes more uneven (at 0 they keep to rows and columns, close to squares). |
 | CHECKER | SPEED, SCALE, TURN, WARP | A checkerboard drifting and turning, its squares swelling and shrinking, each coloured square brightest in the middle and the others black. SCALE makes the squares smaller, TURN turns it either way (64 is still), and WARP bends it in waves (0: flat). |
 | DOTS | SPEED, SCALE, WAVE, FORM | Rows of dots on black, like printed halftone, their sizes following slow waves that drift across. SCALE gives more, smaller dots, WAVE makes the sizes differ more (0: all the same), and FORM goes from circles to squares, diamonds and lines. |
+| RASTER | SPEED, COUNT, WIDTH, BEND | Bars of light across the picture on black, rising and falling as if lying round a turning drum, each its own colour, bright in the middle and fading at the edges. The nearer ones are wider and brighter and pass over the farther ones. COUNT sets how many there are (1 to 12), WIDTH makes them thicker, and BEND makes them wavy (0: straight). With RASTER as layer A and the KEY blend, raising FLOOR thins them to their bright cores (see Layer B below). |
 
 ### Objects
 
@@ -345,7 +347,7 @@ All the objects and shapes, and GATES, STARS, SLABS, RIBBON, DEBRIS, CONTOUR and
 
 ### The sources' list
 
-To choose a source by its look, hold SEL for about 0.7 seconds, on any page. A list takes the place of the picture on the FM-1's screen: all 35 sources as small pictures, six to a row, in the order ALGORITHM goes through them. The picture sent to your computer stays as it was.
+To choose a source by its look, hold SEL for about 0.7 seconds, on any page. A list takes the place of the picture on the FM-1's screen: all 36 sources as small pictures, six to a row, in the order ALGORITHM goes through them. The picture sent to your computer stays as it was.
 
 ![The sources' list: small pictures of the sources, six to a row, GRID with an orange frame and WAVES with a white one, and SOURCE A over GRID's knobs](img/screen-list.png "The sources' list, holding A")
 

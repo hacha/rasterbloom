@@ -2,7 +2,7 @@
 # both, from elsewhere SEL opens the grabbed one's. SEL held 0.7 s, from anywhere: the list, every source a picture,
 # six a row in ALGORITHM's order: ALGO one on, SELECT a row on or back (its column kept, round), OCT+ the other layer;
 # a SEL press or a page button shuts it. p38 B SOURCE, p40 B's second knob, p44 MIX. The order: 0 2 4 7 9 10 | 15 16
-# 18 34 33 32 | 1 5 8 11 12 17 | 19 3 6 13 14 20 | 21 22 23 24 25 26 | 27 28 29 30 31
+# 18 34 33 32 | 1 5 8 11 12 17 | 19 35 3 6 13 14 | 20 21 22 23 24 25 | 26 27 28 29 30 31
 wait 300
 expect list 0
 expect grab 0
@@ -79,27 +79,27 @@ expect src 1
 turn SELECT 1
 expect src 19
 turn SELECT 1
-expect src 21
+expect src 20
 turn SELECT 1
-expect src 27
-turn SELECT 1
-expect src 0
-turn SELECT -1
-expect src 27
+expect src 26
 turn SELECT 1
 expect src 0
-# the last column (the last row has no place there): 10 back to 26, on from 26 to 10
-turn ALGO 5
-expect src 10
 turn SELECT -1
 expect src 26
 turn SELECT 1
+expect src 0
+# the last column (six full rows): 10 back to 31, on from 31 to 10
+turn ALGO 5
 expect src 10
-# the fifth column has: 9 back to 31, on to 9
+turn SELECT -1
+expect src 31
+turn SELECT 1
+expect src 10
+# the fifth column: 9 back to 30, on to 9
 turn ALGO -1
 expect src 9
 turn SELECT -1
-expect src 31
+expect src 30
 turn SELECT 1
 expect src 9
 expect page 1
@@ -113,7 +113,7 @@ expect row 1
 expect list 1
 expect msg 0
 turn SELECT 1
-expect p38 3
+expect p38 35
 expect src 9
 expect msg 1
 turn SELECT -1
@@ -130,7 +130,7 @@ turn SELECT 1
 turn SELECT 1
 key w2 up
 wait 50
-expect lk2_38 22
+expect lk2_38 21
 expect lk2_16 -1
 expect p38 5
 tap OCT+

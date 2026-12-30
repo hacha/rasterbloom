@@ -77,6 +77,10 @@ expect src 19
 wait 800
 shot dots.png
 turn ALGO 1
+expect src 35
+wait 800
+shot raster.png
+turn ALGO 1
 expect src 3
 wait 800
 shot solid.png

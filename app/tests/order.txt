@@ -1,7 +1,7 @@
 # The sources in the knobs' order, by kind (SRC_ORDER), whatever their numbers (the scenes keep the numbers):
 # spaces: TUNNEL 0, TERRAIN 2, GRID 4, GATES 7, CITY 9, STARS 10, ROAD 15, SEA 16, PILLARS 18, SLABS 34, RIBBON 33,
 # DEBRIS 32
-# patterns: PLASMA 1, WAVES 5, TILES 8, CONTOUR 11, CELLS 12, CHECKER 17, DOTS 19
+# patterns: PLASMA 1, WAVES 5, TILES 8, CONTOUR 11, CELLS 12, CHECKER 17, DOTS 19, RASTER 35
 # objects: SOLID 3, SHARDS 6, CRYSTAL 13, WIRE 14, KNOT 20, BLOB 21, CUBES 22, HELIX 23
 # shapes: BARS 24, SCOPE 25, PULSE 26, LASER 27, SPIRAL 28, MANDALA 29, BLOCKS 30, CONFETTI 31
 # ALGO goes round the ends, A's source and B SOURCE (p38, the number) alike, whichever is grabbed;
@@ -47,6 +47,8 @@ expect src 17
 turn ALGO 1
 expect src 19
 turn ALGO 1
+expect src 35
+turn ALGO 1
 expect src 3
 turn ALGO 1
 expect src 6
@@ -112,6 +114,8 @@ turn ALGO -1
 expect src 6
 turn ALGO -1
 expect src 3
+turn ALGO -1
+expect src 35
 turn ALGO -1
 expect src 19
 turn ALGO -1
@@ -202,6 +206,8 @@ expect p38 17
 turn ALGO 1
 expect p38 19
 turn ALGO 1
+expect p38 35
+turn ALGO 1
 expect p38 3
 turn ALGO 1
 expect p38 6
@@ -267,6 +273,8 @@ turn ALGO -1
 expect p38 6
 turn ALGO -1
 expect p38 3
+turn ALGO -1
+expect p38 35
 turn ALGO -1
 expect p38 19
 turn ALGO -1
@@ -321,8 +329,8 @@ turn ALGO -1
 key w1 up
 wait 50
 expect lk1_16 31
-# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: on the names DEPTH counts them, capped at 17
-# (half of 35: the whole list either way), so 17 along in the knob's order while it lasts, TUNNEL to CHECKER
+# a hit on SOURCE (HIT 1's TARGET one before PUNCH), GATE, DEPTH 20: on the names DEPTH counts them, capped at 18
+# (half of 36: the whole list either way), so 18 along in the knob's order while it lasts, TUNNEL to DOTS
 tap ENV
 wait 50
 expect page 4
@@ -334,4 +342,4 @@ expect p50 84
 tapkey w0
 tap PLAY
 wait 20
-expect e16 17
+expect e16 19

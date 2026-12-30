@@ -243,11 +243,11 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | 種類 | どんな映像か | ソース |
 | --- | --- | --- |
 | 空間 | 奥行きのある景色の中を進んでいく | TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA、PILLARS、SLABS、RIBBON、DEBRIS |
-| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、CONTOUR、CELLS、CHECKER、DOTS |
+| 模様 | 奥行きのない平らな模様が、画面全体を流れる | PLASMA、WAVES、TILES、CONTOUR、CELLS、CHECKER、DOTS、RASTER |
 | 立体 | 黒い背景の上で、形が回る | SOLID、SHARDS、CRYSTAL、WIRE、KNOT、BLOB、CUBES、HELIX |
 | 図形 | 黒い背景の上で、平らな図形や線が動く | BARS、SCOPE、PULSE、LASER、SPIRAL、MANDALA、BLOCKS、CONFETTI |
 
-立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、CONTOUR、DOTS は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
+立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、CONTOUR、DOTS、RASTER は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。
 
 ### 空間
 
@@ -288,6 +288,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 ![中ほどが明るい色とりどりの角ばったセルが、黒いすき間をはさんで敷き詰められている](img/src-cells.png "CELLS")
 ![黒いマスと、紫、水色、朱色、白、緑のマスが傾いた市松に並ぶ](img/src-checker.png "CHECKER")
 ![黒い背景に、大きさの違う色とりどりの点が並ぶ](img/src-dots.png "DOTS")
+![黒い背景を、中ほどが明るい紫、緑、朱色の波打つ光の帯が横切る](img/src-raster.png "RASTER")
 
 | ソース | ノブ（K1〜K4） | 映像とノブの働き |
 | --- | --- | --- |
@@ -298,6 +299,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 | CELLS | SPEED・SIZE・GAP・SCATTER | 画面いっぱいのセル（仕切られた小さな区画）が、小さく回りながら流れる。セルごとに色が違い、中ほどが明るく、縁にいくほど暗い。SIZE でセルが大きくなり、GAP でセルどうしの境目の黒いすき間が広がり（0 でなくなる）、SCATTER で形が不ぞろいになる（0 では縦横に並び、四角に近い） |
 | CHECKER | SPEED・SCALE・TURN・WARP | 流れながら回る市松模様。マスはふくらんだり縮んだりし、色のマスは中ほどが明るく、ほかは黒い。SCALE でマスが細かくなり、TURN で左右に回り（64 で静止）、WARP で波打つようにゆがむ（0 で平ら） |
 | DOTS | SPEED・SCALE・WAVE・FORM | 黒い背景に、印刷の網点のような点が並び、ゆっくり流れる波に合わせて大きさが変わる。SCALE で点が小さく多くなり、WAVE で大きさの差が広がり（0 で全部同じ）、FORM で丸、四角、ひし形、線の順に変わる |
+| RASTER | SPEED・COUNT・WIDTH・BEND | 黒い背景を横切る光の帯が、回る筒の周りに並んでいるように上下する。帯ごとに色が違い、中ほどが明るく、縁にいくほど消えていく。手前の帯ほど太く明るく、奥の帯の上を通る。COUNT で本数が決まり（1〜12 本）、WIDTH で帯が太くなり、BEND で帯が波打つ（0 でまっすぐ）。レイヤー A に置いて KEY で重ねると、FLOOR を上げたとき帯が明るい芯だけに細くなる（下の「レイヤー B」） |
 
 ### 立体
 
@@ -345,7 +347,7 @@ HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B �
 
 ### ソースの一覧
 
-見た目でソースを選びたいときは、どのページからでも SEL を約 0.7 秒押さえます。FM-1 の画面の映像の場所に、35 個のソースすべてが小さな絵で、1 段に 6 個ずつ、ALGORITHM で変わる順に並びます。コンピューターに送る映像はそのままです。
+見た目でソースを選びたいときは、どのページからでも SEL を約 0.7 秒押さえます。FM-1 の画面の映像の場所に、36 個のソースすべてが小さな絵で、1 段に 6 個ずつ、ALGORITHM で変わる順に並びます。コンピューターに送る映像はそのままです。
 
 ![ソースの一覧。ソースの小さな絵が 6 個ずつ並び、GRID にオレンジの枠、WAVES に白い枠が付き、SOURCE A の下に GRID のノブが出ている](img/screen-list.png "A をつかんで開いたソースの一覧")
 

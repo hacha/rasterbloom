@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha
+ * Rasterbloom's site, as its screen: black, grey type, the amber of the grabbed layer and the effects kept on, a cyan
+ * from the pictures (and their pink in the band). The system's fonts. Put last in every page's <head> by
+ * app/site/theme.py, over fm1-base's paper (whatever the system's light or dark). */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --rb-ground: #060608; --rb-sheet: #121216; --rb-rule: #2c2c34; --rb-ink: #dcdce1; --rb-muted: #9c9da5;
+  --rb-bright: #fff; --rb-amber: #ffba41; --rb-cyan: #5fd8ff; --rb-pink: #ff6fd0;
+  --rb-amber-t: rgba(255, 186, 65, .14); --rb-on-amber: #1a1000;
+  --rb-band: linear-gradient(90deg, var(--rb-amber), var(--rb-pink) 55%, var(--rb-cyan));
+  --rb-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic UI",
+             Meiryo, sans-serif;
+  --rb-mono: ui-monospace, Menlo, Consolas, monospace;
+  /* the manual and the front page */
+  --paper: var(--rb-ground) !important; --sheet: var(--rb-sheet) !important; --rule: var(--rb-rule) !important;
+  --ink: var(--rb-ink) !important; --muted: var(--rb-muted) !important;
+  --hot: var(--rb-amber) !important; --hot-t: var(--rb-amber-t) !important; --hot-ink: var(--rb-amber) !important;
+  --cool: var(--rb-cyan) !important; --cool-t: var(--rb-sheet) !important;
+  /* the installer */
+  --bg: var(--rb-ground) !important; --fg: var(--rb-ink) !important; --dim: var(--rb-muted) !important;
+  --accent: var(--rb-amber) !important; --on-accent: var(--rb-on-amber) !important; --focus: var(--rb-cyan) !important;
+  --bad: #ff7d6b !important;
+  /* the emulator */
+  --ground: var(--rb-ground) !important; --card: var(--rb-sheet) !important; --teal: var(--rb-amber) !important;
+  color-scheme: dark !important;
+}
+html { background: var(--rb-ground); }
+body { font-family: var(--rb-sans); }
+:lang(ja) body, body:lang(ja) { line-height: 1.8; }
+h1, h2, h3, .site .home, th { font-family: var(--rb-sans); }
+h2 .num { font-family: var(--rb-mono); }
+
+/* the width follows the window; the contents beside the text when there is room */
+main, .page > .site { max-width: 60rem; }
+/* the text: a little larger on a wider window, but a line no longer than the eye takes in one sweep (about 80
+   letters, 38 Japanese characters); pictures and tables keep the column's whole width. Short paragraphs, air
+   between them. */
+main { font-size: clamp(1rem, .86rem + .32vw, 1.18rem); }
+p, li { max-width: 40em; }
+:lang(ja) p, :lang(ja) li { max-width: 38em; }
+main p { margin: 0 0 1.15em; }
+main li { margin: .55em 0; }
+main li > p { margin: 0 0 .55em; }
+main li > p:last-child { margin-bottom: 0; }
+main li > ul, main li > ol { margin: .4em 0 .2em; }
+.page { max-width: 72rem; margin: 0 auto; }
+
+/* the band: the rules, the header's line; the first words larger */
+main > p.lede { font-size: 1.14em; line-height: 1.7; color: var(--rb-bright); max-width: 38em; }
+:lang(ja) main > p.lede { font-size: 1.07em; line-height: 1.9; max-width: 36em; }
+h1 { color: var(--rb-amber); font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .06em; }
+.site { border-bottom: 2px solid transparent !important; border-image: var(--rb-band) 1; }
+.site .home { letter-spacing: .1em; text-transform: uppercase; }
+h2 { border-top: 1px solid var(--rb-rule) !important; position: relative; letter-spacing: .03em; }
+h2::before { content: ""; position: absolute; left: 0; top: -1px; width: 4.5rem; height: 2px; background: var(--rb-band); }
+h2 .num { color: var(--rb-cyan); margin-right: .55em; }
+main > h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); margin-top: 3.2rem; padding-top: 1.1rem; }
+main > h3 { font-size: 1.2rem; margin-top: 2.2rem; }
+h3 { color: var(--rb-amber); letter-spacing: .03em; }
+h4 { color: var(--rb-cyan); letter-spacing: .03em; margin: 1.6rem 0 .4rem; }
+li::marker { color: var(--rb-muted); }
+strong { color: var(--rb-bright); }
+em { color: var(--rb-cyan); font-style: normal; font-weight: 600; }
+a { color: var(--rb-ink); text-decoration-color: var(--rb-amber); }
+main a, header nav a { color: var(--rb-amber); }
+a:hover { background: var(--rb-amber-t); }
+.site nav a[aria-current] { color: var(--rb-cyan); }
+.site nav a[hreflang] { border: 1px solid var(--rb-rule); border-radius: 3px; padding: 0 .45em; text-decoration: none; }
+.site nav a[hreflang]:hover { border-color: var(--rb-amber); }
+code { color: var(--rb-cyan); background: var(--rb-sheet); }
+th { color: var(--rb-muted); border-bottom: 1px solid var(--rb-muted) !important; letter-spacing: .08em; }
+td:first-child { color: var(--rb-bright); font-weight: 600; }
+tbody tr:hover td { background: rgba(255, 255, 255, .03); }
+
+/* the screen as it shows on the FM-1: its pixels, a thin frame */
+figure.shot img { width: 480px; image-rendering: pixelated; border-radius: 2px;
+                  box-shadow: 0 0 0 1px var(--rb-rule), 0 0 28px rgba(255, 186, 65, .12); }
+figcaption { max-width: 480px; color: var(--rb-muted); }
+.figs { gap: 24px; }
+img { max-width: 100%; height: auto; }
+
+/* the contents: in the text on a narrow window, beside it on a wide one */
+nav.contents { background: var(--rb-sheet); border-radius: 6px; padding: .2rem 1.2rem .4rem; margin: 1rem 0 0; }
+nav.contents h2 { border: 0 !important; margin-top: .8rem; padding-top: 0; font-size: 1rem; color: var(--rb-muted); }
+nav.contents h2::before { display: none; }
+nav.contents li::marker { color: var(--rb-cyan); }
+nav.contents a { text-decoration: none; color: var(--rb-ink); }
+nav.contents a:hover { color: var(--rb-amber); }
+aside.toc { display: none; }
+@media (min-width: 1180px) {
+  .page.has-toc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3rem; }
+  .page.has-toc > .site { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .page.has-toc > main { grid-column: 2; margin: 0; }
+  .page.has-toc main nav.contents { display: none; }
+  aside.toc { display: block; grid-column: 1; grid-row: 2; position: sticky; top: 1.5rem; align-self: start;
+              max-height: calc(100vh - 3rem); overflow-y: auto; font-size: .9rem; }
+  aside.toc h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--rb-muted); margin: 0 0 .6rem; }
+  aside.toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--rb-rule); }
+  aside.toc li { margin: 0; }
+  aside.toc a { display: block; padding: .28rem 0 .28rem .9rem; margin-left: -1px; border-left: 2px solid transparent;
+                color: var(--rb-muted); text-decoration: none; line-height: 1.35; }
+  aside.toc a:hover { color: var(--rb-ink); background: none; }
+  aside.toc a.here { color: var(--rb-ink); border-left-color: var(--rb-amber); }
+  aside.toc .n { color: var(--rb-cyan); font-family: var(--rb-mono); margin-right: .5em; }
+}
+
+/* the emulator's own colours */
+.start button { background: var(--rb-amber) !important; color: var(--rb-on-amber) !important; }
+.held .btnface, .held .keyface { stroke: var(--rb-amber) !important; }
+.latched .btnface, .latched .keyface { stroke: var(--rb-pink) !important; }
+.hit:focus-visible { outline-color: var(--rb-cyan) !important; box-shadow: 0 0 0 6px var(--rb-ground) !important; }

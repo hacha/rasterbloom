@@ -1,10 +1,36 @@
 # Rasterbloom
 
-A video synthesizer for the M-VAVE FM-1. It sends its picture to a computer as a USB camera (UVC), and puts the
-FM-1's processing into the picture; the sound, a simple one, follows from how the picture is tuned.
+![Rasterbloom while playing: a ring-shaped solid with trails behind it, above the HOME page, the 16 steps and the four knobs](app/docs/img/screen-playing.png)
 
-Status: early. Five sources (a tunnel, a plasma, a terrain, a solid, a grid) with feedback, mirror, mosaic and
-glitch, in 16:9 (160 x 90, sent as 320 x 180); the sequencer and the sound are next.
+A video synthesizer for the M-VAVE FM-1.
+
+Rasterbloom sends its picture to a computer as a USB camera (16:9, 320 × 180, about 30 frames a second), and you play
+that picture with the knobs, the keys and a 16-step sequencer. It makes no sound.
+
+- **Sources:** 36 moving pictures of four kinds (spaces, patterns, objects and shapes).
+- **Layers:** two sources, A and B, put together with 8 blends.
+- **Effects and colour:** trails, ripple, tiles, outlines, ring and ten palettes. The 11 black keys add effects while
+  you hold them, or latched.
+- **Sequencer:** 16 steps that hit on the beat, settings locked to a step, and tap tempo.
+- **Movement:** 3 LFOs, a pattern that grows by itself, and AUTO, which goes round your scenes.
+- **Scenes:** 8 of them.
+
+The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語: [app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)).
+
+**Flashing light:** some effects and hits (STROBE, ROLL, FLASH) make the picture flash. Flashing images can affect
+people with photosensitive epilepsy, so warn your audience and use them with care.
+
+**Version 1.0.** It keeps its eight scenes and its settings (KEY EFFECTS included). It reads nothing another firmware
+saved, and that may not be there when you go back to it: back it up first.
+
+## Get it
+
+- Download: the package (`rasterbloom-X.Y.fwsc`) is on [GitHub Releases](https://github.com/hacha/rasterbloom/releases).
+  It is built there from this source, and signed so that you can check it.
+- The web page, with the manual and an emulator to try it in the browser: https://hacha.github.io/rasterbloom/
+- Install: connect the FM-1 by USB and open the install page, https://hacha.github.io/rasterbloom/install/, in Chrome
+  or Edge. It writes the package for you. From a clone, `./install.sh` does the same (it builds first).
+- To go back to M-VAVE's firmware, use the last section of the install page.
 
 ## Build
 
@@ -21,5 +47,8 @@ git submodule update --init --recursive
 
 ## Licence
 
-GPL-3.0-only (see LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0) and
-felucca-bsp. Files taken from fm1-base's template keep their MPL-2.0 notices.
+GPL-3.0-only as a whole (see LICENSE; LICENSING.md says what is under which licence). Built on
+[fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0) and felucca-bsp; the files of fm1-base under MPL-2.0
+keep their notices. The USB camera and the JPEG encoder come from
+[Synthesthetic](https://github.com/michaeljsmalley/synthesthetic) (GPL-3.0-only). "M-VAVE" and "FM-1" are trademarks
+of their owners; Rasterbloom is not affiliated with M-VAVE.

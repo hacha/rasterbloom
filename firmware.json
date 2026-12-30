@@ -5,8 +5,10 @@
   "author": "hacha",
   "license": "GPL-3.0-only",
   "tagline": "A video synthesizer for the FM-1",
-  "description": "Rasterbloom is a video synthesizer for the M-VAVE FM-1. It sends its picture to a computer as a USB camera; the sound follows the picture.",
-  "tags": ["experimental", "generative"],
+  "description": "Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to a computer as a USB camera, and you play it with the knobs, the keys and a 16-step sequencer: 36 picture sources on two layers, trails and effects on the black keys, hits on the beat, LFOs, a pattern that grows by itself and eight scenes. It makes no sound.",
+  "tags": ["experimental", "generative", "sequencer"],
+  "install": "https://hacha.github.io/rasterbloom/install/",
+  "site": "https://hacha.github.io/rasterbloom/",
   "source": "https://github.com/hacha/rasterbloom",
   "screenshot": "app/docs/img/screen-playing.png",
   "hardware": {

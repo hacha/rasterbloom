@@ -390,7 +390,7 @@ How the two are put together is set on the LAYER page: press REC.
 
 B's colours are set on row 2 of the COLOUR page. B HUE starts at 8, which sets the two layers' colours apart, and you can give B a palette of its own there, too (see 7. Effects and colour).
 
-When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on SOURCE B and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same. A scene saved before there was a layer B comes back with B hidden.
+When B isn't drawn, the line above the knobs says B MIX 0, on the LAYER page, on SOURCE B and on row 2 of COLOUR. Turn ALGORITHM while holding B, and the header says the same.
 
 | BLEND | What you see | K4 |
 | --- | --- | --- |
@@ -582,8 +582,6 @@ On a step with its own source, locked with ALGORITHM, the differences on the fou
 A step with locks shows a dot under it, and its locks apply even if the step is off (it just doesn't hit). Holding a key without turning anything changes nothing.
 
 You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the sources and CHANCE (see 10. Scenes, growth and AUTO). That includes all of layer B, such as its source or MIX, and all twelve values of HIT 1 to 3. Tempo, length, swing, RATE, AUTO, ORDER, the LFOs, KEY EFFECTS and the other growth settings can't be locked, so every step is the same length.
-
-Scenes saved by earlier versions load with the same picture, with a few exceptions. Layer B's source may come back as a different one, and a layer B blended with KEY, MASK, WARP or TINT may look different. Their hits become HIT 1 and HIT 2, close to how they were. From then on, their locks behave as differences.
 
 ### Tempo and sequence
 

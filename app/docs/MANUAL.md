@@ -1,6 +1,6 @@
 # RASTERBLOOM
 
-Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera, and you play that picture with the knobs, the keys and a 16-step sequencer. It makes no sound yet.
+Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera, and you play that picture with the knobs, the keys and a 16-step sequencer. It is a video synthesizer only, and makes no sound.
 
 ![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the header (A SOLID and B WAVES, then SCENE and 1 to 8, with 1 underlined in white and a small dot beside it), the 16 steps and the HOME page's four knobs](img/screen-playing.png "The HOME page while the sequencer plays")
 
@@ -743,7 +743,7 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | The steps don't move | The sequencer is stopped: press PLAY. |
 | Changes are gone | Press SAVE to store the scene before you switch scene or power off. While there are changes not stored, the scene's number in the header has a dot (see 4. The screen). |
 | You want to start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
-| There's no sound | Rasterbloom doesn't make sound yet. |
+| There's no sound | Rasterbloom is a video synthesizer and makes no sound. |
 
 If the installer doesn't find the FM-1, use Chrome or Edge, and allow MIDI when the browser asks. Close any other programs that use the FM-1's MIDI port.
 

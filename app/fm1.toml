@@ -9,6 +9,7 @@ words = "words.tsv"
 ble = false                    # no radio
 cpu2 = true                    # the second core: half of every frame's rows, and of its JPEG
 cpu2_fallback = true           # a unit whose second core fails: one core from then on, not a restart
+midi_stamp = true              # MIDI in stamped as it lands (a clock's line: app.c ck)
 usb_console = false            # the numbers over a USB serial port: development builds only (FM1B_CDC=1 ./build.sh)
 usb_video = true               # the FM-1 as a USB camera (the Rasterbloom branch of fm1-base and felucca-bsp)
 usb_audio_in = false           # (EP4 carries the video)

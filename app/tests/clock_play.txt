@@ -1,0 +1,114 @@
+# A MIDI clock and the buttons: PLAY, stopped, OCT-, the TEMPO knob; held up (a save): none lost
+wait 3000
+expect intro 0
+# no start: the steps go on from where they were; the clock's tempo, said only as MIDI CLOCK
+clock 200 20
+expect clock 1
+expect bpm 1250
+expect playing 1
+expect msg 0
+# PLAY: the first step there, by whole clocks (the nearest one), and the count from it on
+press PLAY
+expect step 0
+clock 1 20
+release PLAY
+clock 25 20
+expect step 4
+clock 960 20
+expect step 4
+# its tempo is not ours to turn: the knob, OCT- with SELECT, OCT- tapped (it says why)
+tap SEQ
+spin K1 5
+clock 2 20
+expect bpm 1250
+expect msg 1
+expect page 5
+press OCT-
+spin SELECT 5
+clock 2 20
+release OCT-
+expect page 5
+tap OCT-
+clock 20 20
+tap OCT-
+clock 20 20
+tap OCT-
+clock 96 20
+expect bpm >1245
+expect bpm <1255
+# PLAY held: stopped, its beat goes on by the clock (from PLAY on, 0 there: 50 clocks, then 2400)
+press PLAY
+clock 50 20
+expect playing 0
+release PLAY
+clock 2400 20
+expect playing 0
+expect beat100 >10203
+expect beat100 <10214
+# a start, stopped: the beat there, not played; PLAY plays it, and a start then takes it to the first step
+midi FA 00 00
+clock 48 20
+expect playing 0
+expect beat100 >197
+expect beat100 <203
+press PLAY
+expect playing 1
+expect step 0
+release PLAY
+clock 39 20
+expect playing 1
+expect step 6
+midi FA 00 00
+clock 1 20
+expect step 0
+clock 20 20
+expect step 3
+# a stop (FC), then more clocks: the steps go on
+midi FC 00 00
+clock 24 20
+expect playing 1
+expect step 7
+# held back for 0.4 s, then all at once: none lost, the steps where they belong soon after
+wait 400
+clock 20 0
+clock 28 20
+expect clock 1
+expect step 15
+# a save meanwhile: the beat goes on by the count
+midi FA 00 00
+clock 24 20
+tap SAVE
+clock 24 20
+tap SAVE
+clock 51 20
+expect step 0
+expect clock 1
+# a scene picked waits for the first step: a start is one (scene 2 stored, back to 1)
+spin PRESET 1
+clock 30 20
+expect scene 1
+tap SAVE
+clock 20 20
+expect used 3
+midi FA 00 00
+clock 12 20
+spin PRESET -1
+clock 24 20
+expect scene 1
+expect next 0
+midi FA 00 00
+clock 2 20
+expect scene 0
+expect step 0
+# a clock below 40 BPM and one over 240: followed, and shown
+clock 48 70
+expect bpm >350
+expect bpm <360
+clock 480 8
+expect bpm >3115
+expect bpm <3135
+wait 600
+expect clock 0
+# ours again: within its range
+turn K1 -1
+expect bpm 2400

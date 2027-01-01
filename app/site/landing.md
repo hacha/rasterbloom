@@ -2,7 +2,7 @@
 
 Rasterbloom turns the M-VAVE FM-1 into a video synthesizer. It sends its picture to your computer as a USB camera, and you play that picture with the knobs, the keys and a 16-step sequencer.
 
-There are 36 picture sources on two layers, trails and other effects, black-key effects, steps that hit on the beat, LFOs, a pattern that grows by itself, tap tempo and 8 scenes.
+There are 36 picture sources on two layers, trails and other effects, black-key effects, steps that hit on the beat, LFOs, a pattern that grows by itself, tap tempo, MIDI clock and 8 scenes.
 
 ![Rasterbloom while playing: a ring-shaped solid in pink, cyan and violet with trails behind it, above the HOME page, the 16 steps and the four knobs](manual/img/screen-playing.png "Rasterbloom on the FM-1's screen")
 

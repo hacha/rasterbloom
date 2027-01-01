@@ -1,0 +1,86 @@
+# A MIDI clock: the steps and the beat go by its count, not only at its tempo (20 ms apart: 125 BPM, a 1/16 120 ms)
+wait 3000
+expect intro 0
+expect playing 1
+expect clock 0
+expect bpm 1200
+# a start: its first clock is the first step; 24 of them a beat
+midi FA 00 00
+clock 25 20
+expect clock 1
+expect step 4
+expect beat100 >100
+expect beat100 <106
+expect count 7
+# a good while: no drift at all (its 1203rd: 200 and a half 1/16s), each step begun once (196 more)
+clock 1178 20
+expect step 8
+expect count 203
+expect beat100 >5008
+expect beat100 <5014
+expect bpm 1250
+# another tempo: by the count all along (each 240 clocks 40 1/16s: step 8 and step 0 in turn)
+clock 240 25
+expect step 0
+expect bpm 1000
+expect beat100 >6008
+expect beat100 <6014
+clock 240 15
+expect step 8
+expect bpm >1660
+expect bpm <1672
+expect beat100 >7008
+expect beat100 <7014
+clock 240 20
+expect bpm 1250
+expect step 0
+# the jack's too meanwhile, its start as well: not counted
+midi TRS F8 00 00
+midi TRS FA 00 00
+midi TRS F8 00 00
+clock 1 14
+clock 239 20
+expect step 8
+expect beat100 >9008
+expect beat100 <9014
+# swung (75), an odd LENGTH (15), at 1/8: the pairs stay on its beat (from a start: 30 loops, 5400 clocks; then half a
+# 1/8, step 0 on: as long as 1.5 of it)
+tap SEQ
+turn K2 -1
+turn K3 25
+turn K4 1
+expect p22 14
+expect p23 25
+expect p46 2
+midi FA 00 00
+clock 5400 20
+clock 6 20
+expect step 0
+clock 9 20
+expect step 0
+clock 6 20
+expect step 1
+expect beat100 >22580
+expect beat100 <22590
+# SWING turned down in the middle of a step: on the beat all the same (back to 30 loops and 24 clocks: step 2)
+turn K3 -25
+expect p23 0
+midi FA 00 00
+clock 27 20
+expect step 2
+# none for half a second: gone; the tempo and the steps go on, and the tempo is ours again
+wait 600
+expect clock 0
+expect bpm 1250
+expect playing 1
+turn K1 1
+expect bpm 1260
+# the jack's, now that it is alone
+midi TRS FA 00 00
+midi TRS F8 00 00
+wait 18
+midi TRS F8 00 00
+expect clock 1
+expect step 0
+wait 600
+expect clock 0

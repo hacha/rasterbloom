@@ -11,7 +11,7 @@ that picture with the knobs, the keys and a 16-step sequencer. It makes no sound
 - **Layers:** two sources, A and B, put together with 8 blends.
 - **Effects and colour:** trails, ripple, tiles, outlines, ring and ten palettes. The 11 black keys add effects while
   you hold them, or latched.
-- **Sequencer:** 16 steps that hit on the beat, settings locked to a step, and tap tempo.
+- **Sequencer:** 16 steps that hit on the beat, settings locked to a step, tap tempo and MIDI clock sync.
 - **Movement:** 3 LFOs, a pattern that grows by itself, and AUTO, which goes round your scenes.
 - **Scenes:** 8 of them.
 
@@ -20,7 +20,7 @@ The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語: [app/docs/MANUA
 **Flashing light:** some effects and hits (STROBE, ROLL, FLASH) make the picture flash. Flashing images can affect
 people with photosensitive epilepsy, so warn your audience and use them with care.
 
-**Version 1.0.** It keeps its eight scenes and its settings (KEY EFFECTS included). It reads nothing another firmware
+**Version 1.1.** It keeps its eight scenes and its settings (KEY EFFECTS included). It reads nothing another firmware
 saved, and that may not be there when you go back to it: back it up first.
 
 ## Get it

@@ -57,7 +57,7 @@ To go back to the stock firmware, use the installer's last section, which writes
 
 ## 3. Connect to a computer
 
-Connect the FM-1 to your computer with a USB cable. It shows up as a camera named **Rasterbloom FM-1**.
+Connect the FM-1 to your computer with a USB cable. It shows up as a camera named **Rasterbloom FM-1**. The same cable also carries MIDI clock, and the tempo follows it (see MIDI clock in 8. Steps and hits).
 
 Choose that camera in any app that takes a webcam, such as OBS, a web browser or video software. The picture is 16:9, 320 × 180, at about 30 frames a second.
 
@@ -88,6 +88,8 @@ The header can show these.
 | AUTO (middle, amber) | While AUTO is on, this word takes the place of SCENE. |
 | RUSH, MIRROR, ... (left, after the layers) | The black-key effects that are on: white while you hold them, orange when latched (kept on; see Black keys in 7. Effects and colour). If they don't all fit, you see the first names and then +2 (how many more). |
 | STORED and other words (right) | A short message. |
+| MIDI CLOCK (right) | It has started following MIDI clock, or the clock has the tempo, so you can't set it by hand (see 8. Steps and hits). |
+| CLOCK LOST (right) | The MIDI clock stopped coming. |
 
 | Scene number | Meaning |
 | --- | --- |
@@ -137,7 +139,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 2 | SELECT | Goes through every page and row in order. It's a knob, not the SEL button. |
 | 3 | PRESETS | Picks a scene (1 to 8). A stored scene comes in at the next first step, and an empty one once you stop turning (see 10. Scenes, growth and AUTO). |
 | 4 | ALGORITHM | Changes the picture source of the layer you're holding (A or B), from any page. |
-| 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo 0.1 BPM at a time. |
+| 5 | OCT− | Tap it in time to set the tempo. Hold it and turn SELECT to set the tempo 0.1 BPM at a time. Neither works while following MIDI clock (see 8. Steps and hits). |
 | 5 | OCT+ | Switches the layer you're holding, between A and B (see Layer A or B below). |
 | 7 | K1 to K4 | Turn the four values at the bottom of the screen. Turned slowly, a value moves one per click; the faster you turn, the further it goes (up to 8 per click). Named choices and small ranges such as HUE always move one at a time, and so do source knobs with only a few choices (see 6. Picture sources). |
 | 8 | HOME | SPEED, ZOOM, FEEDBACK, MIX: the everyday knobs. Hold it and press white keys to clear those steps' locks (see 8. Steps and hits). |
@@ -151,7 +153,7 @@ The opening shows only on the FM-1's screen, not on the USB camera.
 | 8 | ARP | GROWTH page, two rows: what changes by itself (growth and AUTO). Hold it there to take growth back. |
 | 8 | GLO | SETTINGS. |
 | 9 | SAVE | Press it to store the scene. |
-| 10 | PLAY | Takes the sequencer back to the first step. A waiting scene comes in with it. Hold it to stop, and press it again to play from the first step. |
+| 10 | PLAY | Takes the sequencer back to the first step. A waiting scene comes in with it. Hold it to stop, and press it again to play from the first step. It also sets the first step for MIDI clock (see 8. Steps and hits). |
 | 11 | Black keys | Effects while you hold them, or latched on with FX. |
 | 12 | White keys | The 16 steps, left to right. |
 
@@ -585,7 +587,7 @@ You can lock anything on HOME, SOURCE, LAYER, EFFECTS, COLOUR and HIT, plus the 
 
 ### Tempo and sequence
 
-Press SEQ for the SEQUENCE page. The tempo goes back to 120 BPM at power-on.
+Press SEQ for the SEQUENCE page. The tempo goes back to 120 BPM at power-on. It can also follow an outside MIDI clock (MIDI clock below).
 
 | Parameter | What it does |
 | --- | --- |
@@ -609,6 +611,26 @@ To stop the sequencer, hold PLAY: after 0.7 seconds it stops while you're still 
 While stopped, the steps don't move, but the picture does, and the LFOs keep the tempo. Locks and hits don't play, so you see the knobs' own values.
 
 Growth and AUTO wait while stopped. A stored scene picked with PRESETS comes in once you stop turning, and you can still tap the tempo.
+
+### MIDI clock
+
+When MIDI clock comes in over USB (the same cable as the camera) or the TRS jack, it follows it automatically, with nothing to set up. Bluetooth is not used.
+
+The header shows `MIDI CLOCK` for a moment when it starts following, and for as long as it follows, K1 on the SEQUENCE page is named `MIDI BPM` instead of TEMPO.
+
+The count of clocks sets the position of the steps as well as the tempo, so it does not drift however long it runs. Steps, hits, LFOs and the black-key effects that move with the tempo (STROBE, ROLL, SHAKE) all ride on this beat.
+
+| When | What happens |
+| --- | --- |
+| The sender sends Start | The next clock is the first step. A waiting scene comes in with it, as with PLAY |
+| The sender sends Stop | Nothing stops, and the sequencer keeps playing |
+| You press PLAY | That moment is the first step. The tempo does not change |
+| You turn TEMPO, tap OCT−, or hold OCT− and turn SELECT | The tempo does not change. The header shows `MIDI CLOCK` |
+| The clock stops coming | After about half a second the header shows `CLOCK LOST`, and it keeps running at the last tempo. You can set the tempo by hand again |
+
+- With gear that does not send Start, or when playback begins in the middle of a song, set the first step with PLAY.
+- While the sequencer is stopped by holding PLAY, Start does not play it; only PLAY does. The LFOs still follow the clock while stopped.
+- If clock comes from both USB and the TRS jack, it follows only the one that came first. It does not react to other MIDI, such as notes.
 
 ---
 
@@ -741,6 +763,8 @@ The stored scene doesn't change until you press SAVE again, which stores the res
 | NOT TAKEN in SETTINGS | Choose Rasterbloom FM-1 in your app, then open SETTINGS again. |
 | A step won't turn on | Tap the key briefly, without turning a knob. |
 | The steps don't move | The sequencer is stopped: press PLAY. |
+| The first step is off although I follow MIDI clock | With gear that does not send Start, or with playback from the middle of a song, the first step is unknown. Press PLAY in time with the start of the music (see 8. Steps and hits). |
+| Turning TEMPO or tapping OCT− does nothing | While MIDI clock comes in, the clock sets the tempo. To set it by hand, stop the sender's clock (see 8. Steps and hits). |
 | Changes are gone | Press SAVE to store the scene before you switch scene or power off. While there are changes not stored, the scene's number in the header has a dot (see 4. The screen). |
 | You want to start a scene over | Set RESET to SCENE in SETTINGS, then hold SAVE (see 11. Settings). |
 | There's no sound | Rasterbloom is a video synthesizer and makes no sound. |

@@ -24,7 +24,9 @@
  * takes them with it), a parameter with names to one of them (ALGO locks the source). Hold HOME and press keys:
  * their steps' locks cleared. It plays from the start's end on: PLAY takes it back to the first step, held it stops
  * it (at the hold), and stopped it plays it again from the first step;
- * OCT- taps the tempo; OCT+ grabs the other layer, A or B (ALGO changes its source; SOURCE shows its row).
+ * OCT- taps the tempo (while a MIDI clock comes in, by USB or the TRS jack, the tempo and the steps are its own, and a
+ * MIDI start takes them to the first step: ck); OCT+ grabs the other layer, A or B (ALGO changes its source; SOURCE
+ * shows its row).
  * The black keys: effects while held (FX_NAME; KEY EFFECTS how). Scenes: PRESET picks one of eight, SAVE stores
  * it. ARP (GROWTH), what changes by itself: row 1, the pattern grows while it plays (EVOLVE),
  * steps happen by chance (CHANCE); row 2, AUTO through the stored scenes, and GROW (K4: right, grown now; left,
@@ -339,7 +341,7 @@ static uint32_t walk_at(void)                /* where SELECT's road is */
 /* 16 steps, a 1/16 each (RATE: 1/32 to 1/4, the whole pattern's). A step's trig hits (the envelope: ENV); its locks
  * hold parameters at their own values for the step's length. The clock runs in the 1 kHz tick (app_tick): the frames
  * read the step it is on and a count of the steps it has started; it also keeps the times of OCT- presses (tap
- * tempo) */
+ * tempo), and follows a MIDI clock (ck) */
 #define NSTEP 16u
 #define NO_LOCK 255u
 #define STEP_Q (1u << 24)                    /* a step in the tick's phase */
@@ -360,13 +362,14 @@ static struct {                              /* the tick's; the main loop sets p
     volatile uint32_t pos, firsts;           /* the next step's place (1/32s since a beat it took over on), first
                                               * steps begun */
     volatile uint32_t s16, ph16;             /* the beat's clock, straight (no swing, no RATE): 1/16s since a start,
-                                              * the phase in this one (STEP_Q) */
+                                              * the phase in this one (STEP_Q); it goes on while stopped */
     volatile uint32_t tap_w, tap_t[8];       /* OCT- presses: how many, the last eight's times */
-    uint32_t acc, btn;
+    uint32_t acc, odd, btn;                  /* the phase since the step's place without swing; it is a pair's second
+                                              * (the swing's: it starts late, and ends where the pair does) */
 } sq;
 static struct {                              /* the main loop's */
     uint32_t step, count, restarts, firsts;  /* the step shown, the count, restarts and first steps seen */
-    float beat;                              /* the beat's time, in beats (4096 round): from the steps while playing */
+    float beat;                              /* the beat's time, in beats (4096 round): the tick's */
     uint32_t b16;                            /* and as whole 1/16s and the part of one (the LFOs': any cycle whole) */
     float bph;
     uint32_t tap_r, tap_last, tap_n, tap_iv[4];
@@ -376,59 +379,259 @@ static struct {                              /* the main loop's */
     uint32_t pass;                           /* the step happens (CHANCE): its hit and its locks */
 } seq;
 
+/* A MIDI clock (F8, 24 a beat, from USB or the TRS jack) carries the beat and the steps along: while one comes in, the
+ * place they are at is how many of them there have been, and between two of them as far as the time since says. So they
+ * never drift from the one who sends them, however long. After a start (FA) the next one is the first step; without one
+ * it goes on from where it was, and PLAY says where the first step is. Stop (FC) stops nothing here, and when no more
+ * come the last tempo goes on. A start does not play what PLAY held has stopped: it only puts the LFOs' beat there.
+ *
+ * They come a little early and late: `at` and `per`, when the last one was due and how far apart they are, are the line
+ * through the ones so far, from CK_N of them on through about the last CK_N (the first few find it in no time, the many
+ * hold it still). One that is half a gap or more off is counted, but not believed: a beat of those, and the line starts
+ * anew. The tick's alone (app_tick); the main loop reads `on` and `bpm10` (clock_in). From Lumagraft */
+#define CK_N 48u
+#define CK_MS (1000u * PLAT_TICKS_PER_US)    /* a ms, in ticks */
+#define CK_GAP(b10) (600.0f * 1e6f * (float)PLAT_TICKS_PER_US / 24.0f / (b10))   /* ticks between two, at that tempo (in
+                                              * tenths) */
+#define CK_LOST 500u                         /* ms without one: no more come */
+#define CK_SHOW 96u                          /* the tempo shown is the line's mean over so many of them */
+#define CK_LAG 32.0f                         /* ms: how soon the steps are where the clock is, when they are not */
+#define CK_TOP (STEP_Q >> 3)                 /* the furthest in a ms (the shortest step there is: twice that) */
+static struct {
+    volatile uint32_t on;                    /* they come */
+    volatile uint32_t bpm10;                 /* the tempo shown */
+    uint32_t port;                           /* from there: another port's are left out meanwhile */
+    uint32_t start;                          /* a start came from that port + 1, its first one not yet */
+    uint32_t n;                              /* how many the line goes through, up to CK_N */
+    int32_t bad;                             /* how many in a row were off it (under 0: so many more may be) */
+    int32_t pos;                             /* the last one's number: 6 times its place in 1/16s (sq.s16) */
+    uint32_t at, came;                       /* when it was due, when it came, in ticks */
+    float per;                               /* ticks between two, by the line */
+    float gap;                               /* the same, as it is used (the line's, once it has a few) */
+    uint32_t ms, tick;                       /* when the last one was taken; the last app_tick's time */
+    uint32_t held;                           /* the longest the tick was held up, in ms (the console's: read, it is 0) */
+    float off;                               /* the line's tempo less the one shown, added up over `noff` of `mean` */
+    uint32_t noff, mean;
+} ck;
+
+static uint32_t ck_now(void)                 /* (the host: its simulated time) */
+{
+#ifdef PLAT_HOST
+    return plat_ms() * CK_MS;
+#else
+    return plat_ticks24();
+#endif
+}
+
+static int ck_line(uint32_t t)               /* one that came at t: the line; 1 = its tempo can be shown */
+{
+    float e, m = (float)ck.n;
+    if (ck.n < 2u) {
+        if (ck.n)
+            ck.per = (float)(t - ck.at);
+        ck.at = t;
+        ck.bad = 0;
+    } else {
+        ck.at += (uint32_t)(ck.per + 0.5f);
+        e = (float)(int32_t)(t - ck.at);
+        if (ck.n > 6u && (e < 0.0f ? -e : e) > 0.5f * ck.per) {
+            if (++ck.bad < 24)
+                return 0;
+            ck.at = t;
+            ck.n = 0;
+        } else {
+            ck.bad = 0;
+            ck.at += (uint32_t)(int32_t)(e * 2.0f * (2.0f * m + 1.0f) / ((m + 1.0f) * (m + 2.0f)));
+            ck.per += e * 6.0f / ((m + 1.0f) * (m + 2.0f));
+        }
+    }
+    if (ck.per < CK_GAP(4000.0f))
+        ck.per = CK_GAP(4000.0f);
+    if (ck.per > CK_GAP(200.0f))
+        ck.per = CK_GAP(200.0f);
+    if (ck.n < CK_N)
+        ck.n++;
+    if (ck.n >= 8u)
+        ck.gap = ck.per;
+    return ck.n >= 24u;
+}
+
+static void ck_show(void)                    /* the line's tempo into the one shown. The line wanders by a tenth when
+                                              * they come early and late: so by its mean, over a beat at first, then
+                                              * longer; half a BPM off and more: at once */
+{
+    float d = CK_GAP(1.0f) / ck.per - (float)ck.bpm10;
+    int far = d > 5.0f || d < -5.0f;
+    ck.off += d;
+    if (++ck.noff < ck.mean && !far)
+        return;
+    if (!far)
+        d = ck.off / (float)ck.noff;
+    ck.mean = far ? 24u : ck.mean < CK_SHOW ? 2u * ck.mean : CK_SHOW;
+    ck.off = 0.0f;
+    ck.noff = 0;
+    if (d > 0.7f || d < -0.7f)               /* (not to and fro between two) */
+        ck.bpm10 = (uint32_t)((float)ck.bpm10 + d + 0.5f);
+}
+
+static int ck_take(uint32_t now)             /* what came in by MIDI, each ms: 1 = a start's first clock */
+{
+    uint32_t pkt, st, t, i;
+    int port, go = 0;
+    if (now - ck.tick > ck.held)
+        ck.held = now - ck.tick;
+    if (ck.on && now - ck.tick > 5u) {       /* (held up, by a save: the computer held its clocks back too, and they
+                                              * come now, all at once: not lost, and no other tempo) */
+        ck.ms += now - ck.tick;
+        ck.bad -= (int32_t)((float)(now - ck.tick) * (float)CK_MS / ck.gap);
+    }
+    ck.tick = now;
+    for (i = 0; i < 32u && plat_midi_in(&pkt, &port); i++) {   /* (whatever else comes in: nothing yet) */
+        st = pkt >> 8 & 0xFFu;
+        if (ck.on && (uint32_t)port != ck.port)
+            continue;
+        if (st == 0xFAu)
+            ck.start = (uint32_t)port + 1u;
+        if (st != 0xF8u)
+            continue;
+#ifdef PLAT_HOST
+        t = ck_now();
+#else
+        t = plat_midi_in_t24();              /* as it landed (fm1.toml midi_stamp) */
+#endif
+        if (!ck.on) {
+            uint32_t b = pat.bpm10 < 400u ? 1200u : pat.bpm10;   /* (0: before app_init) */
+            ck.port = (uint32_t)port;
+            ck.n = 0;
+            ck.per = ck.gap = CK_GAP((float)b);
+            ck.off = 0.0f;
+            ck.noff = 0;
+            ck.mean = 24u;
+            ck.bpm10 = b;
+            ck.pos = (int32_t)(sq.s16 * 6u + (sq.ph16 + STEP_Q / 12u) / (STEP_Q / 6u));   /* (the nearest) */
+            ck.on = 1;
+        } else {
+            ck.pos++;
+        }
+        if (ck.start == (uint32_t)port + 1u) {
+            ck.pos = 0;
+            go = 1;
+        }
+        ck.start = 0;
+        if (ck.n < 3u && (float)(t - ck.came) < 0.5f * CK_GAP(4000.0f))   /* (the first ones all at once: a computer
+                                              * that had sent nothing for a while held them back (a Mac: 7, for a
+                                              * seventh of a second). The line from the last of them on) */
+            ck.n = 0;
+        ck.came = t;
+        ck.ms = now;
+        if (ck_line(t))
+            ck_show();
+    }
+    if (ck.on && now - ck.ms > CK_LOST)
+        ck.on = 0;
+    return go;
+}
+
+static float ck_since(void)                  /* clocks since the last one, by the time */
+{
+    uint32_t now = ck_now();
+    float x = (float)(int32_t)(now - ck.at) / ck.gap, late = (float)(now - ck.came) / ck.gap;
+    x = x < -1.0f ? -1.0f : x > 2.0f ? 2.0f : x;   /* (the count is what holds, also while the line is off) */
+    return late > 2.0f ? late : x;           /* (they stopped, it seems: on without them) */
+}
+
+static uint32_t ck_step(void)                /* this ms's step of the beat and the steps, STEP_Q a 1/16: the clock's
+                                              * tempo, and what they are off it, over CK_LAG; never back */
+{
+    float off = (float)(ck.pos - (int32_t)(sq.s16 * 6u)) + ck_since() - (float)sq.ph16 * (6.0f / (float)STEP_Q);
+    float d = ((float)CK_MS / ck.gap + off * (1.0f / CK_LAG)) * ((float)STEP_Q / 6.0f);
+    return d <= 0.0f ? 0u : d >= (float)CK_TOP ? CK_TOP : (uint32_t)d;
+}
+
+#ifdef PLAT_HOST
+static uint32_t sim_hold;                    /* `hold MS`: no tick until then, as while the flash is written */
+#endif
 void app_tick(void)
 {
-    uint32_t b = plat_buttons(), down = b & ~sq.btn, now = plat_ms(), len;
+    uint32_t b = plat_buttons(), down = b & ~sq.btn, now = plat_ms(), by, len;
+    int go, play = down >> B_PLAY & 1u;
+#ifdef PLAT_HOST
+    if (now < sim_hold)
+        return;
+#endif
+    go = ck_take(now);
     sq.btn = b;
     if (down >> B_OCTDN & 1u) {
         sq.tap_t[sq.tap_w & 7u] = now;
         sq.tap_w++;
     }
-    if (!sq.playing) {
-        if (!sq.stopped || !(down >> B_PLAY & 1u))
-            return;
+    if (sq.playing) {
+        if (play)
+            sq.holds = ++sq.plays;           /* (playing: held, this one stops it, the main loop's) */
+    } else if (play && sq.stopped) {
         sq.stopped = 0;                      /* stopped: PLAY plays it again, from the first step (held, it goes on) */
         sq.playing = 1;
         sq.plays++;
-    } else if (down >> B_PLAY & 1u)
-        sq.holds = ++sq.plays;               /* (playing: held, this one stops it, the main loop's) */
-    if (sq.start || (down >> B_PLAY & 1u)) {   /* the first step, now (PLAY: again) */
+    }
+    if (sq.playing ? sq.start || play || go : go) {   /* the first step, now (PLAY: again; a MIDI start); stopped, a
+                                              * start: the beat alone */
+        sq.s16 = sq.ph16 = 0;
+        if (ck.on && !go) {                  /* (by whole clocks: the nearest one is the first) */
+            float x = ck_since();
+            ck.pos = -(int32_t)(x + (x < 0.0f ? -0.5f : 0.5f));
+        }
+        if (!sq.playing)
+            return;
         sq.start = 0;
         sq.restarts++;
-        sq.acc = 0;
+        sq.acc = sq.odd = 0;
         sq.step = 0;
         sq.l32 = sq.l32_want;
-        sq.l32_now = sq.pos = sq.s16 = sq.ph16 = 0;
+        sq.l32_now = sq.pos = 0;
         sq.firsts++;
         sq.t_ms = now;
         sq.count++;
         return;
     }
-    if (sq.l32_now) {                        /* a scene's RATE, from its first step (the step's time gone kept) */
-        sq.l32_now = 0;
-        if (sq.l32_want != sq.l32) {
-            sq.l32 = sq.l32_want;
-            sq.pos = 0;
-        }
-    }
-    sq.ph16 += sq.inc;
+    by = ck.on ? ck_step() : sq.inc;
+    sq.ph16 += by;
     if (sq.ph16 >= STEP_Q) {
         sq.ph16 -= STEP_Q;
         sq.s16++;
     }
-    sq.acc += sq.inc;
-    len = (sq.step & 1u ? STEP_Q / 50u * (50u - sq.swing) : STEP_Q / 50u * (50u + sq.swing)) * sq.l32 / 2u;
-    if (sq.acc >= len) {
-        uint32_t next = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
-        sq.acc -= len;
-        sq.pos = (sq.pos + sq.l32) & 31u;
-        if (!(sq.pos & 7u) && (sq.l32 < 8u || !sq.swing || !(next & 1u))) {   /* a beat (a step a beat or longer,
-                                                                             * swung: a pair's end): a RATE turned
-                                                                             * to takes over, the steps on the beat */
-            sq.pos = 0;
+    if (!sq.playing)
+        return;
+    if (sq.l32_now) {                        /* a scene's RATE, from its first step (the step's time gone kept; a late
+                                              * one's, swung: from its place without) */
+        sq.l32_now = 0;
+        if (sq.l32_want != sq.l32) {
             sq.l32 = sq.l32_want;
+            sq.pos = sq.odd = 0;
+            while (sq.acc >= STEP_Q / 2u * sq.l32) {
+                sq.acc -= STEP_Q / 2u * sq.l32;
+                sq.pos = (sq.pos + sq.l32) & 31u;
+                sq.odd ^= 1u;
+            }
         }
-        sq.step = next;
+    }
+    /* A step's place is on the straight beat, a pair's second one starts after it by the swing: whatever SWING, LENGTH
+     * (an odd one too) and how they are turned, the pairs stay on the beat (and so with a MIDI clock) */
+    sq.acc += by;
+    len = STEP_Q / 2u * sq.l32;
+    if (sq.acc >= len + (sq.odd ? 0u : len / 50u * sq.swing)) {
+        sq.acc -= len;
+        sq.odd ^= 1u;
+        sq.pos = (sq.pos + sq.l32) & 31u;
+        if (!(sq.pos & 7u) && (sq.l32 < 8u || !sq.swing || !sq.odd)) {   /* a beat (a step a beat or longer, swung: a
+                                                                          * pair's end): a RATE turned to takes
+                                                                          * over, the steps on the beat */
+            sq.pos = 0;
+            if (sq.l32 != sq.l32_want) {
+                sq.l32 = sq.l32_want;
+                sq.odd = 0;
+            }
+        }
+        sq.step = sq.step + 1u < sq.len ? sq.step + 1u : 0u;
         if (!sq.step)
             sq.firsts++;
         sq.t_ms = now;
@@ -690,14 +893,16 @@ static void step_begin(void)                 /* a step begins: whether it happen
         hit_fire(seq.step, sq.t_ms);         /* (ROLL: its step's hits instead, make_frame) */
 }
 
-static void beat_advance(float dt);
+static void beat_read(void);
+static int clock_has(void);
 
 static void seq_frame(void)                  /* the main loop's side, each frame: taps, a new step */
 {
     uint32_t c = sq.count, f1 = sq.firsts;
     seq.first = seq.wrap = 0;
     while (seq.tap_r != sq.tap_w) {
-        tap_take(sq.tap_t[seq.tap_r & 7u]);
+        if (!clock_has())
+            tap_take(sq.tap_t[seq.tap_r & 7u]);
         seq.tap_r++;
     }
     if (c != seq.count) {
@@ -710,28 +915,21 @@ static void seq_frame(void)                  /* the main loop's side, each frame
         seq.firsts = f1;
         seq.wrap = seq.first && !restart;
         if (sq.playing)                      /* (the LFOs at the step, not at the last picture: CHANCE, the hits) */
-            beat_advance(0.0f);
+            beat_read();
         step_begin();
     }
 }
 
-static void beat_advance(float dt)           /* the LFOs' beat: the sequencer's while it plays, else free at the tempo */
+static void beat_read(void)                  /* the LFOs' beat: the tick's straight 1/16s (no swing, no RATE; stopped,
+                                              * they go on) */
 {
-    if (sq.playing) {                        /* (the tick's straight 1/16s: no swing, no RATE) */
-        uint32_t n, ph;
-        do {
-            n = sq.s16;
-            ph = sq.ph16;
-        } while (n != sq.s16);
-        seq.b16 = n;
-        seq.bph = (float)ph * (1.0f / (float)STEP_Q);
-    } else {
-        seq.bph += dt * (float)pat.bpm10 * (4.0f / 600.0f);
-        while (seq.bph >= 1.0f) {
-            seq.bph -= 1.0f;
-            seq.b16++;
-        }
-    }
+    uint32_t n, ph;
+    do {
+        n = sq.s16;
+        ph = sq.ph16;
+    } while (n != sq.s16);
+    seq.b16 = n;
+    seq.bph = (float)ph * (1.0f / (float)STEP_Q);
     seq.beat = ((float)(seq.b16 & 16383u) + seq.bph) * 0.25f;   /* (4096 beats: whole for the 1/4s, 1/8s ..) */
 }
 
@@ -1664,7 +1862,7 @@ static void make_frame(void)                 /* the next frame into frm[shown ^ 
     uint32_t k;
     float dt = frame_dt();
     rb_frame_t f;
-    beat_advance(dt);
+    beat_read();
     ev_build();
     if (fx_act >> FX_ROLL & 1u) {           /* ROLL: its step's hits again each 1/8, 1/16, 1/32 (KEY EFFECTS;
                                               * stopped: the base's, at the tempo), the first at once */
@@ -2222,7 +2420,7 @@ static uint32_t pbar_at(uint32_t p, uint32_t v)   /* value v's bar, 0..52 px */
 static uint32_t pbar(uint32_t p)             /* the value's bar, 0..52 px */
 {
     if (PDEF[p].kind == PK_TEMPO)
-        return (uint32_t)(pat.bpm10 - 400u) * 52u / 2000u;
+        return (uint32_t)clamp((int32_t)pat.bpm10 - 400, 0, 2000) * 52u / 2000u;   /* (a clock's: past the ends) */
     return pbar_at(p, shown_val(p));
 }
 
@@ -2710,8 +2908,8 @@ static void ui_draw(uint32_t part)
                 int ofs = locked && lk_rel(pp) && !(sp && sp->name);
                 uint32_t fl = fb_level(pp);  /* (the feedback's knobs: as bright as the feedback, fb_level) */
                 uint16_t vc = fb_dim(st < 0 ? C_WHITE : locked ? C_HI : lockable ? C_DIM : C_WHITE, fl);
-                lb_text(x, 22, &FONT_XS, pname(pp), fb_dim(locked ? C_HI : C_GRAY, fl));   /* (no layer's box:
-                                              * SOURCE's name says it) */
+                lb_text(x, 22, &FONT_XS, pp == P_TEMPO && ck.on ? "MIDI BPM" : pname(pp),
+                        fb_dim(locked ? C_HI : C_GRAY, fl));   /* (no layer's box: SOURCE's name says it) */
                 if (ofs) {
                     int32_t o = sp ? lk_steps(sp, pat.lk[st][pp]) : (int32_t)pat.lk[st][pp] - LK_ZERO;
                     uint32_t dt = depth_target(pp);
@@ -2904,6 +3102,29 @@ static void scr_second(void)                 /* once a second: the rates, the lo
         put_uint(&p, cpu2_dropped);
         *p = 0;
         out_line(t);
+        if (ck.on) {                         /* the MIDI clock: its count, its tempo in 1/1000 BPM; the beat's place less
+                                              * its, in 1/1000 of a clock; the steps begun, playing; the longest the
+                                              * tick was held up */
+            uint32_t f0 = plat_lock(), s = sq.s16, ph = sq.ph16, n = sq.count, held = ck.held;
+            int32_t pos = ck.pos;
+            float x = ck_since(), per = ck.per;
+            ck.held = 0;
+            plat_unlock(f0);
+            p = t;
+            put_str(&p, "CLOCK ");
+            put_int(&p, pos);
+            put_str(&p, " at ");
+            put_uint(&p, (uint32_t)(CK_GAP(0.01f) / per + 0.5f));
+            put_str(&p, " off ");
+            put_int(&p, (int32_t)(((float)((int32_t)(s * 6u) - pos) + (float)ph * (6.0f / (float)STEP_Q) - x)
+                                  * 1000.0f));
+            put_str(&p, " steps ");
+            put_uint(&p, n);
+            put_str(&p, sq.playing ? " playing held " : " stopped held ");
+            put_uint(&p, held);
+            *p = 0;
+            out_line(t);
+        }
     }
 }
 
@@ -2965,6 +3186,35 @@ static void draw_settings(void)              /* the picture goes on under the wo
 }
 
 /* ------------------------------------------------------------------- input --- */
+static int clock_has(void)                   /* a MIDI clock has the tempo: not ours to set (said why) */
+{
+    if (!ck.on)
+        return 0;
+    seq.tap_n = 0;                           /* (the taps before forgotten: after it, a new count) */
+    seq.tap_last = plat_ms() - 10000u;
+    say("MIDI CLOCK");
+    scr.ui_dirty |= UI_HEAD;
+    return 1;
+}
+
+static void clock_in(void)                   /* the MIDI clock as the tick has it: its tempo ours, what shows it */
+{
+    static uint32_t was;
+    uint32_t on = ck.on, b = ck.bpm10;
+    if (on != was) {
+        was = on;
+        if (!intro.on)
+            say(on ? "MIDI CLOCK" : "CLOCK LOST");
+        scr.ui_dirty |= UI_HEAD | UI_KNOBS;
+    }
+    if (on && pat.bpm10 != b) {              /* (and the last one goes on when it is gone) */
+        pat.bpm10 = (uint16_t)b;
+        seq_set();
+        if (ui.page == PG_SEQ)
+            scr.ui_dirty |= UI_KNOBS;
+    }
+}
+
 static void page_to(uint32_t pg, uint32_t row)
 {
     if (set_dirty && (pg != ui.page || row != ui.row))   /* (SETTINGS, KEY EFFECTS) */
@@ -3104,6 +3354,8 @@ static void knob_turn(uint32_t k, int32_t d)
     if (p == P_NONE)
         return;
     touched(p);
+    if (PDEF[p].kind == PK_TEMPO && clock_has())
+        return;
     if (PDEF[p].kind == PK_TEMPO) {          /* a BPM a detent, more when spun; a tempo between (128.7, from
                                               * OCT- and SELECT) to the whole one either side first */
         pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 / 10 * 10 + d * 10 * (pace < PACE_TEMPO ? pace : PACE_TEMPO)
@@ -3467,10 +3719,12 @@ static void input(void)
         }
     if (e[EN_SELECT] && (btn >> B_OCTDN & 1u)) {   /* OCT- held: SELECT the tempo, 0.1 BPM a detent (spun: up to
                                                    * 1.6); the taps before forgotten */
-        pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 + e[EN_SELECT] * knob_pace(4u, e[EN_SELECT]), 400, 2400);
-        seq_set();
-        seq.tap_n = 0;
-        seq.tap_last = plat_ms() - 10000u;
+        if (!clock_has()) {
+            pat.bpm10 = (uint16_t)clamp((int32_t)pat.bpm10 + e[EN_SELECT] * knob_pace(4u, e[EN_SELECT]), 400, 2400);
+            seq_set();
+            seq.tap_n = 0;
+            seq.tap_last = plat_ms() - 10000u;
+        }
     } else if (e[EN_SELECT] && ui.list) {    /* the list: a row of sources on or back (its column kept) */
         src_move(e[EN_SELECT], 1);
     } else if (e[EN_SELECT]) {               /* along the road, stopping at its ends (far left: HOME) */
@@ -3560,7 +3814,9 @@ static int cam_on(void)
 static void run(void)                        /* every pass of the main loop: the input, the sequencer, the screen; a
                                               * picture every 1/30 s */
 {
-    uint32_t t0, st = seq.step, bpm = pat.bpm10, now3;
+    uint32_t t0, st = seq.step, bpm, now3;
+    clock_in();
+    bpm = pat.bpm10;
     if (intro.on)
         intro_run();
     input();
@@ -3631,7 +3887,9 @@ static void run(void)                        /* every pass of the main loop: the
 #ifdef PLAT_HOST
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
-    if (!strcmp(cmd, "slowlcd"))
+    if (!strcmp(cmd, "hold"))
+        sim_hold = plat_ms() + (uint32_t)atoi(a);
+    else if (!strcmp(cmd, "slowlcd"))
         sim.lcd_ms = (uint32_t)atoi(a);
     else if (!strcmp(cmd, "cam"))
         sim.nocam = !atoi(a);
@@ -3735,6 +3993,12 @@ int app_expect(const char *what, int *got)
         *got = (int)layers_lit();
     else if (!strcmp(what, "headok"))        /* the header shows the layers as they are */
         *got = head_key() == head_drawn;
+    else if (!strcmp(what, "clock"))         /* 1: a MIDI clock carries the beat */
+        *got = (int)ck.on;
+    else if (!strcmp(what, "beat100"))       /* the beat at this moment, in hundredths */
+        *got = (int)(((float)sq.s16 + (float)sq.ph16 / (float)STEP_Q) * 25.0f + 0.5f);
+    else if (!strcmp(what, "count"))         /* the steps started */
+        *got = (int)sq.count;
     else if (!strcmp(what, "beat32"))        /* the LFOs' beat, in 1/32s */
         *got = (int)(seq.beat * 8.0f);
     else if (!strcmp(what, "fx"))            /* the effects on (bit FX_*) */

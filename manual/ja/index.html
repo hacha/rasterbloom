@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マニュアル · RASTERBLOOM</title>
+<meta name="description" content="The manual for RASTERBLOOM, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<!-- rasterbloom theme -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23060608'/><rect x='5' y='6' width='17' height='4' rx='2' fill='%23ffba41'/><rect x='9' y='14' width='19' height='4' rx='2' fill='%23ff6fd0'/><rect x='4' y='22' width='21' height='4' rx='2' fill='%235fd8ff'/></svg>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rasterbloom">
+<meta property="og:title" content="マニュアル · RASTERBLOOM">
+<meta property="og:description" content="The manual for RASTERBLOOM, a firmware for the M-VAVE FM-1.">
+<meta property="og:url" content="https://hacha.github.io/rasterbloom/manual/ja/">
+<meta property="og:image" content="https://hacha.github.io/rasterbloom/manual/img/screen-playing.png">
+<meta property="og:image:width" content="240">
+<meta property="og:image:height" content="240">
+<meta name="twitter:card" content="summary">
+<style>
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha
+ * Rasterbloom's site, as its screen: black, grey type, the amber of the grabbed layer and the effects kept on, a cyan
+ * from the pictures (and their pink in the band). The system's fonts. Put last in every page's <head> by
+ * app/site/theme.py, over fm1-base's paper (whatever the system's light or dark). */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --rb-ground: #060608; --rb-sheet: #121216; --rb-rule: #2c2c34; --rb-ink: #dcdce1; --rb-muted: #9c9da5;
+  --rb-bright: #fff; --rb-amber: #ffba41; --rb-cyan: #5fd8ff; --rb-pink: #ff6fd0;
+  --rb-amber-t: rgba(255, 186, 65, .14); --rb-on-amber: #1a1000;
+  --rb-band: linear-gradient(90deg, var(--rb-amber), var(--rb-pink) 55%, var(--rb-cyan));
+  --rb-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic UI",
+             Meiryo, sans-serif;
+  --rb-mono: ui-monospace, Menlo, Consolas, monospace;
+  /* the manual and the front page */
+  --paper: var(--rb-ground) !important; --sheet: var(--rb-sheet) !important; --rule: var(--rb-rule) !important;
+  --ink: var(--rb-ink) !important; --muted: var(--rb-muted) !important;
+  --hot: var(--rb-amber) !important; --hot-t: var(--rb-amber-t) !important; --hot-ink: var(--rb-amber) !important;
+  --cool: var(--rb-cyan) !important; --cool-t: var(--rb-sheet) !important;
+  /* the installer */
+  --bg: var(--rb-ground) !important; --fg: var(--rb-ink) !important; --dim: var(--rb-muted) !important;
+  --accent: var(--rb-amber) !important; --on-accent: var(--rb-on-amber) !important; --focus: var(--rb-cyan) !important;
+  --bad: #ff7d6b !important;
+  /* the emulator */
+  --ground: var(--rb-ground) !important; --card: var(--rb-sheet) !important; --teal: var(--rb-amber) !important;
+  color-scheme: dark !important;
+}
+html { background: var(--rb-ground); }
+body { font-family: var(--rb-sans); }
+:lang(ja) body, body:lang(ja) { line-height: 1.8; }
+h1, h2, h3, .site .home, th { font-family: var(--rb-sans); }
+h2 .num { font-family: var(--rb-mono); }
+
+/* the width follows the window; the contents beside the text when there is room */
+main, .page > .site { max-width: 60rem; }
+/* the text: a little larger on a wider window, but a line no longer than the eye takes in one sweep (about 80
+   letters, 38 Japanese characters); pictures and tables keep the column's whole width. Short paragraphs, air
+   between them. */
+main { font-size: clamp(1rem, .86rem + .32vw, 1.18rem); }
+p, li { max-width: 40em; }
+:lang(ja) p, :lang(ja) li { max-width: 38em; }
+main p { margin: 0 0 1.15em; }
+main li { margin: .55em 0; }
+main li > p { margin: 0 0 .55em; }
+main li > p:last-child { margin-bottom: 0; }
+main li > ul, main li > ol { margin: .4em 0 .2em; }
+.page { max-width: 72rem; margin: 0 auto; }
+
+/* the band: the rules, the header's line; the first words larger */
+main > p.lede { font-size: 1.14em; line-height: 1.7; color: var(--rb-bright); max-width: 38em; }
+:lang(ja) main > p.lede { font-size: 1.07em; line-height: 1.9; max-width: 36em; }
+h1 { color: var(--rb-amber); font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .06em; }
+.site { border-bottom: 2px solid transparent !important; border-image: var(--rb-band) 1; }
+.site .home { letter-spacing: .1em; text-transform: uppercase; }
+h2 { border-top: 1px solid var(--rb-rule) !important; position: relative; letter-spacing: .03em; }
+h2::before { content: ""; position: absolute; left: 0; top: -1px; width: 4.5rem; height: 2px; background: var(--rb-band); }
+h2 .num { color: var(--rb-cyan); margin-right: .55em; }
+main > h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); margin-top: 3.2rem; padding-top: 1.1rem; }
+main > h3 { font-size: 1.2rem; margin-top: 2.2rem; }
+h3 { color: var(--rb-amber); letter-spacing: .03em; }
+h4 { color: var(--rb-cyan); letter-spacing: .03em; margin: 1.6rem 0 .4rem; }
+li::marker { color: var(--rb-muted); }
+strong { color: var(--rb-bright); }
+em { color: var(--rb-cyan); font-style: normal; font-weight: 600; }
+a { color: var(--rb-ink); text-decoration-color: var(--rb-amber); }
+main a, header nav a { color: var(--rb-amber); }
+a:hover { background: var(--rb-amber-t); }
+.site nav a[aria-current] { color: var(--rb-cyan); }
+.site nav a[hreflang] { border: 1px solid var(--rb-rule); border-radius: 3px; padding: 0 .45em; text-decoration: none; }
+.site nav a[hreflang]:hover { border-color: var(--rb-amber); }
+code { color: var(--rb-cyan); background: var(--rb-sheet); }
+th { color: var(--rb-muted); border-bottom: 1px solid var(--rb-muted) !important; letter-spacing: .08em; }
+td:first-child { color: var(--rb-bright); font-weight: 600; }
+tbody tr:hover td { background: rgba(255, 255, 255, .03); }
+
+/* the screen as it shows on the FM-1: its pixels, a thin frame */
+figure.shot img { width: 480px; image-rendering: pixelated; border-radius: 2px;
+                  box-shadow: 0 0 0 1px var(--rb-rule), 0 0 28px rgba(255, 186, 65, .12); }
+figcaption { max-width: 480px; color: var(--rb-muted); }
+.figs { gap: 24px; }
+img { max-width: 100%; height: auto; }
+
+/* the contents: in the text on a narrow window, beside it on a wide one */
+nav.contents { background: var(--rb-sheet); border-radius: 6px; padding: .2rem 1.2rem .4rem; margin: 1rem 0 0; }
+nav.contents h2 { border: 0 !important; margin-top: .8rem; padding-top: 0; font-size: 1rem; color: var(--rb-muted); }
+nav.contents h2::before { display: none; }
+nav.contents li::marker { color: var(--rb-cyan); }
+nav.contents a { text-decoration: none; color: var(--rb-ink); }
+nav.contents a:hover { color: var(--rb-amber); }
+aside.toc { display: none; }
+@media (min-width: 1180px) {
+  .page.has-toc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3rem; }
+  .page.has-toc > .site { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .page.has-toc > main { grid-column: 2; margin: 0; }
+  .page.has-toc main nav.contents { display: none; }
+  aside.toc { display: block; grid-column: 1; grid-row: 2; position: sticky; top: 1.5rem; align-self: start;
+              max-height: calc(100vh - 3rem); overflow-y: auto; font-size: .9rem; }
+  aside.toc h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--rb-muted); margin: 0 0 .6rem; }
+  aside.toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--rb-rule); }
+  aside.toc li { margin: 0; }
+  aside.toc a { display: block; padding: .28rem 0 .28rem .9rem; margin-left: -1px; border-left: 2px solid transparent;
+                color: var(--rb-muted); text-decoration: none; line-height: 1.35; }
+  aside.toc a:hover { color: var(--rb-ink); background: none; }
+  aside.toc a.here { color: var(--rb-ink); border-left-color: var(--rb-amber); }
+  aside.toc .n { color: var(--rb-cyan); font-family: var(--rb-mono); margin-right: .5em; }
+}
+
+/* the emulator's own colours */
+.start button { background: var(--rb-amber) !important; color: var(--rb-on-amber) !important; }
+.held .btnface, .held .keyface { stroke: var(--rb-amber) !important; }
+.latched .btnface, .latched .keyface { stroke: var(--rb-pink) !important; }
+.hit:focus-visible { outline-color: var(--rb-cyan) !important; box-shadow: 0 0 0 6px var(--rb-ground) !important; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">本文へ</a>
+<div class="page has-toc">
+<header class="site"><a class="home" href="../../ja/">RASTERBLOOM</a><nav><a href="../../emu/">エミュレーター</a><a href="../../install/">インストール</a><a href="./" aria-current="page">マニュアル</a><a href="https://github.com/hacha/rasterbloom">ソース</a><a href="../" lang="en" hreflang="en">English</a></nav></header>
+<aside class="toc" aria-label="目次"><h2>目次</h2>
+<ol><li><a href="#s1"><span class="n">1</span>全体のしくみ</a></li><li><a href="#s2"><span class="n">2</span>インストール</a></li><li><a href="#s3"><span class="n">3</span>コンピューターにつなぐ</a></li><li><a href="#s4"><span class="n">4</span>画面</a></li><li><a href="#s5"><span class="n">5</span>操作とランプ</a></li><li><a href="#s6"><span class="n">6</span>映像のソース</a></li><li><a href="#s7"><span class="n">7</span>エフェクトと色</a></li><li><a href="#s8"><span class="n">8</span>ステップとヒット</a></li><li><a href="#s9"><span class="n">9</span>LFO</a></li><li><a href="#s10"><span class="n">10</span>シーン、成長、AUTO</a></li><li><a href="#s11"><span class="n">11</span>設定</a></li><li><a href="#s12"><span class="n">12</span>困ったとき</a></li></ol>
+</aside>
+<main id="content" tabindex="-1"><h1>マニュアル</h1>
+<p class="lede">Rasterbloom は、M-VAVE FM-1 をビデオシンセサイザーにするファームウェアです。映像は USB カメラとしてコンピューターに送られ、ノブと鍵盤と 16 ステップのシーケンサーで演奏します。映像だけのビデオシンセで、音は出しません。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-playing.png" alt="演奏中の Rasterbloom。ピンク、水色、紫のリング状の立体が残像を引き、下にはヘッダー（A SOLID と B WAVES、SCENE と 1〜8。1 は白い下線と点つき）、16 ステップ、HOME ページの 4 つのノブが並んでいる" loading="lazy"><figcaption>シーケンサーを走らせている HOME ページ</figcaption></figure></div>
+<hr>
+<nav class="contents" aria-label="目次"><h2 id="contents">目次</h2>
+<ol><li><a href="#s1">全体のしくみ</a></li><li><a href="#s2">インストール</a></li><li><a href="#s3">コンピューターにつなぐ</a></li><li><a href="#s4">画面</a></li><li><a href="#s5">操作とランプ</a></li><li><a href="#s6">映像のソース</a></li><li><a href="#s7">エフェクトと色</a></li><li><a href="#s8">ステップとヒット</a></li><li><a href="#s9">LFO</a></li><li><a href="#s10">シーン、成長、AUTO</a></li><li><a href="#s11">設定</a></li><li><a href="#s12">困ったとき</a></li></ol>
+</nav>
+<hr>
+<h2 id="s1"><span class="num">1</span>全体のしくみ</h2>
+<p>ソースが映像を描き、エフェクトが形を変え、色の設定が塗り上げます。できた映像は、FM-1 の画面とコンピューターに届きます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 全体のしくみ (段階, 役割, 操作する場所)"><table><thead><tr><th>段階</th><th>役割</th><th>操作する場所</th></tr></thead><tbody><tr><td>ソース</td><td>動く映像のひとつを描く。もうひとつを組み合わせることもできる</td><td>ALGORITHM、OCT+、SEL、REC（6. 映像のソース）</td></tr><tr><td>エフェクト</td><td>残像、波打ち、タイル、輪郭、輪。黒鍵にはミラー、モザイク、グリッチ</td><td>FX、黒鍵（7. エフェクトと色）</td></tr><tr><td>色</td><td>パレット、色相、明るさ</td><td>EDIT（7. エフェクトと色）</td></tr><tr><td>シーケンサー</td><td>拍に合わせてヒットし、ステップごとに設定を変える</td><td>白鍵、SEQ、ENV（8. ステップとヒット）</td></tr><tr><td>動き</td><td>ノブを自動で動かし、パターンを育て、シーンをめぐる</td><td>LFO（9. LFO）、ARP（10. シーン、成長、AUTO）</td></tr><tr><td>シーン</td><td>設定一式を 8 個まで保存する</td><td>PRESETS、SAVE（10. シーン、成長、AUTO）</td></tr><tr><td>USB カメラ</td><td>映像をコンピューターへ送る</td><td>USB ケーブル（3. コンピューターにつなぐ）</td></tr></tbody></table></div>
+<hr>
+<h2 id="s2"><span class="num">2</span>インストール</h2>
+<p>まず試すなら、エミュレーターを開きます。同じプログラムがブラウザーで動き、マウス、タッチ画面、コンピューターのキーボードで操作できます。</p>
+<p>ブラウザーからインストールするには、Chrome か Edge を使います。FM-1 を USB で接続し、インストーラーを開いて Install を押します。一度だけ MIDI の使用許可を求められるので許可し、書き込み中はケーブルを抜かないでください。</p>
+<p>ターミナルからインストールするには、次のコマンドを実行します。VERSION はダウンロードしたファイルのバージョンに置き換えてください。</p>
+<pre tabindex="0" role="region" aria-label="Command: インストール"><code>python3 base/tools/fm1_install.py rasterbloom-VERSION.fwsc</code></pre>
+<p>純正ファームウェアに戻すには、インストーラーの最後の項目を使うと、M-VAVE のファームウェアが書き戻されます。起動しなくなった FM-1 も復旧できます（12. 困ったとき）。</p>
+<hr>
+<h2 id="s3"><span class="num">3</span>コンピューターにつなぐ</h2>
+<p>FM-1 とコンピューターを USB ケーブルでつなぎます。<strong>Rasterbloom FM-1</strong> という名前のカメラとして認識されます。同じケーブルで MIDI クロックを送ると、テンポがそれに従います（8. ステップとヒットの「MIDI クロック」）。</p>
+<p>OBS、ブラウザー、映像ソフトなど、ウェブカメラを使えるアプリでこのカメラを選びます。映像は 16:9、320 × 180、毎秒約 30 コマです。</p>
+<p>カメラに届くのは映像だけで、パネルは映りません。MASTER は映像の明るさで、カメラと FM-1 の画面の両方に効き、真っ黒まで下げられます。MASTER を使わないときは、SETTINGS で OFF にできます（11. 設定）。</p>
+<hr>
+<h2 id="s4"><span class="num">4</span>画面</h2>
+<p>FM-1 の画面の上側には映像が表示されます。下側はパネルで、ヘッダー、ステップ、そして上に線が引かれたノブの段が並びます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 画面 (段, 表示するもの)"><table><thead><tr><th>段</th><th>表示するもの</th></tr></thead><tbody><tr><td>ヘッダー</td><td>レイヤーとそのソース、シーン、短いお知らせ</td></tr><tr><td>ステップ</td><td>シーケンサーの 16 ステップ（8. ステップとヒット）</td></tr><tr><td>線</td><td>今のページと、全ページの中での位置</td></tr><tr><td>ノブ</td><td>このページの K1〜K4 の名前、値、バー。SHAPE（ヒットや LFO の動き方）のノブは、バーの代わりに小さな曲線</td></tr></tbody></table></div>
+<p>ヘッダーには次のものが出ます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 画面 (ヘッダーの表示, 意味)"><table><thead><tr><th>ヘッダーの表示</th><th>意味</th></tr></thead><tbody><tr><td>A TUNNEL B WAVES（左）</td><td>レイヤーの帯。A はメインのソース、B はレイヤー B のソース。A と B の文字は小さな四角で囲まれ、ソース名と分けて表示される。つかんでいるレイヤーの四角はオレンジ（5. 操作とランプの「レイヤー A と B」）。入りきらないときは名前が短くなる</td></tr><tr><td>名前の下の線（左）</td><td>今のページや、いま回したノブが働くレイヤー。その名前は白くなる</td></tr><tr><td>B の下の灰色の線</td><td>レイヤー B の MIX の量。B が映像に混ざっていないとき（MIX 0）は、線がなく B の名前が暗くなり、四角は枠だけになる</td></tr><tr><td>枠つきの 11（左）</td><td>押さえている白鍵の番号。続く名前はそのステップのソース。+2 はほかに 2 本押さえているという意味</td></tr><tr><td>SCENE と 1〜8（中央）</td><td>シーンの番号（10. シーン、成長、AUTO）。見え方は下の表</td></tr><tr><td>AUTO（中央、琥珀色）</td><td>AUTO がオンのときは、SCENE の代わりにこの言葉が出る</td></tr><tr><td>RUSH、MIRROR など（左、レイヤーの帯の後）</td><td>かかっている黒鍵のエフェクト。押さえているものは白、かけっぱなしのものはオレンジ（7. エフェクトと色の「黒鍵」）。入りきらないときは最初の名前と +2（残りの数）</td></tr><tr><td>STORED などの言葉（右）</td><td>短いお知らせ</td></tr><tr><td>MIDI CLOCK（右）</td><td>MIDI クロックに従い始めた、またはクロックがテンポを決めているので手では変えられない（8. ステップとヒット）</td></tr><tr><td>CLOCK LOST（右）</td><td>MIDI クロックが来なくなった</td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 画面 (シーンの番号, 意味)"><table><thead><tr><th>シーンの番号</th><th>意味</th></tr></thead><tbody><tr><td>白で下線</td><td>今のシーン</td></tr><tr><td>灰色</td><td>保存したシーン</td></tr><tr><td>暗い</td><td>空のシーン</td></tr><tr><td>点滅</td><td>選んで、切り替わりを待っているシーン</td></tr><tr><td>今の番号の横の小さな点</td><td>保存してから変更した、または空で何も保存していない。テンポ、AUTO、ORDER、KEY EFFECTS は変更に数えない</td></tr></tbody></table></div>
+<p>右側のお知らせが長くて入りきらないときは、まず SCENE の言葉が、次に番号が隠れます。エフェクト名が出るときは、レイヤーの帯の名前が短くなって場所を空けます。</p>
+<p>レイヤーの帯は、映像が 2 枚のレイヤーでできていることと、ノブやページがどちらに働くかを示します。SOURCE ではつかんでいるレイヤー、LAYER と COLOUR の 2 段目では B に線が引かれます。HOME、EFFECTS、COLOUR の 1 段目、HIT は 2 枚を重ねたあとの映像に働くので、両方にまたがる 1 本の線になります。</p>
+<p>ノブを回した直後の約 1 秒は、そのノブが働く方に線が移ります。たとえば HOME の MIX なら B で、ALGORITHM ならつかんでいるレイヤーです。SEQUENCE、LFO、GROWTH、SETTINGS では、線は出ません。</p>
+<p>ノブの上の線には、右側にページ名と小さなバーの列が出ます。バーは SELECT で巡るページと段のひとつひとつに対応します（5. 操作とランプ）。今の位置は背が高く点灯し、同じページのほかの段は少し明るく表示されます。</p>
+<p>EFFECTS の 1 段目では、ページ名が KEY EFFECTS になります。HIT と LFO では、HIT 2 や LFO 3 のように、ページ名に段の番号が付きます。SOURCE は SOURCE A か SOURCE B になります。</p>
+<p>ステップを押さえている間は、そのステップがロックした値が明るく表示され、ノブの値（元の値）からのずれが +5 や −20 のように出ます（8. ステップとヒット）。名前で選ぶものは、ずれではなく名前が出ます。</p>
+<p>ノブのバーはそのステップでの値で、ずれのあるノブには、元の値の位置に細い灰色の目盛りが付きます。ロックしていない値は暗く表示され、元の値を示します。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-step.png" alt="ステップを押さえた状態。ヘッダーは枠つきの 11、A の SOLID、WAVE と短くなった B の名前、SCENE と 1〜8 で、FEEDBACK −20 が明るく、FEEDBACK のバーは塗られた部分より右に、元の値を示す細い目盛りがある。SPEED 64、ZOOM 8、MIX 0 は暗い" loading="lazy"><figcaption>ステップを押さえると、そのステップのロックが出る</figcaption></figure></div>
+<h3 id="h1">起動のとき</h3>
+<p>電源を入れると、短いオープニングが流れます。起動したシーンの映像とその下の RASTERBLOOM の名前が大きなブロックで現れ、だんだん細かくなってくっきりします。</p>
+<p>白鍵は 1 本ずつ点灯します。最後は、くっきりした名前とその下のファームウェアのバージョンが、少しのあいだ止まって表示されます。ボタンや鍵を押すか、MASTER 以外のノブを回すとすぐに終わり、その操作はいつもどおりに効きます。</p>
+<p>オープニングが終わると、シーケンサーが走り始めます。止めるときは PLAY を長押しします（8. ステップとヒット）。</p>
+<p>オープニングは FM-1 の画面だけに出て、USB カメラの映像には出ません。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-start.png" alt="起動のオープニングの途中。映像は大きなブロックになり、その下に名前が色のついたブロックの列として現れている" loading="lazy"><figcaption>オープニングの途中</figcaption></figure></div>
+<hr>
+<h2 id="s5"><span class="num">5</span>操作とランプ</h2>
+<div class="figs"><figure class="wide"><img src="../img/panel.svg" alt="FM-1 のパネルの各部分に 1 から 12 の番号。1 MASTER、2 SELECT、3 PRESETS、4 ALGORITHM、5 OCT− と OCT+、6 画面、7 K1〜K4、8 ページのボタン（FX、SEL、ENV、LFO、EDIT、GLO、HOME、ARP、SEQ、REC。色つき）、9 SAVE、10 PLAY、11 黒鍵、12 白鍵" loading="lazy"><figcaption>パネル。色つきのボタンはページへの近道</figcaption></figure></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 操作とランプ (番号, 操作子, 働き)"><table><thead><tr><th>番号</th><th>操作子</th><th>働き</th></tr></thead><tbody><tr><td>1</td><td>MASTER</td><td>映像の明るさ。SETTINGS で OFF にできる（11. 設定）</td></tr><tr><td>2</td><td>SELECT</td><td>すべてのページと段を順に巡る。SEL ボタンとは別のノブ</td></tr><tr><td>3</td><td>PRESETS</td><td>シーンを選ぶ（1〜8）。保存済みのシーンは次の最初のステップで、空のシーンは回し終えると切り替わる（10. シーン、成長、AUTO）</td></tr><tr><td>4</td><td>ALGORITHM</td><td>どのページからでも、つかんでいるレイヤー（A か B）の映像ソースを変える</td></tr><tr><td>5</td><td>OCT−</td><td>拍に合わせて叩くとテンポになる。押さえたまま SELECT を回すと、テンポを 0.1 BPM ずつ合わせられる。MIDI クロックに従っている間は効かない（8. ステップとヒット）</td></tr><tr><td>5</td><td>OCT+</td><td>つかむレイヤーを A と B で切り替える（下の「レイヤー A と B」）</td></tr><tr><td>7</td><td>K1〜K4</td><td>画面下の 4 つの値を回して変える。ゆっくり回すと 1 クリックで 1 ずつ、速く回すほど大きく動く（1 クリックで最大 8）。名前で選ぶものと、HUE のように範囲の小さい値は、いつも 1 ずつ。選択肢の少ないソースのノブも同じ（6. 映像のソース）</td></tr><tr><td>8</td><td>HOME</td><td>よく使う SPEED、ZOOM、FEEDBACK、MIX。押したまま白鍵を押すと、そのステップのロックを消す（8. ステップとヒット）</td></tr><tr><td>8</td><td>SEL</td><td>SOURCE ページ。各レイヤーのソースの 4 つのノブ（SOURCE A と SOURCE B の 2 段）。つかんでいるレイヤーの段が開き、もう一度押すと切り替わる。長押しでソースの一覧（6. 映像のソース）</td></tr><tr><td>8</td><td>REC</td><td>LAYER ページ。レイヤー B の組み合わせ方（電源を入れるときの使い方は 12. 困ったとき）</td></tr><tr><td>8</td><td>FX</td><td>EFFECTS ページ（3 段。1 段目は黒鍵のかかり方を決める KEY EFFECTS）。押さえたまま黒鍵を押すと、そのエフェクトがかけっぱなしになる（7. エフェクトと色）</td></tr><tr><td>8</td><td>EDIT</td><td>COLOUR ページ（2 段）</td></tr><tr><td>8</td><td>ENV</td><td>HIT ページ（3 段）。ステップで映像がどう反応するか（8. ステップとヒット）</td></tr><tr><td>8</td><td>SEQ</td><td>SEQUENCE ページ</td></tr><tr><td>8</td><td>LFO</td><td>LFO ページ（3 段）</td></tr><tr><td>8</td><td>ARP</td><td>GROWTH ページ（2 段）。ひとりでに変わるもの（成長と AUTO）。このページで長押しすると成長を戻す</td></tr><tr><td>8</td><td>GLO</td><td>SETTINGS</td></tr><tr><td>9</td><td>SAVE</td><td>押すとシーンを保存</td></tr><tr><td>10</td><td>PLAY</td><td>シーケンサーを最初のステップに戻す。待っているシーンもこのとき切り替わる。長押しで停止し、もう一度押すと最初のステップから再生。MIDI クロックの頭合わせにも使う（8. ステップとヒット）</td></tr><tr><td>11</td><td>黒鍵</td><td>押さえている間かかるエフェクト。FX と組み合わせるとかけっぱなしにできる</td></tr><tr><td>12</td><td>白鍵</td><td>左から順に 16 ステップ</td></tr></tbody></table></div>
+<p>SELECT は、HOME、SOURCE A/B、LAYER、EFFECTS 1/2/3、COLOUR 1/2、HIT 1/2/3、SEQUENCE、LFO 1/2/3、GROWTH 1/2、SETTINGS の順にページを巡ります。A/B や 1/2、1/2/3 は、そのページの段を続けて通るという意味です。両端で止まるので、左にいっぱい回せばいつでも HOME に戻れます。</p>
+<p>ページのボタンは、この道の途中へ直接飛ぶための近道です。段が 2 つ以上あるページでは、そのボタンをもう一度押すと次の段に移り、最後の段の次は 1 段目に戻ります。SEL だけは、最初につかんでいるレイヤーの段が開きます。</p>
+<h3 id="a-b">レイヤー A と B</h3>
+<p>映像は 2 枚のレイヤーで作れます。A はメインのソース、B はそれと組み合わせる 2 つ目のソースです（6. 映像のソースの「レイヤー B」）。いつもどちらか一方を「つかんで」いて、OCT+ を押すと切り替わります。</p>
+<p>ALGORITHM はつかんでいるレイヤーに働き、SOURCE ページには SOURCE A と SOURCE B のレイヤーごとの段があります。ヘッダーではつかんでいるレイヤーの文字がオレンジになり、B をつかんでいる間は OCT+ が点灯します。</p>
+<p>起動したときは A をつかんでいます。SOURCE の 2 つの段はレイヤーと結び付いているので、SEL や SELECT でどちらかの段に移ると、そのレイヤーをつかみます。ほかのページやシーンを切り替えても、つかんでいるレイヤーは変わりません。</p>
+<h3 id="h2">演奏中の手の役割</h3>
+<p>演奏中に見るのは、FM-1 よりもプロジェクターの映像です。白鍵、左手の操作子、黒鍵はどのページでも同じように働き、右手は HOME のノブに置きます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 演奏中の手の役割 (操作する場所, 受け持ち, すること)"><table><thead><tr><th>操作する場所</th><th>受け持ち</th><th>すること</th></tr></thead><tbody><tr><td>白鍵</td><td>拍</td><td>パターンがステップごとに映像を動かす。ステップを押さえてノブを回すとロック、HOME を押したまま押すとロックを消す（8. ステップとヒット）</td></tr><tr><td>左手: PRESETS、ALGORITHM、OCT−、OCT+、MASTER、SELECT</td><td>小節とフレーズ</td><td>次のシーンを選ぶ。テンポを叩く・合わせる、つかむレイヤーを決めてソースを選ぶ、明るさを変える・暗転する、ページを巡る</td></tr><tr><td>PLAY</td><td>最初のステップ</td><td>最初のステップに戻して、パターンを音楽に合わせる。待っているシーンはすぐに切り替わる。長押しで停止</td></tr><tr><td>右手: HOME の K1〜K4（SPEED、ZOOM、FEEDBACK、MIX）</td><td>何小節にもわたる流れ</td><td>数小節かけて動かす。ロックしたステップも一緒に動く（8. ステップとヒット）</td></tr><tr><td>黒鍵</td><td>一瞬</td><td>押さえている間のエフェクト。FX でかけっぱなしにもできる（7. エフェクトと色）</td></tr></tbody></table></div>
+<p>ほかのページにいるときは、HOME を押すか、SELECT を左にいっぱい回すと HOME に戻ります。</p>
+<h3 id="h3">ページとノブの一覧</h3>
+<p>SELECT で巡る順に並べています。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: ページとノブの一覧 (ページ（ボタン）, 段, K1, K2, K3, K4)"><table><thead><tr><th>ページ（ボタン）</th><th>段</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th></tr></thead><tbody><tr><td>HOME（HOME）</td><td>1</td><td>SPEED</td><td>ZOOM</td><td>FEEDBACK</td><td>MIX</td></tr><tr><td>SOURCE（SEL）</td><td>1（SOURCE A）</td><td>ソースごと</td><td>ソースごと</td><td>ソースごと</td><td>ソースごと</td></tr><tr><td>SOURCE（SEL）</td><td>2（SOURCE B）</td><td>ソースごと</td><td>ソースごと</td><td>ソースごと</td><td>ソースごと</td></tr><tr><td>LAYER（REC）</td><td>1</td><td>MIX</td><td>BLEND</td><td>FLOOR</td><td>ANGLE、SPREAD、BAND</td></tr><tr><td>EFFECTS（FX）</td><td>1（KEY EFFECTS）</td><td>表示中の黒鍵の設定</td><td>–</td><td>–</td><td>–</td></tr><tr><td>EFFECTS（FX）</td><td>2</td><td>FEEDBACK</td><td>ZOOM</td><td>ROTATE</td><td>TRAIL HUE</td></tr><tr><td>EFFECTS（FX）</td><td>3</td><td>RIPPLE</td><td>TILE</td><td>EDGE</td><td>POLAR</td></tr><tr><td>COLOUR（EDIT）</td><td>1</td><td>PALETTE</td><td>HUE</td><td>CYCLE</td><td>LIGHT</td></tr><tr><td>COLOUR（EDIT）</td><td>2</td><td>B PALETTE</td><td>B HUE</td><td>–</td><td>–</td></tr><tr><td>HIT（ENV）</td><td>1（HIT 1）</td><td>TARGET</td><td>DECAY</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>HIT（ENV）</td><td>2（HIT 2）</td><td>TARGET</td><td>DECAY</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>HIT（ENV）</td><td>3（HIT 3）</td><td>TARGET</td><td>DECAY</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>SEQUENCE（SEQ）</td><td>1</td><td>TEMPO</td><td>LENGTH</td><td>SWING</td><td>RATE</td></tr><tr><td>LFO（LFO）</td><td>1（LFO 1）</td><td>TARGET</td><td>RATE</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>LFO（LFO）</td><td>2（LFO 2）</td><td>TARGET</td><td>RATE</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>LFO（LFO）</td><td>3（LFO 3）</td><td>TARGET</td><td>RATE</td><td>SHAPE</td><td>DEPTH</td></tr><tr><td>GROWTH（ARP）</td><td>1</td><td>CHANCE</td><td>EVOLVE</td><td>EVERY</td><td>RETURN</td></tr><tr><td>GROWTH（ARP）</td><td>2</td><td>AUTO</td><td>ORDER</td><td>–</td><td>GROW</td></tr><tr><td>SETTINGS（GLO）</td><td>1</td><td>FPS</td><td>LOAD</td><td>RESET</td><td>MASTER</td></tr></tbody></table></div>
+<p>SOURCE のノブは、ソースごとに名前と働きが変わります（6. 映像のソース）。SOURCE A は A のソースの、SOURCE B は B のソースのノブです。白鍵を押さえている間に変わる操作は、8. ステップとヒットの表にまとめています。</p>
+<h3 id="h4">ランプ</h3>
+<div class="table" tabindex="0" role="region" aria-label="Table: ランプ (ランプ, 意味)"><table><thead><tr><th>ランプ</th><th>意味</th></tr></thead><tbody><tr><td>ページのボタン</td><td>どうやって移っても、今のページのボタンが点灯。ほかのボタンは薄く光る</td></tr><tr><td>OCT+</td><td>B をつかんでいる間は点灯</td></tr><tr><td>PLAY</td><td>パターンが最初のステップにある間だけ緑（1 周に 1 回）。停止中は点灯しない</td></tr><tr><td>OCT−</td><td>再生中、拍ごとに点滅</td></tr><tr><td>白鍵</td><td>点灯はオン、薄い光はオフ、中くらいはオフだがロックあり</td></tr><tr><td>ノブを回した直後の白鍵</td><td>ステップを押さえずに回すと約 1 秒間、そのノブの値をロックしているステップだけが点灯し、ほかは薄く光る。ノブと一緒に動くステップが分かる。そのあとは元の表示に戻る</td></tr><tr><td>再生中のステップ</td><td>点灯している鍵は消え、ほかの鍵は点灯する</td></tr><tr><td>黒鍵</td><td>薄く光り、エフェクトがかかっている間（押さえている、またはかけっぱなし）は点灯</td></tr></tbody></table></div>
+<p>パターンの LENGTH より先の白鍵は消灯したままです（8. ステップとヒット）。</p>
+<hr>
+<h2 id="s6"><span class="num">6</span>映像のソース</h2>
+<p>ALGORITHM を回して、つかんでいるレイヤーのソースを選びます（OCT+ を押していなければ A。5. 操作とランプ）。4 つのノブの値はソースごとに記憶され、SOURCE ページ（SEL）で操作します。回すと、下の表の並び（空間、模様、立体、図形の順）でソースが変わり、端を過ぎると反対の端に戻ります。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-source.png" alt="SOURCE ページ。濃紺の空の下に赤や黄色の丘が広がり、ヘッダーは A TERRAIN、SOURCE A の下のノブは SPEED 50、HEIGHT 94、TURN 80、HAZE 40" loading="lazy"><figcaption>TERRAIN の SOURCE ページ</figcaption></figure></div>
+<p>SOURCE にはレイヤーごとの段があり、SOURCE A には A のソースの、SOURCE B には B のソースのノブが並びます。SEL を押すと、つかんでいるレイヤーの段が開きます。絵を見てソースを選びたいときは、SEL を長押しします（下の「ソースの一覧」）。</p>
+<p>HOME の SPEED は、ソースの K1 とは別のものです。レイヤー B も含めてソース全体の動きを速くしたり遅くしたりし、64 が標準で、0 にすると動きが止まります。</p>
+<p>ソースのノブには、数や形を選ぶもののように、選択肢が少ないものがあります。これらはステップを押さえているときも 1 クリックで 1 つずつ動き、画面には数か名前が出ます。押さえたステップでは、数のロックは +1 のように、いくつ離れているかで出ます（8. ステップとヒットを参照）。</p>
+<p>ソースは、見た目によって 4 つの種類に分けられます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 映像のソース (種類, どんな映像か, ソース)"><table><thead><tr><th>種類</th><th>どんな映像か</th><th>ソース</th></tr></thead><tbody><tr><td>空間</td><td>奥行きのある景色の中を進んでいく</td><td>TUNNEL、TERRAIN、GRID、GATES、CITY、STARS、ROAD、SEA、PILLARS、SLABS、RIBBON、DEBRIS</td></tr><tr><td>模様</td><td>奥行きのない平らな模様が、画面全体を流れる</td><td>PLASMA、WAVES、TILES、CONTOUR、CELLS、CHECKER、DOTS、RASTER</td></tr><tr><td>立体</td><td>黒い背景の上で、形が回る</td><td>SOLID、SHARDS、CRYSTAL、WIRE、KNOT、BLOB、CUBES、HELIX</td></tr><tr><td>図形</td><td>黒い背景の上で、平らな図形や線が動く</td><td>BARS、SCOPE、PULSE、LASER、SPIRAL、MANDALA、BLOCKS、CONFETTI</td></tr></tbody></table></div>
+<p>立体と図形のソース、GATES、STARS、SLABS、RIBBON、DEBRIS、CONTOUR、DOTS、RASTER は背景が黒です。CITY、ROAD、SEA は空が、PILLARS は柱の奥が、CHECKER はマスの半分が黒くなっています。これらをレイヤー B に使うと、多くの重ね方で黒いところに A が見えます（下の「レイヤー B」）。</p>
+<h3 id="h5">空間</h3>
+<div class="figs"><figure class="shot"><img src="../img/src-tunnel.png" alt="中心へ吸い込まれていく放射状のトンネル。ピンク、黄緑、水色、紫の区画が並ぶ" loading="lazy"><figcaption>TUNNEL</figcaption></figure><figure class="shot"><img src="../img/src-terrain.png" alt="濃紺の空の下に朱色の丘が続き、手前は白っぽい斜面" loading="lazy"><figcaption>TERRAIN</figcaption></figure><figure class="shot"><img src="../img/src-grid.png" alt="暗い背景に、色とりどりの線でできた床と天井が奥へ続く" loading="lazy"><figcaption>GRID</figcaption></figure><figure class="shot"><img src="../img/src-gates.png" alt="黒い背景に、朱色や緑の四角い枠が奥へ重なって続く" loading="lazy"><figcaption>GATES</figcaption></figure><figure class="shot"><img src="../img/src-city.png" alt="黒い空の下、大通りの両側に青や橙や緑のビルが並び、窓に明かりがともる" loading="lazy"><figcaption>CITY</figcaption></figure><figure class="shot"><img src="../img/src-stars.png" alt="黒い背景に、色とりどりの光の筋が中心から外へ伸びる" loading="lazy"><figcaption>STARS</figcaption></figure><figure class="shot"><img src="../img/src-road.png" alt="黒い空の下、黄色い車線と淡い色の縁石のある道が地平線へ伸びる" loading="lazy"><figcaption>ROAD</figcaption></figure><figure class="shot"><img src="../img/src-sea.png" alt="黒い空に白い月が浮かび、下の暗い海に小さな光がきらめく" loading="lazy"><figcaption>SEA</figcaption></figure><figure class="shot"><img src="../img/src-pillars.png" alt="緑の床の通路に、太さの違う青緑や青や黄土色の高い柱が並び、奥の暗がりへ続く" loading="lazy"><figcaption>PILLARS</figcaption></figure><figure class="shot"><img src="../img/src-slabs.png" alt="黒い背景に、水色、ピンク、朱色、茶色の平たい板がさまざまな高さに浮かぶ" loading="lazy"><figcaption>SLABS</figcaption></figure><figure class="shot"><img src="../img/src-ribbon.png" alt="ねじれたピンク、青、灰紫の帯が、画面の端から黒い奥へうねって伸びる" loading="lazy"><figcaption>RIBBON</figcaption></figure><figure class="shot"><img src="../img/src-debris.png" alt="黒い背景に、色とりどりの立方体や尖った立体が回りながら漂う" loading="lazy"><figcaption>DEBRIS</figcaption></figure></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 空間 (ソース, ノブ（K1〜K4）, 映像とノブの働き)"><table><thead><tr><th>ソース</th><th>ノブ（K1〜K4）</th><th>映像とノブの働き</th></tr></thead><tbody><tr><td>TUNNEL</td><td>SPEED・TWIST・DENSITY・PATTERN</td><td>流れていくトンネル。TWIST で左右に回り（64 で静止）、DENSITY で模様の繰り返しの数（1〜4）が決まり、PATTERN は市松、輪、放射、織り目の順に変わる</td></tr><tr><td>TERRAIN</td><td>SPEED・HEIGHT・TURN・HAZE</td><td>丘の上を飛ぶ眺め。HEIGHT で丘が高くなり、TURN で向きを変え（64 で直進）、HAZE で遠くがかすむ</td></tr><tr><td>GRID</td><td>SPEED・TURN・DENSITY・HEIGHT</td><td>格子の床と天井。TURN で回り（64 で静止）、DENSITY で線が密になり、HEIGHT で床と天井が離れる</td></tr><tr><td>GATES</td><td>SPEED・TWIST・GAP・FORM</td><td>枠が次々に手前へ流れてくる通路。枠のあいだは黒い。TWIST で枠が回り（64 で静止）、GAP で枠の間隔が開き、FORM で枠の形が三角、四角、六角、八角の順に変わる</td></tr><tr><td>CITY</td><td>SPEED・HEIGHT・TURN・DENSITY</td><td>夜の街の大通りを低く飛ぶ眺め。両側のビルには明かりのついた窓が並ぶ。HEIGHT でビルが高くなり、TURN で見る向きを変え（64 で正面）、DENSITY で区画を埋めるビルが増える</td></tr><tr><td>STARS</td><td>SPEED・TWIST・COUNT・STREAK</td><td>中心からこちらへ流れてくる星。背景は黒い。TWIST で流れが渦を巻いて回り（64 で静止）、COUNT で星が増え、STREAK で尾が長くなる</td></tr><tr><td>ROAD</td><td>SPEED・CURVE・WIDTH・LANES</td><td>夜の道を地平線へ向かって低く走る眺め。車線の破線と端の実線、しまの縁石、地面の帯が流れ、空は黒い。CURVE で曲がりが大きくなり（0 で直線）、WIDTH で道が広くなり、LANES で車線の数が決まる（1〜4 本）</td></tr><tr><td>SEA</td><td>SPEED・SCALE・GLOW・HEIGHT</td><td>月の出た夜の海。波が月の光を受けて、きらめく道ができる。空は黒い。SCALE で波が細かくなり、GLOW で光の道が広く明るくなり、HEIGHT で海を見下ろす高さが上がる</td></tr><tr><td>PILLARS</td><td>SPEED・GAP・HEIGHT・SWAY</td><td>しま模様の床に、太さも奥行きもそれぞれ違う角柱が並ぶ通路を、暗い奥へ進む。GAP で柱の間隔が開き、HEIGHT で柱が高くなり（低いと見下ろすブロック、高いと画面の外まで伸びる柱）、SWAY で通路がうねる（0 でまっすぐ）</td></tr><tr><td>SLABS</td><td>SPEED・SIZE・SPREAD・WAVE</td><td>暗がりに浮かぶ板のあいだを、少し見下ろしながら飛ぶ。SIZE で板が大きくなり、SPREAD で上下に散らばり（0 では下に床のように並ぶ）、WAVE で上下の揺れが大きくなる（0 で揺れない）</td></tr><tr><td>RIBBON</td><td>SPEED・TWIST・WIDTH・COUNT</td><td>暗い奥へうねって伸びる帯が、こちらへ流れてくる。帯は表と裏で色が違う。TWIST で左右にねじれ（64 で平ら）、WIDTH で幅が広がり、COUNT で本数が決まる（1〜4 本）</td></tr><tr><td>DEBRIS</td><td>SPEED・COUNT・SIZE・FORM</td><td>回る立体の群れが、こちらへ来ては通り過ぎる。背景は黒く、群れ全体もゆっくり回る。COUNT で数が決まり（8〜64 個）、SIZE で大きくなり、FORM で四面体、立方体、八面体、3 種の混ざり、の順に変わる</td></tr></tbody></table></div>
+<h3 id="h6">模様</h3>
+<div class="figs"><figure class="shot"><img src="../img/src-plasma.png" alt="黒地の上で、水色・ピンク・黄の輪郭をもつ斑点がうねる" loading="lazy"><figcaption>PLASMA</figcaption></figure><figure class="shot"><img src="../img/src-waves.png" alt="波打つ縞が並び、縁に虹色がにじむ" loading="lazy"><figcaption>WAVES</figcaption></figure><figure class="shot"><img src="../img/src-tiles.png" alt="黒い地に六角形のタイルが並び、いくつかは裏返る途中で細く見える" loading="lazy"><figcaption>TILES</figcaption></figure><figure class="shot"><img src="../img/src-contour.png" alt="黒い背景に、色とりどりの細い線が地図の等高線のようにうねる" loading="lazy"><figcaption>CONTOUR</figcaption></figure><figure class="shot"><img src="../img/src-cells.png" alt="中ほどが明るい色とりどりの角ばったセルが、黒いすき間をはさんで敷き詰められている" loading="lazy"><figcaption>CELLS</figcaption></figure><figure class="shot"><img src="../img/src-checker.png" alt="黒いマスと、紫、水色、朱色、白、緑のマスが傾いた市松に並ぶ" loading="lazy"><figcaption>CHECKER</figcaption></figure><figure class="shot"><img src="../img/src-dots.png" alt="黒い背景に、大きさの違う色とりどりの点が並ぶ" loading="lazy"><figcaption>DOTS</figcaption></figure><figure class="shot"><img src="../img/src-raster.png" alt="黒い背景を、中ほどが明るい紫、緑、朱色の波打つ光の帯が横切る" loading="lazy"><figcaption>RASTER</figcaption></figure></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 模様 (ソース, ノブ（K1〜K4）, 映像とノブの働き)"><table><thead><tr><th>ソース</th><th>ノブ（K1〜K4）</th><th>映像とノブの働き</th></tr></thead><tbody><tr><td>PLASMA</td><td>SPEED・SCALE・WARP・BANDS</td><td>うねる色の波。SCALE で模様が細かくなり、WARP でゆがみ、BANDS で縞が増える</td></tr><tr><td>WAVES</td><td>SPEED・ACROSS・DOWN・BEND</td><td>交差する 2 つの波が作る色の帯。帯の縁には色がにじむ。ACROSS と DOWN でそれぞれの向きに入る波の数が決まり、BEND で帯が揺れる</td></tr><tr><td>TILES</td><td>SPEED・SCALE・FLIP・FORM</td><td>敷き詰めたタイルが、流れる波に合わせて裏返る。裏は別の色。SCALE でタイルが細かくなり、FLIP で裏返る深さが増え（0 で平らなまま）、FORM で三角、四角、六角の順に変わる</td></tr><tr><td>CONTOUR</td><td>SPEED・SCALE・LINES・WIDTH</td><td>黒い背景に引いた色の細い線。ゆっくり動く波の高さを、地図の等高線のようになぞる。SCALE で波が細かくなり、LINES で線が増え（3〜18）、WIDTH で線が太くなる。高い線ほど明るいので、レイヤー A に置いて KEY で重ねると、FLOOR を上げたとき低い線から消える（下の「レイヤー B」）</td></tr><tr><td>CELLS</td><td>SPEED・SIZE・GAP・SCATTER</td><td>画面いっぱいのセル（仕切られた小さな区画）が、小さく回りながら流れる。セルごとに色が違い、中ほどが明るく、縁にいくほど暗い。SIZE でセルが大きくなり、GAP でセルどうしの境目の黒いすき間が広がり（0 でなくなる）、SCATTER で形が不ぞろいになる（0 では縦横に並び、四角に近い）</td></tr><tr><td>CHECKER</td><td>SPEED・SCALE・TURN・WARP</td><td>流れながら回る市松模様。マスはふくらんだり縮んだりし、色のマスは中ほどが明るく、ほかは黒い。SCALE でマスが細かくなり、TURN で左右に回り（64 で静止）、WARP で波打つようにゆがむ（0 で平ら）</td></tr><tr><td>DOTS</td><td>SPEED・SCALE・WAVE・FORM</td><td>黒い背景に、印刷の網点のような点が並び、ゆっくり流れる波に合わせて大きさが変わる。SCALE で点が小さく多くなり、WAVE で大きさの差が広がり（0 で全部同じ）、FORM で丸、四角、ひし形、線の順に変わる</td></tr><tr><td>RASTER</td><td>SPEED・COUNT・WIDTH・BEND</td><td>黒い背景を横切る光の帯が、回る筒の周りに並んでいるように上下する。帯ごとに色が違い、中ほどが明るく、縁にいくほど消えていく。手前の帯ほど太く明るく、奥の帯の上を通る。COUNT で本数が決まり（1〜12 本）、WIDTH で帯が太くなり、BEND で帯が波打つ（0 でまっすぐ）。レイヤー A に置いて KEY で重ねると、FLOOR を上げたとき帯が明るい芯だけに細くなる（下の「レイヤー B」）</td></tr></tbody></table></div>
+<h3 id="h7">立体</h3>
+<div class="figs"><figure class="shot"><img src="../img/src-solid.png" alt="黒い背景に浮かぶ、色とりどりの平らな面でできたリング" loading="lazy"><figcaption>SOLID</figcaption></figure><figure class="shot"><img src="../img/src-shards.png" alt="黒い背景に、色とりどりの細い三角の破片が集まって浮かぶ" loading="lazy"><figcaption>SHARDS</figcaption></figure><figure class="shot"><img src="../img/src-crystal.png" alt="黒い背景に浮かぶ、色とりどりの面でできた立体" loading="lazy"><figcaption>CRYSTAL</figcaption></figure><figure class="shot"><img src="../img/src-wire.png" alt="黒い背景に、白、緑、紫の線でできた立体が入れ子になって浮かぶ" loading="lazy"><figcaption>WIRE</figcaption></figure><figure class="shot"><img src="../img/src-knot.png" alt="黒い背景に浮かぶ、色とりどりの結び目になった管" loading="lazy"><figcaption>KNOT</figcaption></figure><figure class="shot"><img src="../img/src-blob.png" alt="黒い背景に浮かぶ、青、紫、緑の面でできたでこぼこの球" loading="lazy"><figcaption>BLOB</figcaption></figure><figure class="shot"><img src="../img/src-cubes.png" alt="黒い背景に、色とりどりの小さな立方体がすき間をあけて集まる" loading="lazy"><figcaption>CUBES</figcaption></figure><figure class="shot"><img src="../img/src-helix.png" alt="黒い背景を横切る朱色と薄緑の 2 本のらせんが、横木でつながる" loading="lazy"><figcaption>HELIX</figcaption></figure></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 立体 (ソース, ノブ（K1〜K4）, 映像とノブの働き)"><table><thead><tr><th>ソース</th><th>ノブ（K1〜K4）</th><th>映像とノブの働き</th></tr></thead><tbody><tr><td>SOLID</td><td>SPIN・SIZE・WOBBLE・TILT</td><td>黒い背景で回るリング。残像がよく映える。SIZE で大きく、WOBBLE で波打ち、TILT は 64 から左右に回すと回転が加わる</td></tr><tr><td>SHARDS</td><td>SPEED・SPREAD・COUNT・SIZE</td><td>回る破片の群れ。SPREAD で散らばり（0 でひとつの塊）、COUNT で数が増え、SIZE で破片が大きくなる</td></tr><tr><td>CRYSTAL</td><td>SPIN・SIZE・SPIKE・FORM</td><td>回る正多面体。SIZE で大きくなり、SPIKE で各面が尖って突き出て星の形になり、FORM で面の数が 4、6、8、12、20 の順に変わる</td></tr><tr><td>WIRE</td><td>SPIN・SIZE・COPIES・FORM</td><td>線だけでできた立体が入れ子になり、それぞれ別の向きに回る。SIZE で大きくなり、COPIES で数が決まり（1〜6 個）、FORM で面の数が 4、6、8、12、20 の順に変わる</td></tr><tr><td>KNOT</td><td>SPIN・SIZE・THICK・FORM</td><td>結び目になった管が回り、管に沿って色が並ぶ。SIZE で大きくなり、THICK で管が太くなり、FORM で 4 種類の結び目が切り替わる</td></tr><tr><td>BLOB</td><td>SPIN・SIZE・BUMPS・LOBES</td><td>回るやわらかい球。表面がゆっくり波打って、ふくらんだりへこんだりする。SIZE で大きくなり、BUMPS でふくらみが大きくなり（0 でなめらかな球）、LOBES でふくらみの数が増える</td></tr><tr><td>CUBES</td><td>SPIN・SIZE・COUNT・BREATH</td><td>立方体の集まりがひとかたまりで回る。SIZE で大きくなり、COUNT で 1 辺の数が 2、3、4 に変わり（8、27、64 個）、BREATH で波が伝わって 1 つずつ大きくなったり小さくなったりし、全体が開いて閉じる（0 で動かず、すき間があいたまま）</td></tr><tr><td>HELIX</td><td>SPIN・SIZE・TURNS・STRANDS</td><td>画面を横切る軸に巻きついた線が回り、軸もゆれる。2 本か 4 本のときは、組になる線のあいだに横木が渡る。SIZE で太く広がり、TURNS で巻きの数が増え、STRANDS で線の数が決まる（1〜4 本）</td></tr></tbody></table></div>
+<h3 id="h8">図形</h3>
+<div class="figs"><figure class="shot"><img src="../img/src-bars.png" alt="黒い背景に、高さの違う色とりどりの縦の棒が並び、先端に淡い色の印がつく" loading="lazy"><figcaption>BARS</figcaption></figure><figure class="shot"><img src="../img/src-scope.png" alt="黒い背景に、大きな輪を描いて交差する色とりどりの細い線" loading="lazy"><figcaption>SCOPE</figcaption></figure><figure class="shot"><img src="../img/src-pulse.png" alt="黒い背景に、橙、灰紫、深い青緑の輪が入れ子に広がる" loading="lazy"><figcaption>PULSE</figcaption></figure><figure class="shot"><img src="../img/src-laser.png" alt="黒い背景に、白、紫、緑、青、橙の細い光線が下から扇形に伸びる" loading="lazy"><figcaption>LASER</figcaption></figure><figure class="shot"><img src="../img/src-spiral.png" alt="黒い背景に、色とりどりの渦巻きの腕が中心から外へ広がる" loading="lazy"><figcaption>SPIRAL</figcaption></figure><figure class="shot"><img src="../img/src-mandala.png" alt="黒い背景に、青、水色、黄、白の花びらの輪が明るい中心を囲む" loading="lazy"><figcaption>MANDALA</figcaption></figure><figure class="shot"><img src="../img/src-blocks.png" alt="黒い背景に、色とりどりの四角いブロックがところどころ灯る" loading="lazy"><figcaption>BLOCKS</figcaption></figure><figure class="shot"><img src="../img/src-confetti.png" alt="黒い背景に、色とりどりの小さな紙片が散らばって舞う" loading="lazy"><figcaption>CONFETTI</figcaption></figure></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 図形 (ソース, ノブ（K1〜K4）, 映像とノブの働き)"><table><thead><tr><th>ソース</th><th>ノブ（K1〜K4）</th><th>映像とノブの働き</th></tr></thead><tbody><tr><td>BARS</td><td>SPEED・GAP・COUNT・FORM</td><td>黒い背景で、音量メーターのように伸び縮みする棒。先端は明るい。GAP で棒のあいだの黒が広がり、COUNT で本数が決まり（4〜32 本）、FORM で下から伸びる、中央から上下に伸びる、中央から左右に伸びる横向き、積み重ねたブロック、の順に変わる</td></tr><tr><td>SCOPE</td><td>SPEED・RATIO・WIDTH・FORM</td><td>黒い背景に、オシロスコープのような明るい線が、形を変え続ける図形を描いてゆっくり回る。RATIO で 8 段階に輪が増え、WIDTH で線が太くなり、FORM で交差する 2 つの波、花びらを並べた形、小さな輪を重ねる曲線、横に走る波の順に変わる</td></tr><tr><td>PULSE</td><td>SPEED・WIDTH・GAP・FORM</td><td>黒い背景で、中央に次々と生まれる輪郭が、ひとつごとに少し向きを変えながら現れ、広がって消えていく。WIDTH で線が太くなり、GAP で間隔が開き、FORM で円、三角、四角、六角の順に変わる</td></tr><tr><td>LASER</td><td>SPEED・SPREAD・COUNT・FORM</td><td>黒い背景を行き来する光線。SPREAD で扇が広がり、COUNT で本数が決まり（1〜16 本）、FORM で下から、下の両隅から交差、中央から回りながら、上と下から、の順に変わる</td></tr><tr><td>SPIRAL</td><td>SPEED・ARMS・WIDTH・CURL</td><td>黒い背景で、中心から巻き出す渦の腕が回る。ARMS で腕の数が決まり（1〜8 本）、WIDTH で腕が円のうち占める幅が広がり、CURL で巻きがきつくなる（0 でまっすぐな放射状）</td></tr><tr><td>MANDALA</td><td>SPIN・SIZE・LAYERS・POINTS</td><td>黒い背景で、明るい中心を花びらの輪が囲み、輪ごとに別の向きに回りながら息づく。SIZE で大きくなり、LAYERS で輪の数（1〜6）、POINTS で 1 つの輪の花びらの数（3〜12 枚）が決まる</td></tr><tr><td>BLOCKS</td><td>SPEED・SCALE・AMOUNT・FORM</td><td>黒い背景に並ぶブロックが、灯ったり消えたりする。SCALE でブロックが細かくなり、AMOUNT で灯る数が増え（0 でわずか、127 で全部）、FORM でばらばら、横に流れる、中央から広がる輪、列を落ちていく、の順に変わる</td></tr><tr><td>CONFETTI</td><td>SPEED・SIZE・COUNT・FORM</td><td>黒い背景を舞い落ちる紙片。回ったり裏返ったりし、裏は別の色。SIZE で大きくなり、COUNT で枚数が決まり（24〜160 枚）、FORM で四角、三角、細長い帯、3 種の混ざり、の順に変わる</td></tr></tbody></table></div>
+<h3 id="h9">ソースの一覧</h3>
+<p>見た目でソースを選びたいときは、どのページからでも SEL を約 0.7 秒押さえます。FM-1 の画面の映像の場所に、36 個のソースすべてが小さな絵で、1 段に 6 個ずつ、ALGORITHM で変わる順に並びます。コンピューターに送る映像はそのままです。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-list.png" alt="ソースの一覧。ソースの小さな絵が 6 個ずつ並び、GRID にオレンジの枠、WAVES に白い枠が付き、SOURCE A の下に GRID のノブが出ている" loading="lazy"><figcaption>A をつかんで開いたソースの一覧</figcaption></figure></div>
+<p>オレンジの枠はつかんでいるレイヤーのソース、白い枠はもう一方のレイヤーのソースです。A をつかんでいて B が描かれていない（MIX が 0 の）ときは、B の枠は暗くなります。絵は静止画で、A と B で今描いているソースだけが動きます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: ソースの一覧 (操作, 一覧での働き)"><table><thead><tr><th>操作</th><th>一覧での働き</th></tr></thead><tbody><tr><td>ALGORITHM</td><td>いつもどおり、前後のソースを選ぶ</td></tr><tr><td>SELECT</td><td>同じ列のまま上下の段に移る。端まで行くと反対側に回る</td></tr><tr><td>OCT+</td><td>もう一方のレイヤーに切り替える。一覧は開いたまま</td></tr><tr><td>K1〜K4</td><td>SOURCE ページと同じく、ソースのノブを回す</td></tr><tr><td>SEL かページのボタン</td><td>一覧を閉じる</td></tr></tbody></table></div>
+<p>ステップを押さえていると、ALGORITHM と SELECT はそのステップのソースをロックします（8. ステップとヒット）。</p>
+<h3 id="b">レイヤー B</h3>
+<p>レイヤー B は、メインのソースと一緒に描ける 2 つ目の映像ソースです。最初は WAVES が選ばれ、MIX が 0 なので、まだ見えません。HOME の MIX を上げると、どのシーンでも 2 枚目の映像が浮かび上がります。</p>
+<p>ヘッダーの左の B が明るくなり、下に MIX の量を示す灰色の線が出ます（4. 画面）。</p>
+<p>B の映像を変えるには、OCT+ を押して B をつかみます。ALGORITHM で B のソースが変わり、SEL を押すと SOURCE B が開き、B の 4 つのノブが出ます。OCT+ をもう一度押すと A に戻ります。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-grab.png" alt="SOURCE B のページ。ビルの街の後ろに色の波が見え、ヘッダーは A CITY と B PLASMA で B の文字がオレンジ、SOURCE B の下のノブは SPEED 40、SCALE 70、WARP 30、BANDS 3" loading="lazy"><figcaption>SOURCE B に出た PLASMA のノブ</figcaption></figure></div>
+<p>ほかの場所では、B HUE やヒットの TARGET の一覧のように、レイヤー B のものを示す名前は、ヘッダーと同じく B が小さな四角で囲まれます。B のノブの値は A とは別に、ソースごとに記憶されるため、同じソースを 2 枚とも違う設定で使えます。</p>
+<p>A が手前のレイヤー、B はその後ろで、MIX は B をどれだけ出すかを決めます。0 なら A だけが見えます。例外は BLEND の OVER で、B が手前になります。</p>
+<p>2 枚の重ね方は LAYER ページで決めます。REC を押してください。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: レイヤー B (ノブ, 項目, 働き)"><table><thead><tr><th>ノブ</th><th>項目</th><th>働き</th></tr></thead><tbody><tr><td>K1</td><td>MIX</td><td>B をどれだけ出すか。0〜127。HOME の MIX と同じ値</td></tr><tr><td>K2</td><td>BLEND</td><td>重ね方</td></tr><tr><td>K3</td><td>FLOOR</td><td>どこまでの暗さを黒とみなすか。どの重ね方でも同じ</td></tr><tr><td>K4</td><td>ANGLE、SPREAD、BAND</td><td>重ね方ごとの追加の設定。名前と働きは BLEND で変わり、何もない重ね方もある（下の表）</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-layer.png" alt="LAYER ページ。ビルの街の空の部分から色の波がのぞき、ヘッダーは A CITY と B PLASMA で B に下線、ノブは MIX 127、BLEND KEY、FLOOR 2、BAND 0" loading="lazy"><figcaption>KEY で CITY の穴から PLASMA が見えている状態</figcaption></figure></div>
+<p>B の色は COLOUR ページの 2 段目で決めます。B HUE の初期値は 8 で、2 つのレイヤーの色がはっきり分かれます。そこでは B に別のパレットも選べます（7. エフェクトと色）。</p>
+<p>B が描かれていないときは、LAYER ページ、SOURCE B、COLOUR の 2 段目で、ノブの上の線に B MIX 0 と出ます。B をつかんで ALGORITHM を回したときは、ヘッダーにも同じ言葉が出ます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: レイヤー B (BLEND, 見え方, K4)"><table><thead><tr><th>BLEND</th><th>見え方</th><th>K4</th></tr></thead><tbody><tr><td>LIGHTEN</td><td>A と B のうち明るいほうが見える</td><td>–</td></tr><tr><td>ADD</td><td>明るさを足し合わせる</td><td>–</td></tr><tr><td>DIFF</td><td>明るさの差が見える。同じ明るさのところは黒になる</td><td>–</td></tr><tr><td>KEY</td><td>A の暗い部分が穴になる。MIX を上げると穴に B が浮かび、127 では穴に B がそのまま見える</td><td>BAND</td></tr><tr><td>OVER</td><td>B が手前になり、B の暗い部分が A の見える穴になる。MIX を上げると B の残りの部分が A の上に浮かび、127 では、A は穴の部分だけに見える</td><td>BAND</td></tr><tr><td>MASK</td><td>B の暗い部分が A を暗くする</td><td>–</td></tr><tr><td>WARP</td><td>B の明るい部分が A を横に押し、B の色が上下に押す。B そのものは見えない</td><td>ANGLE</td></tr><tr><td>TINT</td><td>B の明るさに応じて、A の色がずれる。B そのものは見えない</td><td>SPREAD</td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: レイヤー B (項目, 範囲（初期値）, 働き)"><table><thead><tr><th>項目</th><th>範囲（初期値）</th><th>働き</th></tr></thead><tbody><tr><td>FLOOR</td><td>0〜15（0）</td><td>どこまでの暗さを黒とみなすか。LIGHTEN、ADD、DIFF では B に働き、上げると B の薄い部分が A を濁らせなくなる。MASK では、上げるほど B の黒とみなす部分が増え、A の暗くなる部分が広がる。KEY では A の、OVER では B の暗い部分をどこまで穴にするかを決め、0 では真っ黒だけが穴になる。WARP と TINT では B に働き、上げると B の暗い部分は A を押したり色をずらしたりしなくなる</td></tr><tr><td>ANGLE</td><td>0〜127（0）</td><td>WARP で押す向きを回す。全範囲で 1 周</td></tr><tr><td>SPREAD</td><td>0〜127（63）</td><td>TINT で A の色をどれだけずらすか。大きいほど遠くまでずれる</td></tr><tr><td>BAND</td><td>0〜15（0）</td><td>KEY と OVER で、B の出る場所を FLOOR の近くのいくつかの段（明るさの段階）に絞り、映像の一部にだけ出す。KEY では A の FLOOR から下へこの数の段が穴になり、OVER では B の FLOOR のすぐ上からこの数の段が A の上に出る。0 は絞らない。BAND を決めて FLOOR を回すと、出る部分が映像の中を移っていく</td></tr></tbody></table></div>
+<p>KEY と MASK を除き、B が黒いところはメインの映像がそのまま残ります。エフェクト、黒鍵、色の設定は、2 つのレイヤーを重ねた映像にかかります。B PALETTE だけは、B の色を決めます（7. エフェクトと色）。</p>
+<p>レイヤー B はステップにロックして、ステップごとに変えられます（8. ステップとヒット）。独自の BLEND を持つステップを押さえている間は、K3 はその重ね方の設定になります。LFO で動かすこともできます（9. LFO）。</p>
+<hr>
+<h2 id="s7"><span class="num">7</span>エフェクトと色</h2>
+<h3 id="h10">エフェクト</h3>
+<p>FX を押すと EFFECTS ページになります。3 段あり、ほかのページから FX を押すと 1 段目が開き、このページでは FX を離すたびに次の段に移ります。FEEDBACK と ZOOM は HOME にもあります。</p>
+<p>1 段目は、黒鍵のかかり方を決める KEY EFFECTS です（このあとの「KEY EFFECTS」）。MIRROR、MOSAIC、GLITCH は黒鍵のエフェクトなので、ほかの段にノブはありません。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: エフェクト (段, パラメーター, 働き)"><table><thead><tr><th>段</th><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>2</td><td>FEEDBACK</td><td>動くものに残像がつく。0 でオフ、大きいほど長い</td></tr><tr><td>2</td><td>ZOOM</td><td>残像が外へ（+）、内へ（−）流れる</td></tr><tr><td>2</td><td>ROTATE</td><td>残像が回る。0 でまっすぐ</td></tr><tr><td>2</td><td>TRAIL HUE</td><td>残像が消えながら色を変える。左右どちらも 20 あたりを超えると効く</td></tr><tr><td>3</td><td>RIPPLE</td><td>映像の行が、ゆっくりした波で横に曲がる。0 でオフ、大きいほど大きく曲がる</td></tr><tr><td>3</td><td>TILE</td><td>映像を縮めて並べる。OFF、2x2、3x3、4x4</td></tr><tr><td>3</td><td>EDGE</td><td>輪郭だけが光る。0 でオフ、大きいほど輪郭だけに近づく</td></tr><tr><td>3</td><td>POLAR</td><td>映像を輪のように丸める。0 でオフ。右に回すと下の端が中心に来て、左に回すと内と外が入れ替わり、上の端が中心、下の端が外側に来る。どちらも右側を下りて、左側は鏡に映した形で上るので、つなぎ目は見えない。大きく回すほど丸まる</td></tr></tbody></table></div>
+<p>ZOOM、ROTATE、TRAIL HUE は残像に効くので、先に FEEDBACK を上げてください。この 3 つの名前と値は、FEEDBACK が低いあいだは暗く、上げるほど明るくなって、64（半分くらい）あたりからはほかと同じ明るさになります。ステップ・LFO・ヒットが FEEDBACK を上げるときは、はじめから明るく出ます（HOME の ZOOM も同じです）。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-effects.png" alt="EFFECTS ページの 3 段目。TILE が 3x3 で、リングと残像が縦横 3 つずつ並び、ヘッダーには SCENE と 1〜8、ノブは RIPPLE 0、TILE 3x3、EDGE 0、POLAR 0" loading="lazy"><figcaption>TILE を 3x3 にした状態</figcaption></figure></div>
+<h3 id="h11">色</h3>
+<p>EDIT を押すと COLOUR ページになります。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 色 (段, パラメーター, 働き)"><table><thead><tr><th>段</th><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>1</td><td>PALETTE</td><td>SPECTRUM、EMBER、ICE、ACID、NEON、DUSK、MOSS、SIGNAL、DUO、MONO</td></tr><tr><td>1</td><td>HUE</td><td>パレットの色を順にずらす</td></tr><tr><td>1</td><td>CYCLE</td><td>色を動かし続ける（左右どちらの向きも可）。0 で止まる</td></tr><tr><td>1</td><td>LIGHT</td><td>高いと明るい部分が早く白くなり、低いと色が濃いまま保たれる</td></tr><tr><td>2</td><td>B PALETTE</td><td>レイヤー B のパレット。SAME（初期値）か、PALETTE と同じ 10 種類</td></tr><tr><td>2</td><td>B HUE</td><td>B の色を、B のパレット上でずらす。0〜15</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-colour.png" alt="COLOUR ページ。うねる模様が赤、橙、黄色に染まり、ノブは PALETTE EMBER、HUE 0、CYCLE 0、LIGHT 38" loading="lazy"><figcaption>PALETTE を EMBER にした状態</figcaption></figure></div>
+<p>EDIT をもう一度押すと 2 段目に移ります。B PALETTE が SAME なら、B は A（メインのソース）と同じパレットを使います。パレットを選ぶと、B は自分の色を持ちます。</p>
+<p>B に A と違うパレットを使っている間は、A はパレットの 16 色のうち 12 色、B は 4 色を使います。A と同じパレットを選んだときは、SAME と同じです。</p>
+<p>B PALETTE が見た目に出るのは、B が描かれていて（MIX が 1 以上）、BLEND が B の色を見せる LIGHTEN、ADD、DIFF、KEY、OVER のときです。MASK、WARP、TINT では映像は A の色なので、B PALETTE は何もしません。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-bpal.png" alt="COLOUR ページの 2 段目。EMBER の PLASMA の上に ICE の WAVES が重なり、ノブは B PALETTE ICE と B HUE 8" loading="lazy"><figcaption>B に ICE のパレットを使った状態</figcaption></figure></div>
+<h3 id="h12">黒鍵</h3>
+<p>黒鍵を押さえるとエフェクトがかかり、離すと戻ります。同時にいくつでも使え、かかっているエフェクトの名前はヘッダーに出ます（4. 画面）。</p>
+<p>鍵を押さえずにかけ続けたいときは、<strong>かけっぱなし</strong>にします。FX を押さえたまま黒鍵を押して離すとかけっぱなしになり、もう一度同じようにすると外れます。かけっぱなしの鍵を単独で押すと、押さえている間だけかかり、離すと外れます。</p>
+<p>かけっぱなしのエフェクトはオレンジで表示されます。シーンを切り替えてもそのまま残りますが、シーンには保存されず、電源を切るとすべて外れます。</p>
+<p>FX を押すと EFFECTS ページになるのは同じです。FX を押さえている間に黒鍵を押した場合は、段は移りません。</p>
+<div class="callout"><p><strong>光の点滅について:</strong> 黒鍵の STROBE と ROLL は映像を速く点滅させます（ROLL は HIT 2 の FLASH も含め、ステップのヒットを細かく繰り返します）。HIT や LFO の TARGET を FLASH にしたときも同じです（8. ステップとヒット）。かけっぱなしにした STROBE や ROLL は、外すまで点滅し続けます。点滅する映像は光過敏性てんかんのある人に影響することがあるので、見る人に知らせ、注意して使ってください。</p></div>
+<p>黒鍵は左から 3 本、2 本、3 本、2 本、1 本のまとまりに並んでいて、まとまりごとに、光と拍、時間、動き、形、GLITCH を受け持ちます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 黒鍵 (黒鍵, エフェクト, 働き)"><table><thead><tr><th>黒鍵</th><th>エフェクト</th><th>働き</th></tr></thead><tbody><tr><td>1 番目（左端）</td><td>BLACK</td><td>映像が消えて黒くなる</td></tr><tr><td>2 番目</td><td>STROBE</td><td>白く点滅する。速さは KEY EFFECTS で決める（初期値は 16 分音符ごと）。RATE によらず、テンポに合わせて点滅</td></tr><tr><td>3 番目</td><td>ROLL</td><td>押したときのステップにとどまり、そのヒットを繰り返す。速さは KEY EFFECTS（初期値 1/32）</td></tr><tr><td>4 番目</td><td>FREEZE</td><td>映像が止まる。色の変化は続く</td></tr><tr><td>5 番目</td><td>REVERSE</td><td>映像の動きが逆向きになる。拍、LFO、色の変化はそのまま</td></tr><tr><td>6 番目</td><td>RUSH</td><td>映像が速く動く。何倍かは KEY EFFECTS（初期値 x4）</td></tr><tr><td>7 番目</td><td>SMEAR</td><td>長い残像が、渦を巻いて内側へ引き込まれる。映像も 2 倍の速さになる。残像の長さと渦の強さは KEY EFFECTS</td></tr><tr><td>8 番目</td><td>SHAKE</td><td>16 分音符ごとに、映像が別の位置へ跳ぶ。跳ぶ幅は KEY EFFECTS</td></tr><tr><td>9 番目</td><td>MIRROR</td><td>ミラー。向きは KEY EFFECTS（初期値 QUAD）</td></tr><tr><td>10 番目</td><td>MOSAIC</td><td>映像をブロックにする。ブロックの大きさは KEY EFFECTS</td></tr><tr><td>11 番目（右端）</td><td>GLITCH</td><td>映像の行が横にずれる。強さは KEY EFFECTS</td></tr></tbody></table></div>
+<p>ROLL がかかっている間、映像は押したときに再生していたステップ（そのロックした値も）のままになり、そのステップのヒット（8. ステップとヒット）が繰り返されます。ヒットは押した瞬間から始まり、ふだんヒットのないステップでも起きます。</p>
+<p>パターンは下で進み続けていて、ROLL が外れると今のステップの映像に戻ります。</p>
+<h3 id="key-effects">KEY EFFECTS</h3>
+<p>EFFECTS ページの 1 段目で、黒鍵のかかり方を決めます。11 本の黒鍵が、鍵盤の並びどおりに 3、2、3、2、1 のまとまりで縦長の枠になり、名前は下から上へ縦に書かれます。</p>
+<p>押さえている鍵の枠は明るい琥珀色に、かけっぱなしの鍵の枠はオレンジに塗られます。最後に押した鍵は、エフェクトが外れると白い枠で示されます。</p>
+<p>どのページでも、黒鍵を押すとその鍵がここに表示されます。枠の下の行に名前と設定が出て、K1 で設定を変えます（この段では K2〜K4 は何もしません）。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: KEY EFFECTS (黒鍵, K1 で決めること, 値, 初期値)"><table><thead><tr><th>黒鍵</th><th>K1 で決めること</th><th>値</th><th>初期値</th></tr></thead><tbody><tr><td>STROBE</td><td>点滅の速さ</td><td>1/4、1/8、1/16</td><td>1/16</td></tr><tr><td>ROLL</td><td>繰り返しの速さ</td><td>1/8、1/16、1/32</td><td>1/32</td></tr><tr><td>RUSH</td><td>何倍の速さにするか</td><td>x2、x4、x8</td><td>x4</td></tr><tr><td>SMEAR</td><td>残像の長さと渦の強さ</td><td>0〜127</td><td>64</td></tr><tr><td>SHAKE</td><td>映像が跳ぶ幅</td><td>0〜127</td><td>64</td></tr><tr><td>MIRROR</td><td>ミラーの向き</td><td>SIDE、FLIP、QUAD</td><td>QUAD</td></tr><tr><td>MOSAIC</td><td>ブロックの大きさ</td><td>0〜127（16 未満ではブロックにならない）</td><td>64</td></tr><tr><td>GLITCH</td><td>ずれの強さ</td><td>0〜127</td><td>110</td></tr></tbody></table></div>
+<p>BLACK、FREEZE、REVERSE には設定がありません。</p>
+<p>KEY EFFECTS は楽器全体で 1 組です。シーンには保存されず、シーンを切り替えても、シーンを RESET しても変わりません。</p>
+<p>ページや段を移ると記憶され、電源を切っても残ります。ステップにロックすることも、LFO やヒットの TARGET にすることもできません。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-keys.png" alt="EFFECTS ページの 1 段目。KEY EFFECTS の文字の下に、黒鍵の名前を縦に書いた 11 の縦長の枠が 3、2、3、2、1 に分かれて並ぶ。MIRROR はオレンジ、SMEAR は明るい琥珀色に塗られ、MOSAIC は白い枠で、下の行は MOSAIC 64。ヘッダーには白の SMEAR とオレンジの MIRROR が出ている" loading="lazy"><figcaption>MIRROR をかけっぱなし、SMEAR を押さえ、最後に MOSAIC を押した状態</figcaption></figure></div>
+<hr>
+<h2 id="s8"><span class="num">8</span>ステップとヒット</h2>
+<h3 id="h13">ステップ</h3>
+<p>16 本の白鍵が 16 個のステップで、1 ステップは 16 分音符です（SEQUENCE ページの RATE で変えられます）。鍵を軽く叩くだけで、ステップをオン・オフできます。</p>
+<p>オンのステップに来ると<strong>ヒット</strong>が起き、映像が一瞬反応します。画面のステップ列では、オンは塗りつぶし、オフは枠だけで、再生中のステップには上にバーが出ます。</p>
+<p>LENGTH より先のステップは暗く表示され、再生されません。</p>
+<h3 id="h14">ヒット</h3>
+<p>ENV を押して、ヒットで何が起きるかを決めます。ヒットの反応は 3 つ持てて、1〜3 段目が HIT 1、HIT 2、HIT 3 です。ヒットするステップでは、3 つとも起きます。</p>
+<p>ENV をもう一度押すか、SELECT を回すと段を移れます。ノブの上の線には、今いる段が出ます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: ヒット (パラメーター, 働き)"><table><thead><tr><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>TARGET</td><td>ヒットで動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、PUNCH（ズームイン）、FLASH（白く光る。7. エフェクトと色の点滅の注意を参照）。ソースの 4 つのノブは A SPEED のように四角で囲んだ A か B を付けた名前で、B のソースは B を付けた名前で並ぶ</td></tr><tr><td>DECAY</td><td>ヒットが続く長さ。DROP ではごく短いものから約 1.5 秒まで。SWELL と GATE はその約 2 倍続く</td></tr><tr><td>SHAPE</td><td>DROP（ステップで一気に動き、戻っていく）、SWELL（時間をかけて高まり、ふっと消える）、GATE（時間のあいだ保ち、ふっと消える）。ノブにはこの動きが小さな曲線で描かれ、DEPTH が 0 より小さいと上下が逆になる</td></tr><tr><td>DEPTH</td><td>動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では何も起きない。SOURCE、PALETTE、TILE、BLEND のように名前で選ぶものと HUE、B HUE では、一覧でいくつ先まで動くかの数になる（1 なら隣）。上限は一覧の半周で、+ と − を合わせればすべてに届く。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-hit.png" alt="再生中の HIT ページ。ヒットでトンネルがズームインし、ステップは 4 つごとにオン、ノブは TARGET PUNCH、DECAY 127、SHAPE GATE とその形の小さな曲線、DEPTH 60" loading="lazy"><figcaption>ヒットの最中の HIT 1</figcaption></figure></div>
+<p>PUNCH と FLASH には自分のノブがなく、ふだんは 0 なので、ヒットか LFO で動かしたときだけ現れます。HIT 1〜3 のノブと CHANCE は、HIT の TARGET には選べません。</p>
+<p>初期値は HIT 1 が PUNCH（DEPTH 20）、HIT 2 が FLASH（DEPTH 12）で、どちらも DROP、DECAY 50 で、HIT 3 は OFF です。色を跳ばしたいときは、TARGET を HUE にします。TARGET を LIGHT にして DEPTH をマイナスにすれば、ヒットのたびに映像が沈んで暗くなります。</p>
+<p>始まったヒットは、そのステップの TARGET、DECAY、SHAPE、DEPTH のまま最後まで続きます。次のステップに進んでも、次のヒットが起きるまでは変わりません。</p>
+<h3 id="h15">ステップごとの設定</h3>
+<p>白鍵を押さえたままノブを回すと、そのステップが独自の値を持ちます。これを<strong>ロック</strong>と呼び、複数の鍵を同時に押さえることもできます。押さえている間は、映像がそのステップの姿になります。</p>
+<p>ロックが覚えるのは、ノブの値（元の値）からのずれで、パネルには +5 や −20 と出ます。ステップを押さえずにノブを回すと、ロックしたステップもずれを保ったまま一緒に動きます。</p>
+<p>たとえば SPEED が 64 のときに、あるステップを +20 にすると、そのステップは 84 で再生されます。SPEED を 74 に回すと、そのステップは 94 になります。手で動かすノブとパターンが足し合わされるので、ロックしたステップだけが手の動きから取り残されることはありません。</p>
+<p>ステップの値は最小と最大で止まりますが、ずれは残るので、ノブを戻すとまた元の値にずれを足した値になります。HUE と B HUE は端がつながっていて、HUE が 14 で +3 なら 1 です。</p>
+<p>ステップを押さえて回すと、パネルに出ているずれの数字が増減します。値が端で止まっているときは、ずれの数字だけが変わり、映像は変わらないことがあります。ずれを 0 まで戻すと、そのロックは消えます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: ステップごとの設定 (ステップを押さえて, 起きること)"><table><thead><tr><th>ステップを押さえて</th><th>起きること</th></tr></thead><tbody><tr><td>K1〜K4 を回す</td><td>今の段の値をロック（元の値からのずれ。名前で選ぶものは選んだもの）。ほかの値は先にページや段を変える</td></tr><tr><td>ALGORITHM を回す</td><td>つかんでいるレイヤーの別のソースをロック</td></tr></tbody></table></div>
+<p>ステップのロックを消すには、HOME を押したまま、そのステップの白鍵を押します。HOME を押したまま次々に押すと（鍵盤をなぞっても）、まとめて消せます。</p>
+<p>このとき押した鍵は、ステップのオン・オフを変えず、ステップを押さえたことにもなりません。HOME を押すので、ページは HOME に移ります。先にステップを押さえてから HOME を押した場合は、HOME に移るだけで、ロックは消えません。</p>
+<p>A と B のソース（ALGORITHM）、PALETTE、B PALETTE、TILE、BLEND、HIT の TARGET と SHAPE、ソースの FORM のように名前で選ぶものは、ずれではなく、選んだものをロックします。あとでノブを回してもそのステップは変わりません。このロックを消すには、HOME を押したままそのステップの鍵を押します（そのステップのロックがすべて消えます）。</p>
+<p>ALGORITHM で独自のソースをロックしたステップでは、SOURCE の 4 つのノブのずれは、そのソース自身のノブの値が元になります。A も B も同じです。</p>
+<p>ロックのあるステップには下に点が出て、ステップがオフでもロックは効きます（ヒットはしません）。何も回さずに鍵を押さえ続けても、何も変わりません。</p>
+<p>ロックできるのは、HOME、SOURCE、LAYER、EFFECTS、COLOUR、HIT の各ページの値と、ソース、CHANCE（10. シーン、成長、AUTO）です。B のソースや MIX などレイヤー B のすべてと、HIT 1〜3 の 12 の値も含まれます。テンポ、長さ、スウィング、RATE、AUTO、ORDER、LFO、KEY EFFECTS、そのほかの成長の設定はロックできません。どのステップも同じ長さで進みます。</p>
+<h3 id="h16">テンポと並び</h3>
+<p>SEQ を押すと SEQUENCE ページになります。テンポは、電源を入れると 120 BPM に戻ります。外の MIDI クロックに合わせることもできます（下の「MIDI クロック」）。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: テンポと並び (パラメーター, 働き)"><table><thead><tr><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>TEMPO</td><td>40〜240 BPM。ゆっくり回すと 1 クリックで 1 BPM、速く回すと最大 4 BPM。128.7 のような半端な値からは、まず 128 か 129 に</td></tr><tr><td>LENGTH</td><td>1〜16 ステップ</td></tr><tr><td>SWING</td><td>50（ハネなし）〜75</td></tr><tr><td>RATE</td><td>1 ステップの長さ。1/32、1/16（初期値）、1/8、1/4、1/2、1/1</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-sequence.png" alt="SEQUENCE ページ。格子の映像の下で、16 ステップのうち後ろの 4 つが暗く、ノブは TEMPO 120.0、LENGTH 12、SWING 58、RATE 1/16" loading="lazy"><figcaption>LENGTH を 12 にして、少しハネさせた状態</figcaption></figure></div>
+<p>RATE はパターン全体の速さです。どのステップも同じ長さで進み、16 ステップは 1/16 で 1 小節、1/8 で 2 小節、1/4 で 4 小節、1/2 で 8 小節、1/1 で 16 小節、1/32 で半小節です。再生中に回すと、次の拍から切り替わるので、拍からずれません。</p>
+<p>1/2 や 1/1 ではパターンが長くなるので、保存済みのシーンが最初のステップを待つ時間や、AUTO の 1 LOOP も長くなります。すぐ切り替えたいときは PLAY を押してください。RATE はシーンに保存されます。LFO の速さは RATE では変わりません。</p>
+<p>OCT− を拍に合わせて叩いてもテンポを決められます。直近 4 回の間隔を使い、2 秒以上あくと数え直します。</p>
+<p>OCT− を押さえたまま SELECT を回すと、どのページにいても、テンポを 1 クリック 0.1 BPM で合わせられます。ページは変わりません。速く回すと最大 1.6 BPM ずつ動き、ヘッダーに今の BPM が出ます。叩いて大まかに決め、SELECT で細かく合わせる使い方ができます。</p>
+<p>シーケンサーを止めるには、PLAY を長押しします。0.7 秒たつと押したままで停止し、ヘッダーに STOPPED と出ます。もう一度 PLAY を押すと最初のステップから再生し、そのまま押し続けても止まりません。</p>
+<p>停止中はステップが進みませんが、映像は動き続け、LFO もテンポに合わせて動きます。ロックとヒットは働かないので、映像にはノブの値がそのまま出ます。</p>
+<p>停止中は成長と AUTO が待ちます。PRESETS で選んだ保存済みのシーンは回し終えると切り替わり、テンポも叩いて決められます。</p>
+<h3 id="midi">MIDI クロック</h3>
+<p>USB（カメラと同じケーブル）か TRS ジャックから MIDI クロックを受けると、何も設定しなくても自動でそれに従います。Bluetooth は使いません。</p>
+<p>従い始めるとヘッダーに少しの間 <code>MIDI CLOCK</code> と出て、従っている間は SEQUENCE ページの K1 の名前が TEMPO から <code>MIDI BPM</code> に変わります。</p>
+<p>テンポだけでなくステップの位置もクロックの数で決まるので、長く流してもずれません。ステップ、ヒット、LFO、テンポに合わせて動く黒鍵のエフェクト（STROBE、ROLL、SHAKE）は、すべてこの拍に乗ります。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: MIDI クロック (こうすると, こうなる)"><table><thead><tr><th>こうすると</th><th>こうなる</th></tr></thead><tbody><tr><td>送る側がスタートを送る</td><td>次のクロックが最初のステップになる。待っているシーンも、PLAY を押したときと同じように切り替わる</td></tr><tr><td>送る側がストップを送る</td><td>何も止まらず、シーケンサーは走り続ける</td></tr><tr><td>PLAY を押す</td><td>押した瞬間が最初のステップになる。テンポは変わらない</td></tr><tr><td>TEMPO を回す、OCT− を叩く、OCT− を押さえたまま SELECT を回す</td><td>テンポは変わらない。ヘッダーに <code>MIDI CLOCK</code> と出る</td></tr><tr><td>クロックが来なくなる</td><td>約 0.5 秒でヘッダーに <code>CLOCK LOST</code> と出て、最後のテンポのまま走り続ける。また手で変えられる</td></tr></tbody></table></div>
+<ul><li>スタートを送らない機材や、曲の途中から再生したときは、PLAY で最初のステップを合わせます。</li><li>PLAY の長押しで停止しているときは、スタートを受けても再生しません。再生するのは PLAY だけです。停止中も、LFO はクロックに合わせて動きます。</li><li>USB と TRS ジャックの両方から来たときは、先に来たほうだけに従います。ノートなど、ほかの MIDI には反応しません。</li></ul>
+<hr>
+<h2 id="s9"><span class="num">9</span>LFO</h2>
+<p>LFO は、ノブを自動で行ったり来たりさせます。全部で 3 つあり、LFO ボタンを押すと、1 段目が LFO 1、2 段目が LFO 2、3 段目が LFO 3 です。</p>
+<p>LFO をもう一度押すか、SELECT を回すと段を移れます。ノブの上の線には、今いる段が LFO 1、LFO 2、LFO 3 のどれかが出ます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: LFO (パラメーター, 働き)"><table><thead><tr><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>TARGET</td><td>動かすもの。OFF、HOME・SOURCE・LAYER・EFFECTS・COLOUR の各ページの値（KEY EFFECTS を除く。POLAR と B PALETTE は一覧の最後）、ソースそのもの（A か B）、CHANCE、PUNCH、FLASH、HIT の DECAY、SHAPE、DEPTH（HIT の TARGET は選べない）。ソースの 4 つのノブは A SPEED のように四角で囲んだ A か B を付けた名前で、B のソースは B を付けた名前で並ぶ。HIT のものは H1 DECAY、H3 DEPTH のように番号を付けて並ぶ</td></tr><tr><td>RATE</td><td>1 周期の長さ。1/16、1/8、3/16、1/4、3/8、1/2、3/4、1 BAR、または 2、3、4、6、8、12、16、24、32 BARS。初期値は LFO 1 が 1 BAR、LFO 2 が 4 BARS、LFO 3 が 8 BARS</td></tr><tr><td>SHAPE</td><td>SINE、TRIANGLE、RAMP、SQUARE、RANDOM、DRIFT（なめらかにさまよう）。ノブには動きが小さな曲線で描かれ（RANDOM と DRIFT は一例）、DEPTH が 0 より小さいと上下が逆になる</td></tr><tr><td>DEPTH</td><td>動く幅。いちばん大きい 63 で値の全範囲、32 で約半分。マイナスは逆向き、0 では動かない。名前で選ぶものと HUE、B HUE では、いくつ先まで動くかの数になり、1 なら両隣まで、上限まで上げればすべてを巡る。TRIANGLE と RAMP では、どれも同じ長さだけ出る。選択肢が少ないソースのノブも数で数える。FORM のような名前は一覧を回り、COUNT のような数は端で止まるので、DEPTH はどちら向きにもすべてに届くところまで上げられる</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-lfo.png" alt="LFO ページ。回るリングの残像が渦を巻き、ノブは TARGET ROTATE、RATE 1 BAR、SHAPE SINE と小さな波形、DEPTH 54" loading="lazy"><figcaption>LFO 1 で残像の回転を揺らしている状態</figcaption></figure></div>
+<p>LFO は元の値の前後に揺れ、ヒット（8. ステップとヒット）は片側に動きます。HUE、B HUE と名前で選ぶものは端でつながって回り、ほかは最小と最大で止まります。2 つか 3 つの LFO が同じ TARGET を選ぶと、動きは足し合わされます。</p>
+<p>LFO はテンポに合わせて動き、PLAY を押すと最初のステップに揃います。</p>
+<hr>
+<h2 id="s10"><span class="num">10</span>シーン、成長、AUTO</h2>
+<p>シーンには、ステップ、ロック、レイヤー B を含むすべてのノブの値が保存されます。テンポ、AUTO、ORDER、KEY EFFECTS は含まれないので、演奏の流れはそのまま続きます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: シーン、成長、AUTO (やりたいこと, 操作)"><table><thead><tr><th>やりたいこと</th><th>操作</th></tr></thead><tbody><tr><td>シーンを選ぶ</td><td>PRESETS を回し、選びたい番号で手を止める。保存済みのシーンは次の最初のステップで、空のシーンは約 0.3 秒で切り替わる。停止中は保存済みのシーンも約 0.3 秒</td></tr><tr><td>すぐにシーンを切り替える</td><td>PRESETS を回し、すぐ PLAY を押す。パターンが最初のステップに戻り、シーンが切り替わる</td></tr><tr><td>保存する</td><td>SAVE を押す。すぐに保存され、ヘッダーに STORED と出る</td></tr><tr><td>変化形を作る</td><td>今のシーンを好きに変え、PRESETS を空のシーンまで回して、SAVE を押す</td></tr><tr><td>シーンを最初からやり直す</td><td>SETTINGS で RESET を SCENE にして、SAVE を長押し（11. 設定）</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-scene-waiting.png" alt="再生中の HOME ページ。黒い背景で回るリングの下、ヘッダーの SCENE は 1 が白い下線つきで、選んだ 2 が琥珀色に点滅している" loading="lazy"><figcaption>2 番のシーンが切り替わりを待っている状態</figcaption></figure></div>
+<p>空のシーンを選んでも映像は変わらないので、約 0.3 秒で番号が移ります。変更もそのまま持っていけるので、そこで保存すれば変化形になります。保存済みのシーンに切り替わると中身が入れ替わり、保存していない変更は失われます（ヘッダーの点で分かります。4. 画面）。</p>
+<p>PRESETS を回して通り過ぎるシーンは読み込まれず、手を止めたところのシーンだけが読み込まれます。変更を持っていくときは、途中の保存済みのシーンで手を止めないでください。</p>
+<p>電源を入れると最後に保存したシーンが戻り、テンポは 120 BPM、AUTO はオフです。</p>
+<h3 id="h17">ひとりでに変わるもの</h3>
+<p>ARP を押すと GROWTH ページになります。手を離していても映像を変えていく仕組みを、このページにまとめています。1 段目が成長、2 段目が AUTO で、ARP をもう一度押すと段が切り替わります。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: ひとりでに変わるもの (, 成長（1 段目）, AUTO（2 段目）)"><table><thead><tr><th></th><th>成長（1 段目）</th><th>AUTO（2 段目）</th></tr></thead><tbody><tr><td>変えるもの</td><td>今のシーンのパターン（ステップのオン・オフとロック）</td><td>シーンそのもの</td></tr><tr><td>材料</td><td>その場でランダムに作る</td><td>保存したシーンだけ</td></tr><tr><td>変わり方</td><td>数ループごとに少しずつ。RETURN を上げるほど元の近くにとどまる</td><td>1〜16 ループごとに、別のシーンへ一気に</td></tr><tr><td>変わらないもの</td><td>ノブの値、レイヤー B</td><td>保存したシーンの中身</td></tr></tbody></table></div>
+<p>AUTO で次のシーンに切り替わると、成長による変化は捨てられ、新しいシーンは保存したときの姿で始まります。2 つを合わせると、場面は AUTO が切り替え、場面の中は成長が少しずつ揺らします。</p>
+<h3 id="h18">成長</h3>
+<div class="table" tabindex="0" role="region" aria-label="Table: 成長 (パラメーター, 働き)"><table><thead><tr><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>CHANCE</td><td>各ステップが実際に起きる確率。127 なら必ず起きる</td></tr><tr><td>EVOLVE</td><td>再生中にパターンがどれだけ勝手に変わるか。0 でオフ</td></tr><tr><td>EVERY</td><td>変わる間隔。1、2、4、8、16 ループごと</td></tr><tr><td>RETURN</td><td>変化のとき、ステップを元の姿に戻す割合</td></tr></tbody></table></div>
+<div class="figs"><figure class="shot"><img src="../img/screen-growth.png" alt="再生中の GROWTH ページ。波の帯の映像の下で、打ち込んだステップに加えて 2 がオンになり、いくつかのステップの下に点があり、ノブは CHANCE 107、EVOLVE 64、EVERY 1 LOOP、RETURN 40" loading="lazy"><figcaption>成長でパターンが変わってきた状態</figcaption></figure></div>
+<p>起きなかったステップは、その回はヒットもロックも働きません。変化では、ステップがオン・オフされたり、新しいロックがついたりしますが、成長がレイヤー B を変えることはありません。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 成長 (GROWTH ページで, 起きること)"><table><thead><tr><th>GROWTH ページで</th><th>起きること</th></tr></thead><tbody><tr><td>2 段目の GROW を右に回す</td><td>その場でパターンを変える。1 クリックで 1 か所。GROW の欄に GREW と一瞬出る</td></tr><tr><td>GROW を左に回すか、ARP を長押し</td><td>成長を始める前に戻る。GROW では欄に、ARP ではヘッダーに BACK と出る。戻るものがないとき、ARP の長押しでは NOTHING GREW と出る</td></tr></tbody></table></div>
+<p>戻る先は、変化が始まる前のパターンです。ステップやロックを自分で編集するか、保存済みのシーンに切り替わると、そこから改めて成長が始まります。</p>
+<h3 id="auto">AUTO</h3>
+<p>AUTO は、保存済みのシーンをひとりでに順にめぐります。GROWTH ページの 2 段目で設定します。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: AUTO (パラメーター, 働き)"><table><thead><tr><th>パラメーター</th><th>働き</th></tr></thead><tbody><tr><td>AUTO</td><td>OFF、または 1、2、4、8、16 ループごとに次へ</td></tr><tr><td>ORDER</td><td>IN TURN（順番）か SHUFFLE（ランダム）</td></tr></tbody></table></div>
+<p>AUTO は空のシーンを飛ばします。残したい変更は、切り替わる前に保存してください。</p>
+<hr>
+<h2 id="s11"><span class="num">11</span>設定</h2>
+<p>GLO を押すと SETTINGS になります。GLO をもう一度押すか、ほかのページのボタンを押すか、SELECT を左に回すと抜けます。ノブの上の線はほかのページと同じで、SETTINGS はバーの列の最後にあたります。</p>
+<p>SETTINGS の間も映像は止まらず、文字の後ろに暗く、色を落として映ります。ヘッダーとステップの列も、ほかのページと同じように出ます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 設定 (ノブ, 項目, 働き)"><table><thead><tr><th>ノブ</th><th>項目</th><th>働き</th></tr></thead><tbody><tr><td>K1</td><td>FPS</td><td>映像の左上にコマ数（USB と LCD）を表示</td></tr><tr><td>K2</td><td>LOAD</td><td>映像の右上に FM-1 の忙しさ（2 つのコアの %）を表示</td></tr><tr><td>K3</td><td>RESET</td><td>OFF か SCENE。SCENE では SAVE の長押しで今のシーンを最初の状態に戻す</td></tr><tr><td>K4</td><td>MASTER</td><td>ON（初期値）では MASTER が映像の明るさを決める。OFF では MASTER は効かず、映像は常に最大の明るさ</td></tr></tbody></table></div>
+<p>FPS と LOAD の数字は、小さな黒い下地に載せて、FM-1 の画面にだけ出ます。コンピューターに送るカメラの映像には映りません。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-rates.png" alt="FPS と LOAD をオンにした HOME ページ。トンネルの映像の左上に USB 29.5 と LCD 29.8、右上に 62% と 48% が、それぞれ黒い下地に出ている" loading="lazy"><figcaption>FPS と LOAD を表示した状態</figcaption></figure></div>
+<p>K1、K2、K4 は右に回すと ON、左で OFF です。K3 は右で SCENE、左で OFF です。FPS、LOAD、MASTER の設定は、SETTINGS を抜けると保存され、電源を切っても残ります。</p>
+<p>このページには、コンピューターが映像を受け取っているかも USB CAMERA: SENDING か NOT TAKEN で表示されます。</p>
+<p>シーンを最初からやり直すには、RESET を SCENE にして SAVE を長押しします。すべてのノブ、両方のソース、レイヤー B、ステップとロックが、Rasterbloom を初めて入れたときの状態に戻ります。テンポ、AUTO、ORDER、KEY EFFECTS はそのままです。</p>
+<p>保存してあるシーンは、もう一度 SAVE を押すまで変わりません。押すと、リセットしたシーンが保存されます。RESET はリセット後、SETTINGS を抜けたとき、別のシーンに切り替わったときに OFF へ戻ります。SAVE で何が起きるか、何が起きたかはこのページに表示されます。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-settings.png" alt="SETTINGS ページ。暗くした映像の上に SETTINGS と USB CAMERA: SENDING、下にはヘッダーの SCENE と 1〜8、ステップの列があり、FPS、LOAD、RESET は OFF、MASTER は ON" loading="lazy"><figcaption>SETTINGS</figcaption></figure></div>
+<hr>
+<h2 id="s12"><span class="num">12</span>困ったとき</h2>
+<div class="table" tabindex="0" role="region" aria-label="Table: 困ったとき (症状, 試すこと)"><table><thead><tr><th>症状</th><th>試すこと</th></tr></thead><tbody><tr><td>映像が真っ黒</td><td>MASTER を上げ、BLACK の鍵を押さえていないか、かけっぱなしでないか確かめる</td></tr><tr><td>エフェクトが消えない</td><td>かけっぱなしになっているので、FX を押さえたまま、その黒鍵を押す（7. エフェクトと色）</td></tr><tr><td>MASTER を回しても明るさが変わらない</td><td>SETTINGS の MASTER が OFF になっていないか確かめる（11. 設定）</td></tr><tr><td>レイヤー B が出ない</td><td>HOME の MIX を上げる。KEY では B は A の暗い穴にだけ出るので、FLOOR を上げる必要があることもある。LIGHTEN、ADD、DIFF、OVER では FLOOR が高いと B が隠れるので下げる。WARP と TINT でも FLOOR が高いと B の働きがなくなるので下げる。KEY と OVER では、BAND が 0 より大きいと B の出る場所がなくなることがあるので、0 にするか FLOOR を回す</td></tr><tr><td>ALGORITHM や SOURCE ページを操作しても映像が変わらない</td><td>ヘッダーの B の文字がオレンジなら、B をつかんでいる。MIX を上げるか、OCT+ を押して A に戻る</td></tr><tr><td>カメラが一覧に出ない</td><td>データ通信できる USB ケーブルを使い、映像アプリを開き直す</td></tr><tr><td>SETTINGS で NOT TAKEN</td><td>アプリで Rasterbloom FM-1 を選び、SETTINGS を開き直す</td></tr><tr><td>ステップがオンにならない</td><td>ノブを回さずに、鍵を短く叩く</td></tr><tr><td>ステップが進まない</td><td>シーケンサーが停止中なので、PLAY を押す</td></tr><tr><td>MIDI クロックに合わせているのに、最初のステップがずれる</td><td>スタートを送らない機材や、曲の途中からの再生では、最初のステップがわからない。曲の頭に合わせて PLAY を押す（8. ステップとヒット）</td></tr><tr><td>TEMPO を回しても、OCT− を叩いてもテンポが変わらない</td><td>MIDI クロックが来ている間は、テンポはクロックが決める。手で決めるには、送る側のクロックを止める（8. ステップとヒット）</td></tr><tr><td>変更が消えた</td><td>シーンの切り替えや電源オフの前に、SAVE を押して保存する。保存していない変更があると、ヘッダーのシーンの番号に点が付く（4. 画面）</td></tr><tr><td>シーンを最初からやり直したい</td><td>SETTINGS で RESET を SCENE にして、SAVE を長押し（11. 設定）</td></tr><tr><td>音が出ない</td><td>Rasterbloom は映像だけのビデオシンセで、音は出しません</td></tr></tbody></table></div>
+<p>インストーラーが FM-1 を見つけない場合は、Chrome か Edge を使い、ブラウザーに聞かれたら MIDI を許可してください。FM-1 の MIDI ポートを使っているほかのプログラムは閉じてください。</p>
+<p>インストール後に起動しない場合、2 回失敗すると SAFE MODE で起動します。USB は使えるので、ウェブインストーラーからインストールし直すか、同じページから純正ファームウェアに戻せます。</p>
+<p>SAFE MODE で PLAY を押すと、ファームウェアの起動をもう一度試します。SAFE MODE も 2 回失敗すると、FM-1 はチップ自体の更新モードに入ります。</p>
+<p>FM-1 を更新モードにするには、REC を押したまま電源を入れます。ウェブインストーラーで m-bootloader を入れていれば、インストーラーはそこから接続でき、代わりに PLAY を押したまま電源を入れると m-bootloader の復旧メニューが開きます。</p>
+<p>m-bootloader がない場合、REC ではチップ自体の更新モードになり、接続できるのは復旧ツールだけです。詳しくは <code>base/bsp/tools/fm1_rescue.sh</code> を参照してください。</p>
+</main>
+</div>
+<script>
+(() => {  // the contents beside the text: the section in view
+  const links = [...document.querySelectorAll('aside.toc a')];
+  const heads = links.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
+  if (!heads.length) return;
+  const mark = () => {
+    let i = 0;
+    heads.forEach((h, j) => { if (h.getBoundingClientRect().top < innerHeight * .3) i = j; });
+    links.forEach((a, j) => a.classList.toggle('here', j === i));
+  };
+  addEventListener('scroll', mark, {passive: true}); mark();
+})();
+</script>
+</body>
+</html>
